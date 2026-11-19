@@ -102,7 +102,7 @@ test('future fields survive edits, malformed snapshots fail closed, and legacy r
   assert.equal(storage.readLibrarySnapshot({ version: 1, race_class: 'GT3', values: { value: 4 } }, 'GT3'), null);
   assert.equal(library.areSetupSheetsCompatible('GT3', 'GT4'), false);
   assert.equal(library.areSetupSheetsCompatible('GT3', 'GT3'), true);
-  assert.equal(library.areSetupSheetsCompatible('Modified', 'Sport Mod'), true);
+  assert.equal(library.areSetupSheetsCompatible('Modified', 'Sport Mod'), false);
 });
 
 const require = createRequire(import.meta.url);

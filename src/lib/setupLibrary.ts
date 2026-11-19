@@ -1,5 +1,6 @@
 import { ROAD_RACING_CLASS_CONFIGS } from './roadRacingSetupSchemas.ts';
 import { SMALL_OVAL_CLASS_CONFIGS, SMALL_OVAL_FIELD_GROUPS } from './smallOvalSetupSchemas.ts';
+import { isRefinedDirtClass, refineDirtConfig } from './dirtOvalSetupSchemas.ts';
 import type { ClassConfig, ClassSection, FieldDef } from './classConfigs.ts';
 import { PAVEMENT_FIELD_GROUPS, pavementLegendsSchema, pavementLateModelSchema, pavementModifiedSchema, pavementCompactSchema } from './pavementSetupSchemas.ts';
 
@@ -157,6 +158,7 @@ add('RC Touring Car', 'rc', 'rc', [...rc, 'rcTouringDiff', 'rcAdditive', 'rcWing
 add('RC Oval', 'rc', 'rc', [...rc.filter(g => g !== 'antiRollBars'), 'rcDiff2wd', 'rcOval'], 'Common electric 2WD oval foundation with corner springs, stagger and balance');
 
 add('Winged Sprint Cars', 'dirt_oval', 'oval', ['session', 'ovalWeights', 'sprintChassis', 'sprintCorners', 'sprintWing', 'gearing', 'brakes'], 'Winged sprint car referenced by the existing class icon registry');
+EXPANDED_CLASS_CONFIGS['Winged Sprint Cars'] = refineDirtConfig('Winged Sprint Cars', EXPANDED_CLASS_CONFIGS['Winged Sprint Cars']);
 
 Object.assign(EXPANDED_CLASS_CONFIGS, ROAD_RACING_CLASS_CONFIGS);
 Object.assign(EXPANDED_CLASS_CONFIGS, SMALL_OVAL_CLASS_CONFIGS);
@@ -166,6 +168,7 @@ export function isDevelopmentClass(name?: string | null): boolean {
   return EXPANDED_CAR_CLASSES.some(c => c.toLowerCase() === (name || '').trim().toLowerCase());
 }
 export function areSetupSheetsCompatible(source?: string, target?: string): boolean {
+  if (isRefinedDirtClass(source) || isRefinedDirtClass(target)) return (source || '').trim().toLowerCase() === (target || '').trim().toLowerCase();
   if (isDevelopmentClass(source) || isDevelopmentClass(target)) return (source || '').trim().toLowerCase() === (target || '').trim().toLowerCase();
   return (source === 'Custom Car') === (target === 'Custom Car');
 }

@@ -5,7 +5,7 @@ import { CUSTOM_CAR, CUSTOM_SHEET_KEY, customSheetFromRow, readCustomSheet, snap
 import React, { useState, useEffect, useCallback, useId, useRef } from 'react';
 import { areSetupSheetsCompatible, isDevelopmentClass } from '@/lib/setupLibrary';
 import { canAccessSetupClass } from '@/lib/setupLibraryAccess';
-import { buildLibraryCustomFields, libraryFieldsFromRow } from '@/lib/setupLibraryStorage';
+import { buildLibraryCustomFields, libraryFieldsFromRow, buildDirtCustomFields, dirtColumnProjection, isLegacyRefinedDirtClass } from '@/lib/setupLibraryStorage';
 import { supabase } from '@/lib/supabase';
 import { User } from '@supabase/supabase-js';
 import ChassisSetupForm from './ChassisSetupForm';
@@ -104,7 +104,7 @@ const CreateBaseSetupView: React.FC<CreateBaseSetupViewProps> = ({
   // Sync race class
   useEffect(() => {
     if (!loaded) return;
-    if (previousClass.current !== selectedCar && (isDevelopmentClass(previousClass.current) || isDevelopmentClass(selectedCar))) {
+    if (previousClass.current !== selectedCar && (isDevelopmentClass(previousClass.current) || isDevelopmentClass(selectedCar) || !areSetupSheetsCompatible(previousClass.current, selectedCar))) {
       previousClass.current = selectedCar;
       setTemplate({ ...emptyTemplate(), raceClass: selectedCar });
       setEditingId(null);
@@ -200,10 +200,13 @@ const CreateBaseSetupView: React.FC<CreateBaseSetupViewProps> = ({
       gear_ratio: s.gear_ratio || null,
       custom_fields: (s.raceClass || selectedCar) === CUSTOM_CAR
         ? { [CUSTOM_SHEET_KEY]: readCustomSheet(s[CUSTOM_SHEET_KEY]) || snapshotCustomSheet(customCarTemplate || emptyCustomSheet()) }
+        : isLegacyRefinedDirtClass(s.raceClass || selectedCar)
+          ? buildDirtCustomFields(s.raceClass || selectedCar, s, customFieldData)
         : isDevelopmentClass(s.raceClass || selectedCar)
           ? buildLibraryCustomFields(s.raceClass || selectedCar, s, customFieldData)
           : Object.keys(customFieldData).length > 0 ? customFieldData : null,
       notes: s.notes || null,
+      ...dirtColumnProjection(s.raceClass || selectedCar, s),
     };
   };
 
@@ -218,7 +221,7 @@ const CreateBaseSetupView: React.FC<CreateBaseSetupViewProps> = ({
       if (!error) return data;
       const match = error.message?.match(/column\s+"?(\w+)"?/i);
       if (match && match[1] && p[match[1]] !== undefined) {
-        if (match[1] === 'custom_fields' && (payload.race_class === CUSTOM_CAR || isDevelopmentClass(payload.race_class))) throw error;
+        if (match[1] === 'custom_fields' && (payload.race_class === CUSTOM_CAR || isDevelopmentClass(payload.race_class) || isLegacyRefinedDirtClass(payload.race_class))) throw error;
         const { [match[1]]: _, ...rest } = p;
         p = rest;
         continue;

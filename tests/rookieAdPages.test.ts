@@ -10,6 +10,7 @@ import * as sessions from '../src/lib/raceWeekendSessions.ts';
 import * as schedule from '../src/lib/scheduleSelection.ts';
 import * as custom from '../src/lib/customCar.ts';
 import * as storage from '../src/lib/setupLibraryStorage.ts';
+import * as configs from '../src/lib/classConfigs.ts';
 
 const require = createRequire(import.meta.url);
 const user = { id: 'rookie-fixture', user_metadata: {} };
@@ -41,7 +42,7 @@ function renderPage(file: string, states: Record<string, unknown> = {}, props = 
     useRef: (current: unknown) => ({ current }), useId: () => 'fixture' };
   const modules: Record<string, unknown> = {
     react: fakeReact, '@/lib/supabase': { supabase: {} }, '@/lib/setupLibrary': library,
-    '@/lib/setupLibraryStorage': storage, '@/lib/customCar': custom,
+    '@/lib/setupLibraryStorage': storage, '@/lib/customCar': custom, '@/lib/classConfigs': configs,
     '@/lib/raceWeekendSessions': sessions, '@/lib/scheduleSelection': schedule,
     '@/lib/classIcons': { getClassIcon: () => null },
     '@/lib/setupLibraryAccess': { canAccessSetupClass: () => true },

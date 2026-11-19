@@ -2,9 +2,10 @@ import { setupClassLabel } from '@/lib/setupLibrary';
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { User } from '@supabase/supabase-js';
-import { EXPANDED_CLASS_CONFIGS, areSetupSheetsCompatible, isDevelopmentClass } from '@/lib/setupLibrary';
+import { areSetupSheetsCompatible, isDevelopmentClass } from '@/lib/setupLibrary';
 import { canAccessSetupClass } from '@/lib/setupLibraryAccess';
 import { rowWithLibraryFields } from '@/lib/setupLibraryStorage';
+import { getClassConfig } from '@/lib/classConfigs';
 
 interface SetupComparisonProps {
   user: User | null;
@@ -138,7 +139,10 @@ const SetupComparison: React.FC<SetupComparisonProps> = ({ user, onSignInClick }
   const selectedSetups = allSetups.filter(s => selected.includes(s.id));
   const libraryGroups = new Map<string, { label: string; fields: { key: string; label: string; type: string }[] }>();
   for (const setup of selectedSetups) {
-    for (const section of EXPANDED_CLASS_CONFIGS[setup.race_class]?.extraSections || []) {
+    const config = getClassConfig(setup.race_class);
+    const sections = isDevelopmentClass(setup.race_class) || config.layout === 'sections' ? [...config.extraSections] : [];
+    if (config.legacyFields?.some(f => String(setup[f.key] ?? '').trim())) sections.push({ id: `${config.schemaId}-legacy`, title: 'Previous sheet values', icon: 'car', fields: config.legacyFields });
+    for (const section of sections) {
       const group = libraryGroups.get(section.id) || { label: section.title, fields: [] };
       for (const field of section.fields) if (!group.fields.some(f => f.key === field.key)) group.fields.push({ key: field.key, label: field.label, type: field.type || 'text' });
       libraryGroups.set(section.id, group);
@@ -148,7 +152,8 @@ const SetupComparison: React.FC<SetupComparisonProps> = ({ user, onSignInClick }
     ? [FIELD_GROUPS[0], ...libraryGroups.values(), FIELD_GROUPS[FIELD_GROUPS.length - 1]]
     : FIELD_GROUPS;
   const filteredAvailable = (filterType === 'all' ? allSetups : allSetups.filter(s => s.setup_type === filterType))
-    .filter(s => !selectedSetups.length || (!isDevelopmentClass(s.race_class) && !isDevelopmentClass(selectedSetups[0].race_class))
+    .filter(s => !selectedSetups.length || (!isDevelopmentClass(s.race_class) && !isDevelopmentClass(selectedSetups[0].race_class)
+      && getClassConfig(s.race_class).family !== 'dirt_oval_refined' && getClassConfig(selectedSetups[0].race_class).family !== 'dirt_oval_refined')
       || areSetupSheetsCompatible(s.race_class, selectedSetups[0].race_class));
 
   const getDisplayValue = (setup: SetupRow, key: string, field: any): string => {

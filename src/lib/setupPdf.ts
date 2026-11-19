@@ -96,7 +96,7 @@ function customRows(setup: any): Array<[string, string]> {
   const cf = setup.custom_fields;
   if (!cf || typeof cf !== 'object') return [];
   return Object.entries(cf)
-    .filter(([k]) => k !== SETUP_LIBRARY_KEY)
+    .filter(([k]) => ![SETUP_LIBRARY_KEY, 'onlyfast_dirt_oval_v1', 'onlyfast_dirt_original_custom_fields'].includes(k))
     .map(([k, v]): [string, string] => [k, v == null ? '' : String(v)])
     .filter(([, v]) => has(v));
 }
@@ -152,7 +152,7 @@ export function buildSetupPdfHtml(setup: any, meta: SetupPdfMeta = {}): string {
 
   // Four-corner block — LF / RF across the top (front/nose), LR / RR across the
   // bottom (rear), with the nose-up car diagram in the middle column.
-  const cornersBlock = config.developmentOnly ? '' : `
+  const cornersBlock = config.developmentOnly || config.layout === 'sections' ? '' : `
     <section class="card">
       <h2>Four Corners</h2>
       <div class="corners">
@@ -178,6 +178,8 @@ export function buildSetupPdfHtml(setup: any, meta: SetupPdfMeta = {}): string {
         : '';
     })
     .join('');
+  const legacyRows = rowsFor(setup, config.legacyFields || []);
+  const legacyBlock = legacyRows.length ? `<section class="card"><h2>Previous sheet values</h2>${miniTable(legacyRows)}</section>` : '';
   const customBlock = custom.length
     ? `<section class="card page-2"><h2>Custom Fields</h2>${miniTable(custom)}</section>` : '';
   const notesBlock = notes
@@ -238,6 +240,7 @@ export function buildSetupPdfHtml(setup: any, meta: SetupPdfMeta = {}): string {
   ${cornersBlock}
   ${rearEndBlock}
   ${extraBlocks}
+  ${legacyBlock}
   ${customBlock}
   ${notesBlock}
 

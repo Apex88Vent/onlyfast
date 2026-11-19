@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import ts from 'typescript';
 import * as response from '../supabase/functions/_shared/setup-assist-response.ts';
+import * as input from '../supabase/functions/_shared/setup-assist-input.ts';
 import { recommendationReferencesTelemetryEvidence } from '../supabase/functions/_shared/setup-assist-onlylaps-context.ts';
 import * as road from '../src/lib/roadTrackFeedback.ts';
 import { EXPANDED_CLASS_CONFIGS } from '../src/lib/setupLibrary.ts';
@@ -97,6 +98,7 @@ function edgeHandler() {
   const code = ts.transpileModule(file, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2021 } });
   const modules = {
     '../_shared/setup-assist-response.ts': response,
+    '../_shared/setup-assist-input.ts': input,
     '../_shared/usage-authorization.ts': {
       resolveServerMembership: async () => 'team',
       reserveUsage: async () => ({ status: 'reserved', reservation: {} }),
@@ -126,18 +128,19 @@ test('suggestions and What If use correct dirt meanings, strict formatting and u
     assert.equal((await edge.call({ race_weekend_key: 'Weekend', onlyfast_session_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }, false)).status, 401);
     assert.equal((await edge.call({})).status, 400);
     edge.setContent(null);
-    assert.equal((await edge.call({ race_weekend_key: 'Weekend', onlyfast_session_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' })).status, 502);
+    assert.equal((await edge.call({ raceClass: 'Dwarf Cars', race_weekend_key: 'Weekend', onlyfast_session_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' })).status, 502);
   }
 });
 
 test('road/pavement requests use their discipline and supplied fields instead of dirt-only adjustments', async () => {
   for (const discipline of ['road_course', 'pavement_oval']) {
     const edge = edgeHandler();
-    const result = await edge.call({ discipline, raceClass: 'road_gt3', currentSetup: { road_low_speed_entry: 'understeer', road_straightaway: 'over_geared', rf_spring_rate: '140' }, race_weekend_key: 'Weekend', onlyfast_session_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' });
+    const raceClass = discipline === 'road_course' ? 'GT3' : 'Pavement Late Model';
+    const result = await edge.call({ discipline, raceClass, currentSetup: { road_low_speed_entry: 'understeer', road_straightaway: 'over_geared', rf_spring_rate: '140' }, race_weekend_key: 'Weekend', onlyfast_session_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' });
     assert.equal(result.status, 200);
     const prompt = edge.body().messages[1].content;
     assert.match(prompt, discipline === 'road_course' ? /expert road course racing/ : /expert pavement oval racing/);
-    assert.match(prompt, /"rf_spring_rate":"140"/);
+    assert.match(prompt, /"key":"rf_spring_rate"[^}]*"value":"140"/);
     assert.doesNotMatch(prompt, /Stagger: N\/A/);
     if (discipline === 'road_course') { assert.match(prompt, /Low Speed Turn Entry: understeer/); assert.match(prompt, /Straightaway: over geared/); assert.equal((prompt.match(/High Speed S Turns \(whole section\)/g) || []).length, 1); }
   }
@@ -165,6 +168,6 @@ test('Setup Assist and What If keep speed and phase feedback separate and requir
     assert.match(system.content, /not specified as unknown/);
   }
   const dirt = edgeHandler();
-  await dirt.call({ discipline: 'dirt_oval', race_weekend_key: 'Weekend', onlyfast_session_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' });
+  await dirt.call({ raceClass: 'Dwarf Cars', discipline: 'dirt_oval', race_weekend_key: 'Weekend', onlyfast_session_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' });
   assert.ok(!dirt.body().messages[0].content.includes(response.ROAD_HANDLING_INSTRUCTIONS), 'road instructions do not change dirt assistance');
 });

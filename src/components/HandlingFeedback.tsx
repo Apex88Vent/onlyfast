@@ -19,6 +19,7 @@ interface HandlingFeedbackProps {
   exitHandling: string;
   setupData: Record<string, string>;
   raceClass: string;
+  customFields?: { id: string; name: string; type: 'text' | 'number' }[];
   /** Current signed-in user (null when not signed in). */
   user?: User | null;
   /**
@@ -102,6 +103,7 @@ const HandlingFeedback: React.FC<HandlingFeedbackProps> = ({
   exitHandling,
   setupData,
   raceClass,
+  customFields = [],
   user,
   raceWeekendKey,
   onlyfastSessionId,
@@ -384,7 +386,7 @@ const HandlingFeedback: React.FC<HandlingFeedbackProps> = ({
         setLoading(false);
         return;
       }
-      const identity = requestIdentity({ session: onlyfastSessionId, setupData, entryHandling, midHandling, exitHandling, question: '' });
+      const identity = requestIdentity({ session: onlyfastSessionId, setupData, customFields, entryHandling, midHandling, exitHandling, question: '' });
       const { data, error } = await supabase.functions.invoke('get-suggestions', {
         headers: { Authorization: `Bearer ${accessToken}` },
         body: {
@@ -392,6 +394,7 @@ const HandlingFeedback: React.FC<HandlingFeedbackProps> = ({
           mid_handling: midHandling,
           exit_handling: exitHandling,
           currentSetup: setupData,
+          customFields,
           raceClass,
           discipline,
           request_id: identity.request_id,
@@ -453,7 +456,7 @@ const HandlingFeedback: React.FC<HandlingFeedbackProps> = ({
         setWhatIfLoading(false);
         return;
       }
-      const identity = requestIdentity({ session: onlyfastSessionId, setupData, entryHandling, midHandling, exitHandling, question: whatIfQuestion.trim() });
+      const identity = requestIdentity({ session: onlyfastSessionId, setupData, customFields, entryHandling, midHandling, exitHandling, question: whatIfQuestion.trim() });
       const { data, error } = await supabase.functions.invoke('get-suggestions', {
         headers: { Authorization: `Bearer ${accessToken}` },
         body: {
@@ -461,6 +464,7 @@ const HandlingFeedback: React.FC<HandlingFeedbackProps> = ({
           mid_handling: midHandling,
           exit_handling: exitHandling,
           currentSetup: setupData,
+          customFields,
           raceClass,
           discipline,
           whatIfQuestion: whatIfQuestion.trim(),

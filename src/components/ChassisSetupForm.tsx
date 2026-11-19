@@ -126,7 +126,12 @@ const ChassisSetupForm: React.FC<ChassisSetupFormProps> = ({ data, customFields,
   const config = getClassConfig(raceClass || '');
   const isPavement = config.category === 'pavement_oval';
   const isSmallOval = config.family === 'small_oval';
-  const suggestedWeights = useMemo(() => isSmallOval ? calculatePavementWeights(data) : {}, [isSmallOval, data]);
+  const isRefinedDirt = config.family === 'dirt_oval_refined';
+  const manualWeights = isSmallOval || isRefinedDirt;
+  const weightData = useMemo(() => raceClass === 'Pure Stock' && isRefinedDirt
+    ? { ...data, ...Object.fromEntries(['lf', 'rf', 'lr', 'rr'].map(c => [`${c}_corner_weight`, data[`${c}_weight`] ?? ''])) }
+    : data, [raceClass, isRefinedDirt, data]);
+  const suggestedWeights = useMemo(() => manualWeights ? calculatePavementWeights(weightData) : {}, [manualWeights, weightData]);
   const driveSprocket = Number(data.front_sprocket), axleSprocket = Number(data.rear_sprocket);
   const ratio = axleSprocket / driveSprocket;
   const suggestedRatio = Number.isFinite(driveSprocket) && driveSprocket > 0 && Number.isFinite(axleSprocket) && axleSprocket > 0
@@ -262,21 +267,21 @@ const ChassisSetupForm: React.FC<ChassisSetupFormProps> = ({ data, customFields,
       {isPavement && <p id={`${prefix}-weight-calculation-note`} className="text-xs text-[#6B7280]">
         Weight totals calculate from all four corner weights when complete. With incomplete weights, enter totals manually.
       </p>}
-      {isSmallOval && <div className="bg-white rounded-2xl border border-[#E5E7EB] p-4 text-sm space-y-2">
-        <p className="text-[#6B7280]">Measured totals and ratios stay editable. Calculate from complete corner weights or sprocket counts when needed.</p>
+      {manualWeights && <div className="bg-white rounded-2xl border border-[#E5E7EB] p-4 text-sm space-y-2">
+        <p className="text-[#6B7280]">{isRefinedDirt ? 'Measured totals stay editable. Calculate from complete corner weights when needed.' : 'Measured totals and ratios stay editable. Calculate from complete corner weights or sprocket counts when needed.'}</p>
         <div className="flex flex-wrap gap-3">
           <button type="button" className="text-[#007AA8] font-semibold disabled:text-gray-400 disabled:cursor-not-allowed"
             disabled={suggestedWeights.total_weight === undefined} onClick={() => {
               const keys = new Set(config.extraSections.flatMap(s => s.fields.map(f => f.key)));
               Object.entries(suggestedWeights).forEach(([key, value]) => { if (keys.has(key)) onChange(key, value); });
-              const lf = Number(data.lf_corner_weight), rf = Number(data.rf_corner_weight);
-              const lr = Number(data.lr_corner_weight), rr = Number(data.rr_corner_weight);
+              const lf = Number(weightData.lf_corner_weight), rf = Number(weightData.rf_corner_weight);
+              const lr = Number(weightData.lr_corner_weight), rr = Number(weightData.rr_corner_weight);
               const total = lf + rf + lr + rr;
               const measured = { left_weight: lf + lr, rear_weight: lr + rr, front_weight: lf + rf, right_weight: rf + rr };
               Object.entries(measured).forEach(([key, value]) => { if (keys.has(key)) onChange(key, String(Number(value.toFixed(2)))); });
               if (keys.has('right_weight_pct') && total > 0) onChange('right_weight_pct', String(Number((100 * (rf + rr) / total).toFixed(2))));
             }}>Calculate weights</button>
-          {config.extraSections.some(s => s.fields.some(f => f.key === 'final_drive')) && <button type="button"
+          {isSmallOval && config.extraSections.some(s => s.fields.some(f => f.key === 'final_drive')) && <button type="button"
             className="text-[#007AA8] font-semibold disabled:text-gray-400 disabled:cursor-not-allowed"
             disabled={suggestedRatio === null}
             onClick={() => { if (suggestedRatio !== null) onChange('final_drive', suggestedRatio); }}>Calculate gear ratio</button>}
@@ -294,7 +299,7 @@ const ChassisSetupForm: React.FC<ChassisSetupFormProps> = ({ data, customFields,
 
 
       {/* General Chassis */}
-      {!config.developmentOnly && <section className="bg-white rounded-2xl border border-[#E5E7EB] p-6 shadow-sm" aria-labelledby="general-chassis-heading">
+      {!config.developmentOnly && config.layout !== 'sections' && <section className="bg-white rounded-2xl border border-[#E5E7EB] p-6 shadow-sm" aria-labelledby="general-chassis-heading">
         <h3 id="general-chassis-heading" className={sectionHeaderClass}>
           {sectionIcon}
           General Chassis
@@ -308,7 +313,7 @@ const ChassisSetupForm: React.FC<ChassisSetupFormProps> = ({ data, customFields,
       </section>}
 
       {/* Four Corners - LF on LEFT, RF on RIGHT */}
-      {!config.developmentOnly && <section className="bg-white rounded-2xl border border-[#E5E7EB] p-6 shadow-sm" aria-labelledby="four-corners-heading">
+      {!config.developmentOnly && config.layout !== 'sections' && <section className="bg-white rounded-2xl border border-[#E5E7EB] p-6 shadow-sm" aria-labelledby="four-corners-heading">
         <h3 id="four-corners-heading" className={sectionHeaderClass}>
           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00A8E8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><circle cx="15.5" cy="8.5" r="1.5" /><circle cx="8.5" cy="15.5" r="1.5" /><circle cx="15.5" cy="15.5" r="1.5" />
@@ -332,7 +337,7 @@ const ChassisSetupForm: React.FC<ChassisSetupFormProps> = ({ data, customFields,
       </section>}
 
       {/* Rear-End & Drivetrain */}
-      {!config.developmentOnly && <section className="bg-white rounded-2xl border border-[#E5E7EB] p-6 shadow-sm" aria-labelledby="suspension-heading">
+      {!config.developmentOnly && config.layout !== 'sections' && <section className="bg-white rounded-2xl border border-[#E5E7EB] p-6 shadow-sm" aria-labelledby="suspension-heading">
         <h3 id="suspension-heading" className={sectionHeaderClass}>
           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00A8E8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
@@ -391,6 +396,16 @@ const ChassisSetupForm: React.FC<ChassisSetupFormProps> = ({ data, customFields,
           </fieldset>
         </section>
       ); })}
+
+      {(config.legacyFields || []).some(f => String(data[f.key] ?? '').trim()) && <section className="bg-white rounded-2xl border border-[#E5E7EB] p-6 shadow-sm">
+        <details>
+          <summary className="text-base font-bold text-[#1A1B23] cursor-pointer">Previous sheet values</summary>
+          <p className="text-xs text-[#6B7280] my-3">Saved fields from the previous sheet remain editable under their original field names.</p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            {(config.legacyFields || []).filter(f => String(data[f.key] ?? '').trim()).map(f => renderField(f))}
+          </div>
+        </details>
+      </section>}
 
       {/* Custom Fields */}
       {customFields.length > 0 && (

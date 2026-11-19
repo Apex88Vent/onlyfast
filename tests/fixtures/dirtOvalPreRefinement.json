@@ -1,0 +1,3684 @@
+{
+  "sourceCommit": "0568dadbe8c30457058eb7c7ef1984e2a08a9abe",
+  "normalSelectable": [
+    "Custom Car",
+    "Dwarf Cars",
+    "Late Model",
+    "Lightning Sprints",
+    "Midgets",
+    "Modified",
+    "Non-Wing Sprint Cars",
+    "Pro Stock",
+    "Pure Stock",
+    "Sport Compact",
+    "Sport Mod",
+    "Legends",
+    "Pavement Late Model",
+    "Pavement Modified",
+    "Stock Car / ARCA",
+    "Street Stock / Sportsman",
+    "Mini Stock / Compact",
+    "GT3",
+    "GT4",
+    "Prototype",
+    "Radical / Sports Racer",
+    "Touring Car",
+    "Production Track Car",
+    "Time Attack",
+    "Formula Ford 1600 / FF1600",
+    "Formula Ford 2000 / FF2000",
+    "Formula Continental",
+    "F2000",
+    "Formula Mazda",
+    "Formula Vee",
+    "Formula Atlantic",
+    "Formula 4",
+    "Junior Formula",
+    "Shifter Kart",
+    "Clutch Kart",
+    "Road Racing / Superbike",
+    "Supersport",
+    "Track Day Motorcycle",
+    "Supermoto",
+    "Flat Track",
+    "Mini Moto",
+    "Motocross",
+    "RC 1/8 Buggy",
+    "RC 1/10 Buggy",
+    "RC 1/10 4WD Buggy",
+    "RC Short Course",
+    "RC Touring Car",
+    "RC Oval",
+    "Winged Sprint Cars",
+    "road_spec_miata",
+    "road_gt3",
+    "road_gt4",
+    "road_prototypes",
+    "road_formula_winged",
+    "road_formula_non_winged",
+    "road_karts",
+    "road_legends",
+    "road_tcr",
+    "road_ta2",
+    "micro_sprint"
+  ],
+  "experimentalSelectable": [
+    "Custom Car",
+    "Dwarf Cars",
+    "Late Model",
+    "Lightning Sprints",
+    "Midgets",
+    "Modified",
+    "Non-Wing Sprint Cars",
+    "Pro Stock",
+    "Pure Stock",
+    "Sport Compact",
+    "Sport Mod",
+    "Legends",
+    "Pavement Late Model",
+    "Pavement Modified",
+    "Stock Car / ARCA",
+    "Street Stock / Sportsman",
+    "Mini Stock / Compact",
+    "GT3",
+    "GT4",
+    "Prototype",
+    "Radical / Sports Racer",
+    "Touring Car",
+    "Production Track Car",
+    "Time Attack",
+    "Formula Ford 1600 / FF1600",
+    "Formula Ford 2000 / FF2000",
+    "Formula Continental",
+    "F2000",
+    "Formula Mazda",
+    "Formula Vee",
+    "Formula Atlantic",
+    "Formula 4",
+    "Junior Formula",
+    "Shifter Kart",
+    "Clutch Kart",
+    "Road Racing / Superbike",
+    "Supersport",
+    "Track Day Motorcycle",
+    "Supermoto",
+    "Flat Track",
+    "Mini Moto",
+    "Motocross",
+    "RC 1/8 Buggy",
+    "RC 1/10 Buggy",
+    "RC 1/10 4WD Buggy",
+    "RC Short Course",
+    "RC Touring Car",
+    "RC Oval",
+    "Winged Sprint Cars",
+    "road_spec_miata",
+    "road_gt3",
+    "road_gt4",
+    "road_prototypes",
+    "road_formula_winged",
+    "road_formula_non_winged",
+    "road_karts",
+    "road_legends",
+    "road_tcr",
+    "road_ta2",
+    "micro_sprint",
+    "quarter_midget",
+    "junior_sprint",
+    "mini_dwarf"
+  ],
+  "untouched": {
+    "Custom Car": "695c0155a7c457f1aa40b04e277768ba8de3c8bd8da9a786db8fa734c85deee7",
+    "Dwarf Cars": "f25e3c4a44866a22b7f5fbcd1b3e6e10e5aae4c034f454ec83ae0a2e7810ce57",
+    "Late Model": "2bb9e0f4566b8a21002efcd608b3f66db854753251d95265a9d398efc57666c7",
+    "Lightning Sprints": "85ff81b679522daffa77a4dffe8303adbf94756407c2e03714f9fb65c1200ccf",
+    "Pro Stock": "79286a20cc8a22f110b9f6a726708615a9c8cb8549c600878e7927e1d4e216ac",
+    "Legends": "38343c6b08290ff9a5798e7c7a91ff631b709fda657713c598f8769ebbd5f2f1",
+    "Pavement Late Model": "184b2bfcd7d954222f926d9a773f676ed1355789eb9750ce19eb8ce9c425d3d0",
+    "Pavement Modified": "3a3e6d555cd732e15cdcc6e91267026061d28001636374aa5a6cf445e51eabf5",
+    "Stock Car / ARCA": "2691eb6bd21d23c85221eed3086400adebcf6ea3e2f4b5690fde93ef27a3f082",
+    "Street Stock / Sportsman": "0d3f848cedf4fe9597168e2c1cdd62a98cd2d015cfac985669dff05a29591b74",
+    "Mini Stock / Compact": "748c08cd3029065f266220d96b4f257e75b7cc848f7b348ea4d7fb45bf2f52e5",
+    "GT3": "d52a3d687d3d0056591238a2755cad72a124f0e367faea2b286973a343e8e467",
+    "GT4": "0fd0fd82719874adfd686bc7fe68bd31f81d10c9197ce478bb60a182baa62533",
+    "Prototype": "9011829cebf50e2cdda08bf13ed45ae117fc50feb9b5f2ae806b7c12c72cc733",
+    "Radical / Sports Racer": "2f5dec707b26a91b575055be5332057d1fa96fe610b65da622f1f0df6ac46d28",
+    "Touring Car": "8d55252595ca1f06f762069220509cbcc36cc9d5196fb3b69053d4ee0eb42b5d",
+    "Production Track Car": "564f1a3ddbf6f04e87a60cd0e080afbc193b655854691ac49b17df4fc3ae78d4",
+    "Time Attack": "effb6f419d7a988e959690ee81d4d1915ac9a3945f43e3bfc311c2072f137ccd",
+    "Formula Ford 1600 / FF1600": "f4cf472453fb5013c18a76f6741f524f4f36133650585e640b4f885310dba92d",
+    "Formula Ford 2000 / FF2000": "b5628f56774710ad0ccd55ea3c25363cbc38d4d973c644a31477f8834ab43b6b",
+    "Formula Continental": "6b777169074c6de33bac856ec670d4e59f9c3e36d4da27d0f31482ade416f316",
+    "F2000": "c7ffc20ecbc999d886fb383f5a9f11cb476ad2b4e3af13be6628937705ba43ac",
+    "Formula Mazda": "8a07f564af445bcc921fe958157126eb171dbebaf0578275b2eda6c102ac0100",
+    "Formula Vee": "1ac181e4bfd5d014ea8edaf875fa77e910607b6f30b30bdd73b25d85d58a0410",
+    "Formula Atlantic": "a6ed36facedb57c680b4fa9d26192d41d4b1c48c995a41ec16f21a6f73ee7ebf",
+    "Formula 4": "aee0eb8aa654da58bd8830ea201631d10f1e4c409eef1675e7f7ddcb6448dde0",
+    "Junior Formula": "a86977afba0225f0d8b6c7abf636b377f3c3c98493ea619d9920c28672fd8291",
+    "Shifter Kart": "5307f7133d464c382a4f304d1ce7cbdc095ec0c7167fde0d9297afeb0e7bfc11",
+    "Clutch Kart": "714ce1607bff448e7a92d7a6f36c1f4f731c98389ab42c8868a69413f3f98e2d",
+    "Road Racing / Superbike": "1a9157932509849becd8fea14dc900885f6c0ab8b858fd11ec67036a26f09dd9",
+    "Supersport": "faa26aee21cfd03c25ada581dd755e1c4ca179356b9189af7b5e2869b6b64c6b",
+    "Track Day Motorcycle": "70f6171b3ea4d9dd764e5a05d3a077d21e6bb19eb66c3e40678fdc92cf30d483",
+    "Supermoto": "cabd7ab35c6585c753a3fbe22873ae57b2b4323c9b63c715fb512982a752a2e2",
+    "Flat Track": "7d7f6bbe0e6b4e9e1060de345949d1175091e2a7628ed14a3b78b29d6c014267",
+    "Mini Moto": "c5037dd8c068cecb75b48bc34382d63c6184a066f308adfd9c9e62e6cfa1f7fe",
+    "Motocross": "cce3a5a4a59a4763329e23ac82c8772a0cd7ce156077ade3d5c056e2f4ea2c4e",
+    "RC 1/8 Buggy": "21b2ada1d2f2714909a79f697657c0dd33ae18424fcef4620a8f5cef65d97cd5",
+    "RC 1/10 Buggy": "f14c20f8b6258448a496536a7fa9903b7a675ec11a4cf1ec1733827d9588f2f2",
+    "RC 1/10 4WD Buggy": "58234048cab7bb7326e14975803683400512a89e976d204feb8d4103350e5beb",
+    "RC Short Course": "d7f5d666b15a9180078cdf152bceb7a113ca7e213e4f2cac7b82882a051783d1",
+    "RC Touring Car": "6b2c49371f26b572d62de067137409ac862a920729746a53d9a0c838d3c31fec",
+    "RC Oval": "77fde2a2ded6b15bb36e3482c2e0a07f0e861351b4fb2b928b8c0cb81c7c5ba2",
+    "road_spec_miata": "6ce3d46b070e62460bb343b1c85d7cad9833e9b5904294b219caf1ee9df89971",
+    "road_gt3": "0779b9c49d05393d82279922aafaa3f2842aa3d55feaef013be90c55a47d73f0",
+    "road_gt4": "b062a775455f689a28d6ca248bf59e4c403395c880aff606ce75791576d0edcd",
+    "road_prototypes": "e32bb8826fa652d73d99ce83a69e2f8dad6f2486c33354915ba007120cea11a3",
+    "road_formula_winged": "88ea3ff39c39d1a960577fa3b6c22bbe94509b79eb8e50b700ead60da11a3c86",
+    "road_formula_non_winged": "2ed1bc5515f480c400140bb243c4a9ad44f4d1ebdc47a0efc6804417be2c76c0",
+    "road_karts": "ee55078d749b5ddad6d92e67ed5f5c572f5080a75d62caa47c679e9e8b2c75b4",
+    "road_legends": "398547cf87732a95dbd8139709ad78d8176bc37c7bd7447a1ae0723f9cd58a88",
+    "road_tcr": "72bfe366e9aa52d6b325a274b1d4443945086ac0cdaa202a36f0d8d4664395f5",
+    "road_ta2": "90e82294da9c9a7bc2af67c6161050ce714ace02584c2e0026ac1abdd32d48e9",
+    "micro_sprint": "4f45830972615c099a052a43d6e966878f4cccfc685ac26dcb00aed139a2139e",
+    "quarter_midget": "4f4204f30230d01686fc97004d6165b82ad47db0b3271c153a1fd670919c4613",
+    "junior_sprint": "c7d6d40b083dba190e69694f2dd9841ad797db157decd2c4b275cb57af46c194",
+    "mini_dwarf": "29b5df16170ed922c632e1c0dde1264f4d03b875d845d1ce9297a911a7e67a12"
+  },
+  "classes": {
+    "Modified": {
+      "config": {
+        "name": "Modified",
+        "description": "Open-wheel, tube-chassis modified race cars (IMCA/UMP style)",
+        "showWingAero": false,
+        "showWeightBalance": false,
+        "showDrivechain": false,
+        "generalFields": [
+          {
+            "label": "Cross Weight (%)",
+            "key": "cross_weight",
+            "type": "number",
+            "placeholder": "50.0"
+          },
+          {
+            "label": "Toe",
+            "key": "toe",
+            "type": "select"
+          },
+          {
+            "label": "Front Ride Height",
+            "key": "front_ride_height",
+            "type": "select"
+          },
+          {
+            "label": "Rear Ride Height",
+            "key": "rear_ride_height",
+            "type": "select"
+          },
+          {
+            "label": "Front Stagger",
+            "key": "front_stagger",
+            "type": "number",
+            "step": "0.25",
+            "placeholder": "inches"
+          },
+          {
+            "label": "Rear Stagger",
+            "key": "rear_stagger",
+            "type": "number",
+            "step": "0.25",
+            "placeholder": "inches"
+          }
+        ],
+        "frontCornerFields": [
+          {
+            "label": "Caster",
+            "key": "caster",
+            "type": "text",
+            "placeholder": "degrees (+/-)"
+          },
+          {
+            "label": "Camber",
+            "key": "camber",
+            "type": "text",
+            "placeholder": "degrees (+/-)"
+          },
+          {
+            "label": "Pressure (psi)",
+            "key": "pressure",
+            "type": "number",
+            "placeholder": "psi"
+          },
+          {
+            "label": "Shock",
+            "key": "shock",
+            "placeholder": "Shock setting"
+          },
+          {
+            "label": "Spring (lbs)",
+            "key": "spring",
+            "type": "number",
+            "placeholder": "lbs"
+          },
+          {
+            "label": "Wheel Offset",
+            "key": "wheel_offset",
+            "placeholder": "e.g. 2\""
+          }
+        ],
+        "rearCornerFields": [
+          {
+            "label": "Tire Size",
+            "key": "tire_size",
+            "placeholder": "e.g. 10x8"
+          },
+          {
+            "label": "Pressure (psi)",
+            "key": "pressure",
+            "type": "number",
+            "placeholder": "psi"
+          },
+          {
+            "label": "Shock",
+            "key": "shock",
+            "placeholder": "Shock setting"
+          },
+          {
+            "label": "Spring (lbs)",
+            "key": "spring",
+            "type": "number",
+            "placeholder": "lbs"
+          },
+          {
+            "label": "Wheel Offset",
+            "key": "wheel_offset",
+            "placeholder": "e.g. 2\""
+          }
+        ],
+        "suspensionFields": [
+          {
+            "label": "Left Trailing Arm Angle",
+            "key": "lr_trailing_arm",
+            "type": "number",
+            "step": "0.25",
+            "placeholder": "degrees"
+          },
+          {
+            "label": "Right Trailing Arm Angle",
+            "key": "rr_trailing_arm",
+            "type": "number",
+            "step": "0.25",
+            "placeholder": "degrees"
+          },
+          {
+            "label": "Third Link Angle",
+            "key": "third_link",
+            "type": "number",
+            "step": "0.25",
+            "placeholder": "degrees"
+          },
+          {
+            "label": "Panhard Bar Angle",
+            "key": "panhard_bar",
+            "placeholder": "degrees"
+          },
+          {
+            "label": "Fuel",
+            "key": "fuel",
+            "placeholder": "e.g. gallons / type"
+          },
+          {
+            "label": "Gear Ratio",
+            "key": "gear_ratio",
+            "placeholder": "e.g. 4.86"
+          }
+        ],
+        "extraSections": []
+      },
+      "fieldKeys": [
+        "cross_weight",
+        "toe",
+        "front_ride_height",
+        "rear_ride_height",
+        "front_stagger",
+        "rear_stagger",
+        "lf_caster",
+        "lf_camber",
+        "lf_pressure",
+        "lf_shock",
+        "lf_spring",
+        "lf_wheel_offset",
+        "rf_caster",
+        "rf_camber",
+        "rf_pressure",
+        "rf_shock",
+        "rf_spring",
+        "rf_wheel_offset",
+        "lr_tire_size",
+        "lr_pressure",
+        "lr_shock",
+        "lr_spring",
+        "lr_wheel_offset",
+        "rr_tire_size",
+        "rr_pressure",
+        "rr_shock",
+        "rr_spring",
+        "rr_wheel_offset",
+        "lr_trailing_arm",
+        "rr_trailing_arm",
+        "third_link",
+        "panhard_bar",
+        "fuel",
+        "gear_ratio"
+      ],
+      "state": {
+        "raceClass": "Modified",
+        "setup_name": "Old Modified",
+        "trackName": "Old dirt track",
+        "raceDate": "2026-11-18",
+        "trackCondition": "Dry-Slick",
+        "notes": "Old notes\nsecond line",
+        "toe": "12.5",
+        "toe_direction": "out",
+        "cross_weight": "12.5",
+        "front_ride_height": "12.5",
+        "rear_ride_height": "12.5",
+        "front_stagger": "12.5",
+        "rear_stagger": "12.5",
+        "lf_caster": "12.5",
+        "lf_camber": "12.5",
+        "lf_pressure": "12.5",
+        "lf_shock": "12.5",
+        "lf_spring": "12.5",
+        "lf_wheel_offset": "12.5",
+        "rf_caster": "12.5",
+        "rf_camber": "12.5",
+        "rf_pressure": "12.5",
+        "rf_shock": "12.5",
+        "rf_spring": "12.5",
+        "rf_wheel_offset": "12.5",
+        "lr_tire_size": "12.5",
+        "lr_pressure": "12.5",
+        "lr_shock": "12.5",
+        "lr_spring": "12.5",
+        "lr_wheel_offset": "12.5",
+        "rr_tire_size": "12.5",
+        "rr_pressure": "12.5",
+        "rr_shock": "12.5",
+        "rr_spring": "12.5",
+        "rr_wheel_offset": "12.5",
+        "lr_trailing_arm": "12.5",
+        "rr_trailing_arm": "12.5",
+        "third_link": "12.5",
+        "panhard_bar": "12.5",
+        "fuel": "12.5",
+        "gear_ratio": "12.5"
+      },
+      "base": {
+        "user_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "setup_type": "base_template",
+        "setup_name": "Old Modified",
+        "track_name": "",
+        "race_date": "2026-11-19",
+        "race_class": "Modified",
+        "cross_weight": 12.5,
+        "toe": "12.5",
+        "toe_direction": "out",
+        "front_ride_height": "12.5",
+        "rear_ride_height": "12.5",
+        "stagger": null,
+        "rf_pressure": 12.5,
+        "rf_shock": "12.5",
+        "rf_spring": "12.5",
+        "rf_caster": 12.5,
+        "rf_camber": 12.5,
+        "rf_wheel_offset": "12.5",
+        "rf_cw_turns": null,
+        "lf_pressure": 12.5,
+        "lf_shock": "12.5",
+        "lf_spring": "12.5",
+        "lf_caster": 12.5,
+        "lf_camber": 12.5,
+        "lf_wheel_offset": "12.5",
+        "lf_cw_turns": null,
+        "lr_tire_size": "12.5",
+        "lr_pressure": 12.5,
+        "lr_shock": "12.5",
+        "lr_spring": "12.5",
+        "lr_wheel_offset": "12.5",
+        "lr_cw_turns": null,
+        "rr_tire_size": "12.5",
+        "rr_pressure": 12.5,
+        "rr_shock": "12.5",
+        "rr_spring": "12.5",
+        "rr_wheel_offset": "12.5",
+        "rr_cw_turns": null,
+        "lr_trailing_arm": 12.5,
+        "rr_trailing_arm": 12.5,
+        "third_link": "12.5",
+        "panhard_bar": "12.5",
+        "gear_ratio": "12.5",
+        "custom_fields": {
+          "legacy_extra": {
+            "manufacturer": "unlisted",
+            "code": "0",
+            "nested": [
+              1,
+              "retain"
+            ]
+          }
+        },
+        "notes": "Old notes\nsecond line"
+      },
+      "race": {
+        "user_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "setup_type": "heat",
+        "setup_name": "Old race Modified",
+        "session_label": "Heat",
+        "session_order": 1,
+        "race_schedule_id": null,
+        "track_name": "Old dirt track",
+        "race_date": "2026-11-18",
+        "race_class": "Modified",
+        "track_shape": null,
+        "track_length": null,
+        "track_condition": "Dry-Slick",
+        "latitude": null,
+        "longitude": null,
+        "temperature": null,
+        "humidity": null,
+        "wind_speed": null,
+        "wind_direction": null,
+        "cross_weight": 12.5,
+        "toe": "12.5",
+        "toe_direction": "out",
+        "front_ride_height": "12.5",
+        "rear_ride_height": "12.5",
+        "stagger": null,
+        "rf_pressure": 12.5,
+        "rf_shock": "12.5",
+        "rf_spring": "12.5",
+        "rf_caster": 12.5,
+        "rf_camber": 12.5,
+        "rf_wheel_offset": "12.5",
+        "rf_cw_turns": null,
+        "lf_pressure": 12.5,
+        "lf_shock": "12.5",
+        "lf_spring": "12.5",
+        "lf_caster": 12.5,
+        "lf_camber": 12.5,
+        "lf_wheel_offset": "12.5",
+        "lf_cw_turns": null,
+        "lr_tire_size": "12.5",
+        "lr_pressure": 12.5,
+        "lr_shock": "12.5",
+        "lr_spring": "12.5",
+        "lr_wheel_offset": "12.5",
+        "lr_cw_turns": null,
+        "rr_tire_size": "12.5",
+        "rr_pressure": 12.5,
+        "rr_shock": "12.5",
+        "rr_spring": "12.5",
+        "rr_wheel_offset": "12.5",
+        "rr_cw_turns": null,
+        "lr_trailing_arm": 12.5,
+        "rr_trailing_arm": 12.5,
+        "third_link": "12.5",
+        "panhard_bar": "12.5",
+        "gear_ratio": "12.5",
+        "entry_handling": null,
+        "mid_handling": null,
+        "exit_handling": null,
+        "custom_fields": {
+          "legacy_extra": {
+            "manufacturer": "unlisted",
+            "code": "0",
+            "nested": [
+              1,
+              "retain"
+            ]
+          }
+        },
+        "notes": "Old notes\nsecond line",
+        "session_fastest_lap": null,
+        "session_slowest_lap": null
+      }
+    },
+    "Sport Mod": {
+      "config": {
+        "name": "Sport Mod",
+        "description": "Modified-lite class, tube chassis with limited engine modifications",
+        "showWingAero": false,
+        "showWeightBalance": false,
+        "showDrivechain": false,
+        "generalFields": [
+          {
+            "label": "Cross Weight (%)",
+            "key": "cross_weight",
+            "type": "number",
+            "placeholder": "50.0"
+          },
+          {
+            "label": "Toe",
+            "key": "toe",
+            "type": "select"
+          },
+          {
+            "label": "Front Ride Height",
+            "key": "front_ride_height",
+            "type": "select"
+          },
+          {
+            "label": "Rear Ride Height",
+            "key": "rear_ride_height",
+            "type": "select"
+          },
+          {
+            "label": "Front Stagger",
+            "key": "front_stagger",
+            "type": "number",
+            "step": "0.25",
+            "placeholder": "inches"
+          },
+          {
+            "label": "Rear Stagger",
+            "key": "rear_stagger",
+            "type": "number",
+            "step": "0.25",
+            "placeholder": "inches"
+          }
+        ],
+        "frontCornerFields": [
+          {
+            "label": "Caster",
+            "key": "caster",
+            "type": "text",
+            "placeholder": "degrees (+/-)"
+          },
+          {
+            "label": "Camber",
+            "key": "camber",
+            "type": "text",
+            "placeholder": "degrees (+/-)"
+          },
+          {
+            "label": "Pressure (psi)",
+            "key": "pressure",
+            "type": "number",
+            "placeholder": "psi"
+          },
+          {
+            "label": "Shock",
+            "key": "shock",
+            "placeholder": "Shock setting"
+          },
+          {
+            "label": "Spring (lbs)",
+            "key": "spring",
+            "type": "number",
+            "placeholder": "lbs"
+          },
+          {
+            "label": "Wheel Offset",
+            "key": "wheel_offset",
+            "placeholder": "e.g. 2\""
+          }
+        ],
+        "rearCornerFields": [
+          {
+            "label": "Tire Size",
+            "key": "tire_size",
+            "placeholder": "e.g. 10x8"
+          },
+          {
+            "label": "Pressure (psi)",
+            "key": "pressure",
+            "type": "number",
+            "placeholder": "psi"
+          },
+          {
+            "label": "Shock",
+            "key": "shock",
+            "placeholder": "Shock setting"
+          },
+          {
+            "label": "Spring (lbs)",
+            "key": "spring",
+            "type": "number",
+            "placeholder": "lbs"
+          },
+          {
+            "label": "Wheel Offset",
+            "key": "wheel_offset",
+            "placeholder": "e.g. 2\""
+          }
+        ],
+        "suspensionFields": [
+          {
+            "label": "Left Trailing Arm Angle",
+            "key": "lr_trailing_arm",
+            "type": "number",
+            "step": "0.25",
+            "placeholder": "degrees"
+          },
+          {
+            "label": "Right Trailing Arm Angle",
+            "key": "rr_trailing_arm",
+            "type": "number",
+            "step": "0.25",
+            "placeholder": "degrees"
+          },
+          {
+            "label": "Third Link Angle",
+            "key": "third_link",
+            "type": "number",
+            "step": "0.25",
+            "placeholder": "degrees"
+          },
+          {
+            "label": "Panhard Bar Angle",
+            "key": "panhard_bar",
+            "placeholder": "degrees"
+          },
+          {
+            "label": "Fuel",
+            "key": "fuel",
+            "placeholder": "e.g. gallons / type"
+          },
+          {
+            "label": "Gear Ratio",
+            "key": "gear_ratio",
+            "placeholder": "e.g. 4.86"
+          }
+        ],
+        "extraSections": []
+      },
+      "fieldKeys": [
+        "cross_weight",
+        "toe",
+        "front_ride_height",
+        "rear_ride_height",
+        "front_stagger",
+        "rear_stagger",
+        "lf_caster",
+        "lf_camber",
+        "lf_pressure",
+        "lf_shock",
+        "lf_spring",
+        "lf_wheel_offset",
+        "rf_caster",
+        "rf_camber",
+        "rf_pressure",
+        "rf_shock",
+        "rf_spring",
+        "rf_wheel_offset",
+        "lr_tire_size",
+        "lr_pressure",
+        "lr_shock",
+        "lr_spring",
+        "lr_wheel_offset",
+        "rr_tire_size",
+        "rr_pressure",
+        "rr_shock",
+        "rr_spring",
+        "rr_wheel_offset",
+        "lr_trailing_arm",
+        "rr_trailing_arm",
+        "third_link",
+        "panhard_bar",
+        "fuel",
+        "gear_ratio"
+      ],
+      "state": {
+        "raceClass": "Sport Mod",
+        "setup_name": "Old Sport Mod",
+        "trackName": "Old dirt track",
+        "raceDate": "2026-11-18",
+        "trackCondition": "Dry-Slick",
+        "notes": "Old notes\nsecond line",
+        "toe": "12.5",
+        "toe_direction": "out",
+        "cross_weight": "12.5",
+        "front_ride_height": "12.5",
+        "rear_ride_height": "12.5",
+        "front_stagger": "12.5",
+        "rear_stagger": "12.5",
+        "lf_caster": "12.5",
+        "lf_camber": "12.5",
+        "lf_pressure": "12.5",
+        "lf_shock": "12.5",
+        "lf_spring": "12.5",
+        "lf_wheel_offset": "12.5",
+        "rf_caster": "12.5",
+        "rf_camber": "12.5",
+        "rf_pressure": "12.5",
+        "rf_shock": "12.5",
+        "rf_spring": "12.5",
+        "rf_wheel_offset": "12.5",
+        "lr_tire_size": "12.5",
+        "lr_pressure": "12.5",
+        "lr_shock": "12.5",
+        "lr_spring": "12.5",
+        "lr_wheel_offset": "12.5",
+        "rr_tire_size": "12.5",
+        "rr_pressure": "12.5",
+        "rr_shock": "12.5",
+        "rr_spring": "12.5",
+        "rr_wheel_offset": "12.5",
+        "lr_trailing_arm": "12.5",
+        "rr_trailing_arm": "12.5",
+        "third_link": "12.5",
+        "panhard_bar": "12.5",
+        "fuel": "12.5",
+        "gear_ratio": "12.5"
+      },
+      "base": {
+        "user_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "setup_type": "base_template",
+        "setup_name": "Old Sport Mod",
+        "track_name": "",
+        "race_date": "2026-11-19",
+        "race_class": "Sport Mod",
+        "cross_weight": 12.5,
+        "toe": "12.5",
+        "toe_direction": "out",
+        "front_ride_height": "12.5",
+        "rear_ride_height": "12.5",
+        "stagger": null,
+        "rf_pressure": 12.5,
+        "rf_shock": "12.5",
+        "rf_spring": "12.5",
+        "rf_caster": 12.5,
+        "rf_camber": 12.5,
+        "rf_wheel_offset": "12.5",
+        "rf_cw_turns": null,
+        "lf_pressure": 12.5,
+        "lf_shock": "12.5",
+        "lf_spring": "12.5",
+        "lf_caster": 12.5,
+        "lf_camber": 12.5,
+        "lf_wheel_offset": "12.5",
+        "lf_cw_turns": null,
+        "lr_tire_size": "12.5",
+        "lr_pressure": 12.5,
+        "lr_shock": "12.5",
+        "lr_spring": "12.5",
+        "lr_wheel_offset": "12.5",
+        "lr_cw_turns": null,
+        "rr_tire_size": "12.5",
+        "rr_pressure": 12.5,
+        "rr_shock": "12.5",
+        "rr_spring": "12.5",
+        "rr_wheel_offset": "12.5",
+        "rr_cw_turns": null,
+        "lr_trailing_arm": 12.5,
+        "rr_trailing_arm": 12.5,
+        "third_link": "12.5",
+        "panhard_bar": "12.5",
+        "gear_ratio": "12.5",
+        "custom_fields": {
+          "legacy_extra": {
+            "manufacturer": "unlisted",
+            "code": "0",
+            "nested": [
+              1,
+              "retain"
+            ]
+          }
+        },
+        "notes": "Old notes\nsecond line"
+      },
+      "race": {
+        "user_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "setup_type": "heat",
+        "setup_name": "Old race Sport Mod",
+        "session_label": "Heat",
+        "session_order": 1,
+        "race_schedule_id": null,
+        "track_name": "Old dirt track",
+        "race_date": "2026-11-18",
+        "race_class": "Sport Mod",
+        "track_shape": null,
+        "track_length": null,
+        "track_condition": "Dry-Slick",
+        "latitude": null,
+        "longitude": null,
+        "temperature": null,
+        "humidity": null,
+        "wind_speed": null,
+        "wind_direction": null,
+        "cross_weight": 12.5,
+        "toe": "12.5",
+        "toe_direction": "out",
+        "front_ride_height": "12.5",
+        "rear_ride_height": "12.5",
+        "stagger": null,
+        "rf_pressure": 12.5,
+        "rf_shock": "12.5",
+        "rf_spring": "12.5",
+        "rf_caster": 12.5,
+        "rf_camber": 12.5,
+        "rf_wheel_offset": "12.5",
+        "rf_cw_turns": null,
+        "lf_pressure": 12.5,
+        "lf_shock": "12.5",
+        "lf_spring": "12.5",
+        "lf_caster": 12.5,
+        "lf_camber": 12.5,
+        "lf_wheel_offset": "12.5",
+        "lf_cw_turns": null,
+        "lr_tire_size": "12.5",
+        "lr_pressure": 12.5,
+        "lr_shock": "12.5",
+        "lr_spring": "12.5",
+        "lr_wheel_offset": "12.5",
+        "lr_cw_turns": null,
+        "rr_tire_size": "12.5",
+        "rr_pressure": 12.5,
+        "rr_shock": "12.5",
+        "rr_spring": "12.5",
+        "rr_wheel_offset": "12.5",
+        "rr_cw_turns": null,
+        "lr_trailing_arm": 12.5,
+        "rr_trailing_arm": 12.5,
+        "third_link": "12.5",
+        "panhard_bar": "12.5",
+        "gear_ratio": "12.5",
+        "entry_handling": null,
+        "mid_handling": null,
+        "exit_handling": null,
+        "custom_fields": {
+          "legacy_extra": {
+            "manufacturer": "unlisted",
+            "code": "0",
+            "nested": [
+              1,
+              "retain"
+            ]
+          }
+        },
+        "notes": "Old notes\nsecond line",
+        "session_fastest_lap": null,
+        "session_slowest_lap": null
+      }
+    },
+    "Pure Stock": {
+      "config": {
+        "name": "Pure Stock",
+        "description": "Entry-level stock cars with minimal modifications allowed",
+        "showWingAero": false,
+        "showWeightBalance": false,
+        "showDrivechain": false,
+        "generalFields": [
+          {
+            "label": "Track",
+            "key": "sc_track",
+            "type": "text"
+          },
+          {
+            "label": "Car",
+            "key": "sc_car",
+            "type": "text"
+          },
+          {
+            "label": "Date",
+            "key": "sc_date",
+            "type": "text"
+          },
+          {
+            "label": "Nose Height",
+            "key": "nose_height",
+            "type": "text"
+          },
+          {
+            "label": "Front Weight (lbs / %)",
+            "key": "front_weight",
+            "type": "text"
+          },
+          {
+            "label": "Cross Weight (%)",
+            "key": "cross_weight",
+            "type": "text"
+          },
+          {
+            "label": "Left Weight (lbs / %)",
+            "key": "left_weight",
+            "type": "text"
+          },
+          {
+            "label": "Rear Weight (lbs / %)",
+            "key": "rear_weight",
+            "type": "text"
+          },
+          {
+            "label": "Total Weight",
+            "key": "total_weight",
+            "type": "text"
+          },
+          {
+            "label": "Toe Out",
+            "key": "toe_out",
+            "type": "text"
+          },
+          {
+            "label": "Ackerman",
+            "key": "ackerman",
+            "type": "text"
+          },
+          {
+            "label": "Front Stagger",
+            "key": "front_stagger",
+            "type": "text"
+          },
+          {
+            "label": "Rear Stagger",
+            "key": "rear_stagger",
+            "type": "text"
+          }
+        ],
+        "frontCornerFields": [
+          {
+            "label": "Shock Brand",
+            "key": "shock_brand",
+            "type": "text"
+          },
+          {
+            "label": "Compression",
+            "key": "compression",
+            "type": "text"
+          },
+          {
+            "label": "Rebound",
+            "key": "rebound",
+            "type": "text"
+          },
+          {
+            "label": "Piston",
+            "key": "piston",
+            "type": "text"
+          },
+          {
+            "label": "Weight",
+            "key": "weight",
+            "type": "text"
+          },
+          {
+            "label": "Spring Rate",
+            "key": "spring_rate",
+            "type": "text"
+          },
+          {
+            "label": "Camber",
+            "key": "camber",
+            "type": "text"
+          },
+          {
+            "label": "Caster",
+            "key": "caster",
+            "type": "text"
+          },
+          {
+            "label": "Air Pressure",
+            "key": "air_pressure",
+            "type": "text"
+          },
+          {
+            "label": "Tire Size",
+            "key": "tire_size",
+            "type": "text"
+          },
+          {
+            "label": "Tire Temps",
+            "key": "tire_temps",
+            "type": "text"
+          },
+          {
+            "label": "Ride Height",
+            "key": "ride_height",
+            "type": "text"
+          },
+          {
+            "label": "A-Arm Length",
+            "key": "a_arm_length",
+            "type": "text"
+          },
+          {
+            "label": "Bump",
+            "key": "bump",
+            "type": "text"
+          },
+          {
+            "label": "Spindle",
+            "key": "spindle",
+            "type": "text"
+          }
+        ],
+        "rearCornerFields": [
+          {
+            "label": "Shock Brand",
+            "key": "shock_brand",
+            "type": "text"
+          },
+          {
+            "label": "Compression",
+            "key": "compression",
+            "type": "text"
+          },
+          {
+            "label": "Rebound",
+            "key": "rebound",
+            "type": "text"
+          },
+          {
+            "label": "Piston",
+            "key": "piston",
+            "type": "text"
+          },
+          {
+            "label": "Spring Rate",
+            "key": "spring_rate",
+            "type": "text"
+          },
+          {
+            "label": "Trailing Arm Angle",
+            "key": "trailing_arm_angle",
+            "type": "text"
+          },
+          {
+            "label": "Track Bar",
+            "key": "track_bar",
+            "type": "text"
+          },
+          {
+            "label": "Rear Mount Hole",
+            "key": "rear_mount_hole",
+            "type": "text"
+          },
+          {
+            "label": "Weight",
+            "key": "weight",
+            "type": "text"
+          },
+          {
+            "label": "Air Pressure",
+            "key": "air_pressure",
+            "type": "text"
+          },
+          {
+            "label": "Tire Size",
+            "key": "tire_size",
+            "type": "text"
+          },
+          {
+            "label": "Tire Temps",
+            "key": "tire_temps",
+            "type": "text"
+          },
+          {
+            "label": "Ride Height",
+            "key": "ride_height",
+            "type": "text"
+          },
+          {
+            "label": "Lead",
+            "key": "lead",
+            "type": "text"
+          },
+          {
+            "label": "Quarter Height",
+            "key": "quarter_height",
+            "type": "text"
+          }
+        ],
+        "suspensionFields": [
+          {
+            "label": "Top Link Front Height",
+            "key": "top_link_front_height",
+            "type": "text"
+          },
+          {
+            "label": "Top Link Rear Height",
+            "key": "top_link_rear_height",
+            "type": "text"
+          },
+          {
+            "label": "Top Link Angle",
+            "key": "top_link_angle",
+            "type": "text"
+          },
+          {
+            "label": "Pinion Angle",
+            "key": "pinion_angle",
+            "type": "text"
+          },
+          {
+            "label": "Gear Ratio",
+            "key": "gear_ratio",
+            "type": "text"
+          },
+          {
+            "label": "Spoiler Angle",
+            "key": "spoiler_angle",
+            "type": "text"
+          }
+        ],
+        "extraSections": []
+      },
+      "fieldKeys": [
+        "sc_track",
+        "sc_car",
+        "sc_date",
+        "nose_height",
+        "front_weight",
+        "cross_weight",
+        "left_weight",
+        "rear_weight",
+        "total_weight",
+        "toe_out",
+        "ackerman",
+        "front_stagger",
+        "rear_stagger",
+        "lf_shock_brand",
+        "lf_compression",
+        "lf_rebound",
+        "lf_piston",
+        "lf_weight",
+        "lf_spring_rate",
+        "lf_camber",
+        "lf_caster",
+        "lf_air_pressure",
+        "lf_tire_size",
+        "lf_tire_temps",
+        "lf_ride_height",
+        "lf_a_arm_length",
+        "lf_bump",
+        "lf_spindle",
+        "rf_shock_brand",
+        "rf_compression",
+        "rf_rebound",
+        "rf_piston",
+        "rf_weight",
+        "rf_spring_rate",
+        "rf_camber",
+        "rf_caster",
+        "rf_air_pressure",
+        "rf_tire_size",
+        "rf_tire_temps",
+        "rf_ride_height",
+        "rf_a_arm_length",
+        "rf_bump",
+        "rf_spindle",
+        "lr_shock_brand",
+        "lr_compression",
+        "lr_rebound",
+        "lr_piston",
+        "lr_spring_rate",
+        "lr_trailing_arm_angle",
+        "lr_track_bar",
+        "lr_rear_mount_hole",
+        "lr_weight",
+        "lr_air_pressure",
+        "lr_tire_size",
+        "lr_tire_temps",
+        "lr_ride_height",
+        "lr_lead",
+        "lr_quarter_height",
+        "rr_shock_brand",
+        "rr_compression",
+        "rr_rebound",
+        "rr_piston",
+        "rr_spring_rate",
+        "rr_trailing_arm_angle",
+        "rr_track_bar",
+        "rr_rear_mount_hole",
+        "rr_weight",
+        "rr_air_pressure",
+        "rr_tire_size",
+        "rr_tire_temps",
+        "rr_ride_height",
+        "rr_lead",
+        "rr_quarter_height",
+        "top_link_front_height",
+        "top_link_rear_height",
+        "top_link_angle",
+        "pinion_angle",
+        "gear_ratio",
+        "spoiler_angle"
+      ],
+      "state": {
+        "raceClass": "Pure Stock",
+        "setup_name": "Old Pure Stock",
+        "trackName": "Old dirt track",
+        "raceDate": "2026-11-18",
+        "trackCondition": "Dry-Slick",
+        "notes": "Old notes\nsecond line",
+        "toe": "1/8",
+        "toe_direction": "out",
+        "sc_track": "12.5",
+        "sc_car": "12.5",
+        "sc_date": "12.5",
+        "nose_height": "12.5",
+        "front_weight": "12.5",
+        "cross_weight": "12.5",
+        "left_weight": "12.5",
+        "rear_weight": "12.5",
+        "total_weight": "12.5",
+        "toe_out": "12.5",
+        "ackerman": "12.5",
+        "front_stagger": "12.5",
+        "rear_stagger": "12.5",
+        "lf_shock_brand": "12.5",
+        "lf_compression": "12.5",
+        "lf_rebound": "12.5",
+        "lf_piston": "12.5",
+        "lf_weight": "12.5",
+        "lf_spring_rate": "12.5",
+        "lf_camber": "12.5",
+        "lf_caster": "12.5",
+        "lf_air_pressure": "12.5",
+        "lf_tire_size": "12.5",
+        "lf_tire_temps": "12.5",
+        "lf_ride_height": "12.5",
+        "lf_a_arm_length": "12.5",
+        "lf_bump": "12.5",
+        "lf_spindle": "12.5",
+        "rf_shock_brand": "12.5",
+        "rf_compression": "12.5",
+        "rf_rebound": "12.5",
+        "rf_piston": "12.5",
+        "rf_weight": "12.5",
+        "rf_spring_rate": "12.5",
+        "rf_camber": "12.5",
+        "rf_caster": "12.5",
+        "rf_air_pressure": "12.5",
+        "rf_tire_size": "12.5",
+        "rf_tire_temps": "12.5",
+        "rf_ride_height": "12.5",
+        "rf_a_arm_length": "12.5",
+        "rf_bump": "12.5",
+        "rf_spindle": "12.5",
+        "lr_shock_brand": "12.5",
+        "lr_compression": "12.5",
+        "lr_rebound": "12.5",
+        "lr_piston": "12.5",
+        "lr_spring_rate": "12.5",
+        "lr_trailing_arm_angle": "12.5",
+        "lr_track_bar": "12.5",
+        "lr_rear_mount_hole": "12.5",
+        "lr_weight": "12.5",
+        "lr_air_pressure": "12.5",
+        "lr_tire_size": "12.5",
+        "lr_tire_temps": "12.5",
+        "lr_ride_height": "12.5",
+        "lr_lead": "12.5",
+        "lr_quarter_height": "12.5",
+        "rr_shock_brand": "12.5",
+        "rr_compression": "12.5",
+        "rr_rebound": "12.5",
+        "rr_piston": "12.5",
+        "rr_spring_rate": "12.5",
+        "rr_trailing_arm_angle": "12.5",
+        "rr_track_bar": "12.5",
+        "rr_rear_mount_hole": "12.5",
+        "rr_weight": "12.5",
+        "rr_air_pressure": "12.5",
+        "rr_tire_size": "12.5",
+        "rr_tire_temps": "12.5",
+        "rr_ride_height": "12.5",
+        "rr_lead": "12.5",
+        "rr_quarter_height": "12.5",
+        "top_link_front_height": "12.5",
+        "top_link_rear_height": "12.5",
+        "top_link_angle": "12.5",
+        "pinion_angle": "12.5",
+        "gear_ratio": "12.5",
+        "spoiler_angle": "12.5"
+      },
+      "base": {
+        "user_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "setup_type": "base_template",
+        "setup_name": "Old Pure Stock",
+        "track_name": "",
+        "race_date": "2026-11-19",
+        "race_class": "Pure Stock",
+        "cross_weight": 12.5,
+        "toe": "1/8",
+        "toe_direction": "out",
+        "front_ride_height": null,
+        "rear_ride_height": null,
+        "stagger": null,
+        "rf_pressure": null,
+        "rf_shock": null,
+        "rf_spring": null,
+        "rf_caster": 12.5,
+        "rf_camber": 12.5,
+        "rf_wheel_offset": null,
+        "rf_cw_turns": null,
+        "lf_pressure": null,
+        "lf_shock": null,
+        "lf_spring": null,
+        "lf_caster": 12.5,
+        "lf_camber": 12.5,
+        "lf_wheel_offset": null,
+        "lf_cw_turns": null,
+        "lr_tire_size": "12.5",
+        "lr_pressure": null,
+        "lr_shock": null,
+        "lr_spring": null,
+        "lr_wheel_offset": null,
+        "lr_cw_turns": null,
+        "rr_tire_size": "12.5",
+        "rr_pressure": null,
+        "rr_shock": null,
+        "rr_spring": null,
+        "rr_wheel_offset": null,
+        "rr_cw_turns": null,
+        "lr_trailing_arm": null,
+        "rr_trailing_arm": null,
+        "third_link": null,
+        "panhard_bar": null,
+        "gear_ratio": "12.5",
+        "custom_fields": {
+          "legacy_extra": {
+            "manufacturer": "unlisted",
+            "code": "0",
+            "nested": [
+              1,
+              "retain"
+            ]
+          }
+        },
+        "notes": "Old notes\nsecond line"
+      },
+      "race": {
+        "user_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "setup_type": "heat",
+        "setup_name": "Old race Pure Stock",
+        "session_label": "Heat",
+        "session_order": 1,
+        "race_schedule_id": null,
+        "track_name": "Old dirt track",
+        "race_date": "2026-11-18",
+        "race_class": "Pure Stock",
+        "track_shape": null,
+        "track_length": null,
+        "track_condition": "Dry-Slick",
+        "latitude": null,
+        "longitude": null,
+        "temperature": null,
+        "humidity": null,
+        "wind_speed": null,
+        "wind_direction": null,
+        "cross_weight": 12.5,
+        "toe": "1/8",
+        "toe_direction": "out",
+        "front_ride_height": null,
+        "rear_ride_height": null,
+        "stagger": null,
+        "rf_pressure": null,
+        "rf_shock": null,
+        "rf_spring": null,
+        "rf_caster": 12.5,
+        "rf_camber": 12.5,
+        "rf_wheel_offset": null,
+        "rf_cw_turns": null,
+        "lf_pressure": null,
+        "lf_shock": null,
+        "lf_spring": null,
+        "lf_caster": 12.5,
+        "lf_camber": 12.5,
+        "lf_wheel_offset": null,
+        "lf_cw_turns": null,
+        "lr_tire_size": "12.5",
+        "lr_pressure": null,
+        "lr_shock": null,
+        "lr_spring": null,
+        "lr_wheel_offset": null,
+        "lr_cw_turns": null,
+        "rr_tire_size": "12.5",
+        "rr_pressure": null,
+        "rr_shock": null,
+        "rr_spring": null,
+        "rr_wheel_offset": null,
+        "rr_cw_turns": null,
+        "lr_trailing_arm": null,
+        "rr_trailing_arm": null,
+        "third_link": null,
+        "panhard_bar": null,
+        "gear_ratio": "12.5",
+        "entry_handling": null,
+        "mid_handling": null,
+        "exit_handling": null,
+        "custom_fields": {
+          "legacy_extra": {
+            "manufacturer": "unlisted",
+            "code": "0",
+            "nested": [
+              1,
+              "retain"
+            ]
+          }
+        },
+        "notes": "Old notes\nsecond line",
+        "session_fastest_lap": null,
+        "session_slowest_lap": null
+      }
+    },
+    "Sport Compact": {
+      "config": {
+        "name": "Sport Compact",
+        "description": "Small 4-cylinder economy cars, entry-level class",
+        "showWingAero": false,
+        "showWeightBalance": false,
+        "showDrivechain": false,
+        "generalFields": [
+          {
+            "label": "Cross Weight (%)",
+            "key": "cross_weight",
+            "type": "number",
+            "placeholder": "50.0"
+          },
+          {
+            "label": "Toe",
+            "key": "toe",
+            "type": "select"
+          },
+          {
+            "label": "Front Ride Height",
+            "key": "front_ride_height",
+            "type": "select"
+          },
+          {
+            "label": "Rear Ride Height",
+            "key": "rear_ride_height",
+            "type": "select"
+          },
+          {
+            "label": "Stagger",
+            "key": "stagger",
+            "type": "number",
+            "step": "0.25",
+            "placeholder": "inches"
+          }
+        ],
+        "frontCornerFields": [
+          {
+            "label": "Pressure (psi)",
+            "key": "pressure",
+            "type": "number",
+            "placeholder": "psi"
+          },
+          {
+            "label": "Shock",
+            "key": "shock",
+            "placeholder": "Shock setting"
+          },
+          {
+            "label": "Spring (lbs)",
+            "key": "spring",
+            "type": "number",
+            "placeholder": "lbs"
+          }
+        ],
+        "rearCornerFields": [
+          {
+            "label": "Tire Size",
+            "key": "tire_size",
+            "placeholder": "e.g. 10x8"
+          },
+          {
+            "label": "Pressure (psi)",
+            "key": "pressure",
+            "type": "number",
+            "placeholder": "psi"
+          },
+          {
+            "label": "Shock",
+            "key": "shock",
+            "placeholder": "Shock setting"
+          }
+        ],
+        "suspensionFields": [
+          {
+            "label": "Panhard Bar",
+            "key": "panhard_bar",
+            "placeholder": "Height/angle"
+          },
+          {
+            "label": "Gear Ratio",
+            "key": "gear_ratio",
+            "placeholder": "e.g. 4.10"
+          }
+        ],
+        "extraSections": [
+          {
+            "id": "sportcompact-extras",
+            "title": "Sport Compact Specifics",
+            "icon": "car",
+            "fields": [
+              {
+                "label": "Drive Type",
+                "key": "drive_type",
+                "type": "select",
+                "options": [
+                  {
+                    "value": "",
+                    "label": "Select"
+                  },
+                  {
+                    "value": "fwd",
+                    "label": "FWD"
+                  },
+                  {
+                    "value": "rwd",
+                    "label": "RWD"
+                  }
+                ]
+              },
+              {
+                "label": "Tire Brand/Model",
+                "key": "tire_brand",
+                "placeholder": "e.g. Hoosier D55"
+              },
+              {
+                "label": "Sway Bar",
+                "key": "sway_bar",
+                "type": "select",
+                "options": [
+                  {
+                    "value": "",
+                    "label": "Select"
+                  },
+                  {
+                    "value": "stock",
+                    "label": "Stock"
+                  },
+                  {
+                    "value": "aftermarket",
+                    "label": "Aftermarket"
+                  },
+                  {
+                    "value": "removed",
+                    "label": "Removed"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "fieldKeys": [
+        "cross_weight",
+        "toe",
+        "front_ride_height",
+        "rear_ride_height",
+        "stagger",
+        "lf_pressure",
+        "lf_shock",
+        "lf_spring",
+        "rf_pressure",
+        "rf_shock",
+        "rf_spring",
+        "lr_tire_size",
+        "lr_pressure",
+        "lr_shock",
+        "rr_tire_size",
+        "rr_pressure",
+        "rr_shock",
+        "panhard_bar",
+        "gear_ratio",
+        "drive_type",
+        "tire_brand",
+        "sway_bar"
+      ],
+      "state": {
+        "raceClass": "Sport Compact",
+        "setup_name": "Old Sport Compact",
+        "trackName": "Old dirt track",
+        "raceDate": "2026-11-18",
+        "trackCondition": "Dry-Slick",
+        "notes": "Old notes\nsecond line",
+        "toe": "12.5",
+        "toe_direction": "out",
+        "cross_weight": "12.5",
+        "front_ride_height": "12.5",
+        "rear_ride_height": "12.5",
+        "stagger": "12.5",
+        "lf_pressure": "12.5",
+        "lf_shock": "12.5",
+        "lf_spring": "12.5",
+        "rf_pressure": "12.5",
+        "rf_shock": "12.5",
+        "rf_spring": "12.5",
+        "lr_tire_size": "12.5",
+        "lr_pressure": "12.5",
+        "lr_shock": "12.5",
+        "rr_tire_size": "12.5",
+        "rr_pressure": "12.5",
+        "rr_shock": "12.5",
+        "panhard_bar": "12.5",
+        "gear_ratio": "12.5",
+        "drive_type": "fwd",
+        "tire_brand": "12.5",
+        "sway_bar": "stock"
+      },
+      "base": {
+        "user_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "setup_type": "base_template",
+        "setup_name": "Old Sport Compact",
+        "track_name": "",
+        "race_date": "2026-11-19",
+        "race_class": "Sport Compact",
+        "cross_weight": 12.5,
+        "toe": "12.5",
+        "toe_direction": "out",
+        "front_ride_height": "12.5",
+        "rear_ride_height": "12.5",
+        "stagger": 12.5,
+        "rf_pressure": 12.5,
+        "rf_shock": "12.5",
+        "rf_spring": "12.5",
+        "rf_caster": null,
+        "rf_camber": null,
+        "rf_wheel_offset": null,
+        "rf_cw_turns": null,
+        "lf_pressure": 12.5,
+        "lf_shock": "12.5",
+        "lf_spring": "12.5",
+        "lf_caster": null,
+        "lf_camber": null,
+        "lf_wheel_offset": null,
+        "lf_cw_turns": null,
+        "lr_tire_size": "12.5",
+        "lr_pressure": 12.5,
+        "lr_shock": "12.5",
+        "lr_spring": null,
+        "lr_wheel_offset": null,
+        "lr_cw_turns": null,
+        "rr_tire_size": "12.5",
+        "rr_pressure": 12.5,
+        "rr_shock": "12.5",
+        "rr_spring": null,
+        "rr_wheel_offset": null,
+        "rr_cw_turns": null,
+        "lr_trailing_arm": null,
+        "rr_trailing_arm": null,
+        "third_link": null,
+        "panhard_bar": "12.5",
+        "gear_ratio": "12.5",
+        "custom_fields": {
+          "legacy_extra": {
+            "manufacturer": "unlisted",
+            "code": "0",
+            "nested": [
+              1,
+              "retain"
+            ]
+          }
+        },
+        "notes": "Old notes\nsecond line"
+      },
+      "race": {
+        "user_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "setup_type": "heat",
+        "setup_name": "Old race Sport Compact",
+        "session_label": "Heat",
+        "session_order": 1,
+        "race_schedule_id": null,
+        "track_name": "Old dirt track",
+        "race_date": "2026-11-18",
+        "race_class": "Sport Compact",
+        "track_shape": null,
+        "track_length": null,
+        "track_condition": "Dry-Slick",
+        "latitude": null,
+        "longitude": null,
+        "temperature": null,
+        "humidity": null,
+        "wind_speed": null,
+        "wind_direction": null,
+        "cross_weight": 12.5,
+        "toe": "12.5",
+        "toe_direction": "out",
+        "front_ride_height": "12.5",
+        "rear_ride_height": "12.5",
+        "stagger": 12.5,
+        "rf_pressure": 12.5,
+        "rf_shock": "12.5",
+        "rf_spring": "12.5",
+        "rf_caster": null,
+        "rf_camber": null,
+        "rf_wheel_offset": null,
+        "rf_cw_turns": null,
+        "lf_pressure": 12.5,
+        "lf_shock": "12.5",
+        "lf_spring": "12.5",
+        "lf_caster": null,
+        "lf_camber": null,
+        "lf_wheel_offset": null,
+        "lf_cw_turns": null,
+        "lr_tire_size": "12.5",
+        "lr_pressure": 12.5,
+        "lr_shock": "12.5",
+        "lr_spring": null,
+        "lr_wheel_offset": null,
+        "lr_cw_turns": null,
+        "rr_tire_size": "12.5",
+        "rr_pressure": 12.5,
+        "rr_shock": "12.5",
+        "rr_spring": null,
+        "rr_wheel_offset": null,
+        "rr_cw_turns": null,
+        "lr_trailing_arm": null,
+        "rr_trailing_arm": null,
+        "third_link": null,
+        "panhard_bar": "12.5",
+        "gear_ratio": "12.5",
+        "entry_handling": null,
+        "mid_handling": null,
+        "exit_handling": null,
+        "custom_fields": {
+          "legacy_extra": {
+            "manufacturer": "unlisted",
+            "code": "0",
+            "nested": [
+              1,
+              "retain"
+            ]
+          }
+        },
+        "notes": "Old notes\nsecond line",
+        "session_fastest_lap": null,
+        "session_slowest_lap": null
+      }
+    },
+    "Midgets": {
+      "config": {
+        "name": "Midgets",
+        "description": "Small open-wheel midget race cars, high power-to-weight ratio",
+        "showWingAero": false,
+        "showWeightBalance": true,
+        "showDrivechain": false,
+        "generalFields": [
+          {
+            "label": "Cross Weight (%)",
+            "key": "cross_weight",
+            "type": "number",
+            "placeholder": "50.0"
+          },
+          {
+            "label": "Toe",
+            "key": "toe",
+            "type": "select"
+          },
+          {
+            "label": "Front Ride Height",
+            "key": "front_ride_height",
+            "type": "select"
+          },
+          {
+            "label": "Rear Ride Height",
+            "key": "rear_ride_height",
+            "type": "select"
+          },
+          {
+            "label": "Stagger",
+            "key": "stagger",
+            "type": "number",
+            "step": "0.25",
+            "placeholder": "inches"
+          }
+        ],
+        "frontCornerFields": [
+          {
+            "label": "Caster",
+            "key": "caster",
+            "type": "text",
+            "placeholder": "degrees (+/-)"
+          },
+          {
+            "label": "Camber",
+            "key": "camber",
+            "type": "text",
+            "placeholder": "degrees (+/-)"
+          },
+          {
+            "label": "Pressure (psi)",
+            "key": "pressure",
+            "type": "number",
+            "placeholder": "psi"
+          },
+          {
+            "label": "Shock",
+            "key": "shock",
+            "placeholder": "Shock setting"
+          },
+          {
+            "label": "Spring (lbs)",
+            "key": "spring",
+            "type": "number",
+            "placeholder": "lbs"
+          },
+          {
+            "label": "Wheel Offset",
+            "key": "wheel_offset",
+            "placeholder": "e.g. 2\""
+          }
+        ],
+        "rearCornerFields": [
+          {
+            "label": "Tire Size",
+            "key": "tire_size",
+            "placeholder": "e.g. 10x8"
+          },
+          {
+            "label": "Pressure (psi)",
+            "key": "pressure",
+            "type": "number",
+            "placeholder": "psi"
+          },
+          {
+            "label": "Shock",
+            "key": "shock",
+            "placeholder": "Shock setting"
+          },
+          {
+            "label": "Spring (lbs)",
+            "key": "spring",
+            "type": "number",
+            "placeholder": "lbs"
+          },
+          {
+            "label": "Wheel Offset",
+            "key": "wheel_offset",
+            "placeholder": "e.g. 2\""
+          }
+        ],
+        "suspensionFields": [
+          {
+            "label": "LR Trailing Arm",
+            "key": "lr_trailing_arm",
+            "type": "number",
+            "step": "0.25",
+            "placeholder": "degrees"
+          },
+          {
+            "label": "RR Trailing Arm",
+            "key": "rr_trailing_arm",
+            "type": "number",
+            "step": "0.25",
+            "placeholder": "degrees"
+          },
+          {
+            "label": "Third Link",
+            "key": "third_link",
+            "type": "number",
+            "step": "0.25",
+            "placeholder": "degrees"
+          },
+          {
+            "label": "Panhard Bar",
+            "key": "panhard_bar",
+            "placeholder": "Height/angle"
+          },
+          {
+            "label": "Gear Ratio",
+            "key": "gear_ratio",
+            "placeholder": "e.g. 4.86"
+          }
+        ],
+        "extraSections": [
+          {
+            "id": "midget-extras",
+            "title": "Midget Specifics",
+            "icon": "car",
+            "fields": [
+              {
+                "label": "Front Axle",
+                "key": "front_axle",
+                "type": "select",
+                "options": [
+                  {
+                    "value": "",
+                    "label": "Select"
+                  },
+                  {
+                    "value": "straight",
+                    "label": "Straight"
+                  },
+                  {
+                    "value": "1-degree",
+                    "label": "1 Degree"
+                  },
+                  {
+                    "value": "2-degree",
+                    "label": "2 Degree"
+                  }
+                ]
+              },
+              {
+                "label": "Nerf Bar Height",
+                "key": "nerf_bar_height",
+                "placeholder": "inches"
+              },
+              {
+                "label": "Bumper Height",
+                "key": "bumper_height",
+                "placeholder": "inches"
+              }
+            ]
+          },
+          {
+            "id": "weight-balance",
+            "title": "Weight & Balance",
+            "icon": "weight",
+            "fields": [
+              {
+                "label": "Total Weight (lbs)",
+                "key": "total_weight",
+                "type": "number",
+                "placeholder": "lbs"
+              },
+              {
+                "label": "Left Side %",
+                "key": "left_side_pct",
+                "type": "number",
+                "step": "0.1",
+                "placeholder": "%"
+              },
+              {
+                "label": "Rear Weight %",
+                "key": "rear_weight_pct",
+                "type": "number",
+                "step": "0.1",
+                "placeholder": "%"
+              },
+              {
+                "label": "Lead Location",
+                "key": "lead_location",
+                "placeholder": "e.g. LR frame"
+              },
+              {
+                "label": "Lead Weight (lbs)",
+                "key": "lead_weight",
+                "type": "number",
+                "placeholder": "lbs"
+              }
+            ]
+          }
+        ]
+      },
+      "fieldKeys": [
+        "cross_weight",
+        "toe",
+        "front_ride_height",
+        "rear_ride_height",
+        "stagger",
+        "lf_caster",
+        "lf_camber",
+        "lf_pressure",
+        "lf_shock",
+        "lf_spring",
+        "lf_wheel_offset",
+        "rf_caster",
+        "rf_camber",
+        "rf_pressure",
+        "rf_shock",
+        "rf_spring",
+        "rf_wheel_offset",
+        "lr_tire_size",
+        "lr_pressure",
+        "lr_shock",
+        "lr_spring",
+        "lr_wheel_offset",
+        "rr_tire_size",
+        "rr_pressure",
+        "rr_shock",
+        "rr_spring",
+        "rr_wheel_offset",
+        "lr_trailing_arm",
+        "rr_trailing_arm",
+        "third_link",
+        "panhard_bar",
+        "gear_ratio",
+        "front_axle",
+        "nerf_bar_height",
+        "bumper_height",
+        "total_weight",
+        "left_side_pct",
+        "rear_weight_pct",
+        "lead_location",
+        "lead_weight"
+      ],
+      "state": {
+        "raceClass": "Midgets",
+        "setup_name": "Old Midgets",
+        "trackName": "Old dirt track",
+        "raceDate": "2026-11-18",
+        "trackCondition": "Dry-Slick",
+        "notes": "Old notes\nsecond line",
+        "toe": "12.5",
+        "toe_direction": "out",
+        "cross_weight": "12.5",
+        "front_ride_height": "12.5",
+        "rear_ride_height": "12.5",
+        "stagger": "12.5",
+        "lf_caster": "12.5",
+        "lf_camber": "12.5",
+        "lf_pressure": "12.5",
+        "lf_shock": "12.5",
+        "lf_spring": "12.5",
+        "lf_wheel_offset": "12.5",
+        "rf_caster": "12.5",
+        "rf_camber": "12.5",
+        "rf_pressure": "12.5",
+        "rf_shock": "12.5",
+        "rf_spring": "12.5",
+        "rf_wheel_offset": "12.5",
+        "lr_tire_size": "12.5",
+        "lr_pressure": "12.5",
+        "lr_shock": "12.5",
+        "lr_spring": "12.5",
+        "lr_wheel_offset": "12.5",
+        "rr_tire_size": "12.5",
+        "rr_pressure": "12.5",
+        "rr_shock": "12.5",
+        "rr_spring": "12.5",
+        "rr_wheel_offset": "12.5",
+        "lr_trailing_arm": "12.5",
+        "rr_trailing_arm": "12.5",
+        "third_link": "12.5",
+        "panhard_bar": "12.5",
+        "gear_ratio": "12.5",
+        "front_axle": "straight",
+        "nerf_bar_height": "12.5",
+        "bumper_height": "12.5",
+        "total_weight": "12.5",
+        "left_side_pct": "12.5",
+        "rear_weight_pct": "12.5",
+        "lead_location": "12.5",
+        "lead_weight": "12.5"
+      },
+      "base": {
+        "user_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "setup_type": "base_template",
+        "setup_name": "Old Midgets",
+        "track_name": "",
+        "race_date": "2026-11-19",
+        "race_class": "Midgets",
+        "cross_weight": 12.5,
+        "toe": "12.5",
+        "toe_direction": "out",
+        "front_ride_height": "12.5",
+        "rear_ride_height": "12.5",
+        "stagger": 12.5,
+        "rf_pressure": 12.5,
+        "rf_shock": "12.5",
+        "rf_spring": "12.5",
+        "rf_caster": 12.5,
+        "rf_camber": 12.5,
+        "rf_wheel_offset": "12.5",
+        "rf_cw_turns": null,
+        "lf_pressure": 12.5,
+        "lf_shock": "12.5",
+        "lf_spring": "12.5",
+        "lf_caster": 12.5,
+        "lf_camber": 12.5,
+        "lf_wheel_offset": "12.5",
+        "lf_cw_turns": null,
+        "lr_tire_size": "12.5",
+        "lr_pressure": 12.5,
+        "lr_shock": "12.5",
+        "lr_spring": "12.5",
+        "lr_wheel_offset": "12.5",
+        "lr_cw_turns": null,
+        "rr_tire_size": "12.5",
+        "rr_pressure": 12.5,
+        "rr_shock": "12.5",
+        "rr_spring": "12.5",
+        "rr_wheel_offset": "12.5",
+        "rr_cw_turns": null,
+        "lr_trailing_arm": 12.5,
+        "rr_trailing_arm": 12.5,
+        "third_link": "12.5",
+        "panhard_bar": "12.5",
+        "gear_ratio": "12.5",
+        "custom_fields": {
+          "legacy_extra": {
+            "manufacturer": "unlisted",
+            "code": "0",
+            "nested": [
+              1,
+              "retain"
+            ]
+          }
+        },
+        "notes": "Old notes\nsecond line"
+      },
+      "race": {
+        "user_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "setup_type": "heat",
+        "setup_name": "Old race Midgets",
+        "session_label": "Heat",
+        "session_order": 1,
+        "race_schedule_id": null,
+        "track_name": "Old dirt track",
+        "race_date": "2026-11-18",
+        "race_class": "Midgets",
+        "track_shape": null,
+        "track_length": null,
+        "track_condition": "Dry-Slick",
+        "latitude": null,
+        "longitude": null,
+        "temperature": null,
+        "humidity": null,
+        "wind_speed": null,
+        "wind_direction": null,
+        "cross_weight": 12.5,
+        "toe": "12.5",
+        "toe_direction": "out",
+        "front_ride_height": "12.5",
+        "rear_ride_height": "12.5",
+        "stagger": 12.5,
+        "rf_pressure": 12.5,
+        "rf_shock": "12.5",
+        "rf_spring": "12.5",
+        "rf_caster": 12.5,
+        "rf_camber": 12.5,
+        "rf_wheel_offset": "12.5",
+        "rf_cw_turns": null,
+        "lf_pressure": 12.5,
+        "lf_shock": "12.5",
+        "lf_spring": "12.5",
+        "lf_caster": 12.5,
+        "lf_camber": 12.5,
+        "lf_wheel_offset": "12.5",
+        "lf_cw_turns": null,
+        "lr_tire_size": "12.5",
+        "lr_pressure": 12.5,
+        "lr_shock": "12.5",
+        "lr_spring": "12.5",
+        "lr_wheel_offset": "12.5",
+        "lr_cw_turns": null,
+        "rr_tire_size": "12.5",
+        "rr_pressure": 12.5,
+        "rr_shock": "12.5",
+        "rr_spring": "12.5",
+        "rr_wheel_offset": "12.5",
+        "rr_cw_turns": null,
+        "lr_trailing_arm": 12.5,
+        "rr_trailing_arm": 12.5,
+        "third_link": "12.5",
+        "panhard_bar": "12.5",
+        "gear_ratio": "12.5",
+        "entry_handling": null,
+        "mid_handling": null,
+        "exit_handling": null,
+        "custom_fields": {
+          "legacy_extra": {
+            "manufacturer": "unlisted",
+            "code": "0",
+            "nested": [
+              1,
+              "retain"
+            ]
+          }
+        },
+        "notes": "Old notes\nsecond line",
+        "session_fastest_lap": null,
+        "session_slowest_lap": null
+      }
+    },
+    "Non-Wing Sprint Cars": {
+      "config": {
+        "name": "Non-Wing Sprint Cars",
+        "description": "Open-wheel sprint cars without top wings, relying on mechanical grip",
+        "showWingAero": false,
+        "showWeightBalance": true,
+        "showDrivechain": false,
+        "generalFields": [
+          {
+            "label": "Cross Weight (%)",
+            "key": "cross_weight",
+            "type": "number",
+            "placeholder": "50.0"
+          },
+          {
+            "label": "Toe",
+            "key": "toe",
+            "type": "select"
+          },
+          {
+            "label": "Front Ride Height",
+            "key": "front_ride_height",
+            "type": "select"
+          },
+          {
+            "label": "Rear Ride Height",
+            "key": "rear_ride_height",
+            "type": "select"
+          },
+          {
+            "label": "Stagger",
+            "key": "stagger",
+            "type": "number",
+            "step": "0.25",
+            "placeholder": "inches"
+          }
+        ],
+        "frontCornerFields": [
+          {
+            "label": "Caster",
+            "key": "caster",
+            "type": "text",
+            "placeholder": "degrees (+/-)"
+          },
+          {
+            "label": "Camber",
+            "key": "camber",
+            "type": "text",
+            "placeholder": "degrees (+/-)"
+          },
+          {
+            "label": "Pressure (psi)",
+            "key": "pressure",
+            "type": "number",
+            "placeholder": "psi"
+          },
+          {
+            "label": "Shock",
+            "key": "shock",
+            "placeholder": "Shock setting"
+          },
+          {
+            "label": "Torsion Bar",
+            "key": "torsion_bar",
+            "placeholder": "diameter/rate"
+          }
+        ],
+        "rearCornerFields": [
+          {
+            "label": "Tire Size",
+            "key": "tire_size",
+            "placeholder": "e.g. 10x8"
+          },
+          {
+            "label": "Pressure (psi)",
+            "key": "pressure",
+            "type": "number",
+            "placeholder": "psi"
+          },
+          {
+            "label": "Shock",
+            "key": "shock",
+            "placeholder": "Shock setting"
+          },
+          {
+            "label": "Spring (lbs)",
+            "key": "spring",
+            "type": "number",
+            "placeholder": "lbs"
+          },
+          {
+            "label": "Wheel Offset",
+            "key": "wheel_offset",
+            "placeholder": "e.g. 2\""
+          }
+        ],
+        "suspensionFields": [
+          {
+            "label": "LR Trailing Arm",
+            "key": "lr_trailing_arm",
+            "type": "number",
+            "step": "0.25",
+            "placeholder": "degrees"
+          },
+          {
+            "label": "RR Trailing Arm",
+            "key": "rr_trailing_arm",
+            "type": "number",
+            "step": "0.25",
+            "placeholder": "degrees"
+          },
+          {
+            "label": "Torque Arm / 3rd Link",
+            "key": "third_link",
+            "type": "number",
+            "step": "0.25",
+            "placeholder": "degrees"
+          },
+          {
+            "label": "Panhard Bar",
+            "key": "panhard_bar",
+            "placeholder": "Height/angle"
+          }
+        ],
+        "extraSections": [
+          {
+            "id": "sprint-extras",
+            "title": "Sprint Car Specifics",
+            "icon": "car",
+            "fields": [
+              {
+                "label": "Front Axle",
+                "key": "front_axle",
+                "type": "select",
+                "options": [
+                  {
+                    "value": "",
+                    "label": "Select"
+                  },
+                  {
+                    "value": "straight",
+                    "label": "Straight"
+                  },
+                  {
+                    "value": "1-degree",
+                    "label": "1 Degree"
+                  },
+                  {
+                    "value": "2-degree",
+                    "label": "2 Degree"
+                  },
+                  {
+                    "value": "3-degree",
+                    "label": "3 Degree"
+                  }
+                ]
+              },
+              {
+                "label": "Top Gear",
+                "key": "top_gear",
+                "type": "number",
+                "placeholder": "teeth"
+              },
+              {
+                "label": "Bottom Gear",
+                "key": "bottom_gear",
+                "type": "number",
+                "placeholder": "teeth"
+              },
+              {
+                "label": "Gear Ratio",
+                "key": "gear_ratio",
+                "placeholder": "e.g. 4.86"
+              },
+              {
+                "label": "Nerf Bar Height",
+                "key": "nerf_bar_height",
+                "placeholder": "inches"
+              },
+              {
+                "label": "Fuel Mixture",
+                "key": "fuel_mixture",
+                "placeholder": "e.g. 14.7:1"
+              }
+            ]
+          },
+          {
+            "id": "weight-balance",
+            "title": "Weight & Balance",
+            "icon": "weight",
+            "fields": [
+              {
+                "label": "Total Weight (lbs)",
+                "key": "total_weight",
+                "type": "number",
+                "placeholder": "lbs"
+              },
+              {
+                "label": "Left Side %",
+                "key": "left_side_pct",
+                "type": "number",
+                "step": "0.1",
+                "placeholder": "%"
+              },
+              {
+                "label": "Rear Weight %",
+                "key": "rear_weight_pct",
+                "type": "number",
+                "step": "0.1",
+                "placeholder": "%"
+              },
+              {
+                "label": "Lead Location",
+                "key": "lead_location",
+                "placeholder": "e.g. LR frame"
+              },
+              {
+                "label": "Lead Weight (lbs)",
+                "key": "lead_weight",
+                "type": "number",
+                "placeholder": "lbs"
+              }
+            ]
+          }
+        ]
+      },
+      "fieldKeys": [
+        "cross_weight",
+        "toe",
+        "front_ride_height",
+        "rear_ride_height",
+        "stagger",
+        "lf_caster",
+        "lf_camber",
+        "lf_pressure",
+        "lf_shock",
+        "lf_torsion_bar",
+        "rf_caster",
+        "rf_camber",
+        "rf_pressure",
+        "rf_shock",
+        "rf_torsion_bar",
+        "lr_tire_size",
+        "lr_pressure",
+        "lr_shock",
+        "lr_spring",
+        "lr_wheel_offset",
+        "rr_tire_size",
+        "rr_pressure",
+        "rr_shock",
+        "rr_spring",
+        "rr_wheel_offset",
+        "lr_trailing_arm",
+        "rr_trailing_arm",
+        "third_link",
+        "panhard_bar",
+        "front_axle",
+        "top_gear",
+        "bottom_gear",
+        "gear_ratio",
+        "nerf_bar_height",
+        "fuel_mixture",
+        "total_weight",
+        "left_side_pct",
+        "rear_weight_pct",
+        "lead_location",
+        "lead_weight"
+      ],
+      "state": {
+        "raceClass": "Non-Wing Sprint Cars",
+        "setup_name": "Old Non-Wing Sprint Cars",
+        "trackName": "Old dirt track",
+        "raceDate": "2026-11-18",
+        "trackCondition": "Dry-Slick",
+        "notes": "Old notes\nsecond line",
+        "toe": "12.5",
+        "toe_direction": "out",
+        "cross_weight": "12.5",
+        "front_ride_height": "12.5",
+        "rear_ride_height": "12.5",
+        "stagger": "12.5",
+        "lf_caster": "12.5",
+        "lf_camber": "12.5",
+        "lf_pressure": "12.5",
+        "lf_shock": "12.5",
+        "lf_torsion_bar": "12.5",
+        "rf_caster": "12.5",
+        "rf_camber": "12.5",
+        "rf_pressure": "12.5",
+        "rf_shock": "12.5",
+        "rf_torsion_bar": "12.5",
+        "lr_tire_size": "12.5",
+        "lr_pressure": "12.5",
+        "lr_shock": "12.5",
+        "lr_spring": "12.5",
+        "lr_wheel_offset": "12.5",
+        "rr_tire_size": "12.5",
+        "rr_pressure": "12.5",
+        "rr_shock": "12.5",
+        "rr_spring": "12.5",
+        "rr_wheel_offset": "12.5",
+        "lr_trailing_arm": "12.5",
+        "rr_trailing_arm": "12.5",
+        "third_link": "12.5",
+        "panhard_bar": "12.5",
+        "front_axle": "straight",
+        "top_gear": "12.5",
+        "bottom_gear": "12.5",
+        "gear_ratio": "12.5",
+        "nerf_bar_height": "12.5",
+        "fuel_mixture": "12.5",
+        "total_weight": "12.5",
+        "left_side_pct": "12.5",
+        "rear_weight_pct": "12.5",
+        "lead_location": "12.5",
+        "lead_weight": "12.5"
+      },
+      "base": {
+        "user_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "setup_type": "base_template",
+        "setup_name": "Old Non-Wing Sprint Cars",
+        "track_name": "",
+        "race_date": "2026-11-19",
+        "race_class": "Non-Wing Sprint Cars",
+        "cross_weight": 12.5,
+        "toe": "12.5",
+        "toe_direction": "out",
+        "front_ride_height": "12.5",
+        "rear_ride_height": "12.5",
+        "stagger": 12.5,
+        "rf_pressure": 12.5,
+        "rf_shock": "12.5",
+        "rf_spring": null,
+        "rf_caster": 12.5,
+        "rf_camber": 12.5,
+        "rf_wheel_offset": null,
+        "rf_cw_turns": null,
+        "lf_pressure": 12.5,
+        "lf_shock": "12.5",
+        "lf_spring": null,
+        "lf_caster": 12.5,
+        "lf_camber": 12.5,
+        "lf_wheel_offset": null,
+        "lf_cw_turns": null,
+        "lr_tire_size": "12.5",
+        "lr_pressure": 12.5,
+        "lr_shock": "12.5",
+        "lr_spring": "12.5",
+        "lr_wheel_offset": "12.5",
+        "lr_cw_turns": null,
+        "rr_tire_size": "12.5",
+        "rr_pressure": 12.5,
+        "rr_shock": "12.5",
+        "rr_spring": "12.5",
+        "rr_wheel_offset": "12.5",
+        "rr_cw_turns": null,
+        "lr_trailing_arm": 12.5,
+        "rr_trailing_arm": 12.5,
+        "third_link": "12.5",
+        "panhard_bar": "12.5",
+        "gear_ratio": "12.5",
+        "custom_fields": {
+          "legacy_extra": {
+            "manufacturer": "unlisted",
+            "code": "0",
+            "nested": [
+              1,
+              "retain"
+            ]
+          }
+        },
+        "notes": "Old notes\nsecond line"
+      },
+      "race": {
+        "user_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "setup_type": "heat",
+        "setup_name": "Old race Non-Wing Sprint Cars",
+        "session_label": "Heat",
+        "session_order": 1,
+        "race_schedule_id": null,
+        "track_name": "Old dirt track",
+        "race_date": "2026-11-18",
+        "race_class": "Non-Wing Sprint Cars",
+        "track_shape": null,
+        "track_length": null,
+        "track_condition": "Dry-Slick",
+        "latitude": null,
+        "longitude": null,
+        "temperature": null,
+        "humidity": null,
+        "wind_speed": null,
+        "wind_direction": null,
+        "cross_weight": 12.5,
+        "toe": "12.5",
+        "toe_direction": "out",
+        "front_ride_height": "12.5",
+        "rear_ride_height": "12.5",
+        "stagger": 12.5,
+        "rf_pressure": 12.5,
+        "rf_shock": "12.5",
+        "rf_spring": null,
+        "rf_caster": 12.5,
+        "rf_camber": 12.5,
+        "rf_wheel_offset": null,
+        "rf_cw_turns": null,
+        "lf_pressure": 12.5,
+        "lf_shock": "12.5",
+        "lf_spring": null,
+        "lf_caster": 12.5,
+        "lf_camber": 12.5,
+        "lf_wheel_offset": null,
+        "lf_cw_turns": null,
+        "lr_tire_size": "12.5",
+        "lr_pressure": 12.5,
+        "lr_shock": "12.5",
+        "lr_spring": "12.5",
+        "lr_wheel_offset": "12.5",
+        "lr_cw_turns": null,
+        "rr_tire_size": "12.5",
+        "rr_pressure": 12.5,
+        "rr_shock": "12.5",
+        "rr_spring": "12.5",
+        "rr_wheel_offset": "12.5",
+        "rr_cw_turns": null,
+        "lr_trailing_arm": 12.5,
+        "rr_trailing_arm": 12.5,
+        "third_link": "12.5",
+        "panhard_bar": "12.5",
+        "gear_ratio": "12.5",
+        "entry_handling": null,
+        "mid_handling": null,
+        "exit_handling": null,
+        "custom_fields": {
+          "legacy_extra": {
+            "manufacturer": "unlisted",
+            "code": "0",
+            "nested": [
+              1,
+              "retain"
+            ]
+          }
+        },
+        "notes": "Old notes\nsecond line",
+        "session_fastest_lap": null,
+        "session_slowest_lap": null
+      }
+    },
+    "Winged Sprint Cars": {
+      "config": {
+        "name": "Winged Sprint Cars",
+        "category": "dirt_oval",
+        "family": "oval",
+        "description": "Winged sprint car referenced by the existing class icon registry",
+        "fieldGroups": [
+          "session",
+          "ovalWeights",
+          "sprintChassis",
+          "sprintCorners",
+          "sprintWing",
+          "gearing",
+          "brakes"
+        ],
+        "developmentOnly": true,
+        "showWingAero": true,
+        "showWeightBalance": false,
+        "showDrivechain": false,
+        "generalFields": [],
+        "frontCornerFields": [],
+        "rearCornerFields": [],
+        "suspensionFields": [],
+        "extraSections": [
+          {
+            "id": "session",
+            "title": "Session & Conditions",
+            "fields": [
+              {
+                "key": "session_track",
+                "label": "Track",
+                "type": "text",
+                "section": "session",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "session_name",
+                "label": "Session",
+                "type": "text",
+                "section": "session",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "session_weather",
+                "label": "Weather",
+                "type": "text",
+                "section": "session",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "ambient_temperature",
+                "label": "Ambient temperature (°F)",
+                "type": "number",
+                "unit": "°F",
+                "step": "any",
+                "section": "session",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "track_temperature",
+                "label": "Track temperature (°F)",
+                "type": "number",
+                "unit": "°F",
+                "step": "any",
+                "section": "session",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "fuel_load",
+                "label": "Fuel load (gal)",
+                "type": "number",
+                "unit": "gal",
+                "step": "any",
+                "section": "session",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "driver_weight",
+                "label": "Driver weight (lb)",
+                "type": "number",
+                "unit": "lb",
+                "step": "any",
+                "section": "session",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              }
+            ],
+            "icon": "car"
+          },
+          {
+            "id": "oval-weights",
+            "title": "Weights & Balance",
+            "fields": [
+              {
+                "key": "lf_corner_weight",
+                "label": "LF Corner weight (lb)",
+                "type": "number",
+                "unit": "lb",
+                "step": "any",
+                "section": "oval-weights",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "rf_corner_weight",
+                "label": "RF Corner weight (lb)",
+                "type": "number",
+                "unit": "lb",
+                "step": "any",
+                "section": "oval-weights",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "lr_corner_weight",
+                "label": "LR Corner weight (lb)",
+                "type": "number",
+                "unit": "lb",
+                "step": "any",
+                "section": "oval-weights",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "rr_corner_weight",
+                "label": "RR Corner weight (lb)",
+                "type": "number",
+                "unit": "lb",
+                "step": "any",
+                "section": "oval-weights",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "total_weight",
+                "label": "Total weight (lb)",
+                "type": "number",
+                "unit": "lb",
+                "step": "any",
+                "section": "oval-weights",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "front_weight_pct",
+                "label": "Front weight (%)",
+                "type": "number",
+                "unit": "%",
+                "step": "any",
+                "section": "oval-weights",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "rear_weight_pct",
+                "label": "Rear weight (%)",
+                "type": "number",
+                "unit": "%",
+                "step": "any",
+                "section": "oval-weights",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "left_side_pct",
+                "label": "Left side weight (%)",
+                "type": "number",
+                "unit": "%",
+                "step": "any",
+                "section": "oval-weights",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "cross_weight",
+                "label": "Cross weight (%)",
+                "type": "number",
+                "unit": "%",
+                "step": "any",
+                "section": "oval-weights",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              }
+            ],
+            "icon": "car"
+          },
+          {
+            "id": "sprint-chassis",
+            "title": "Sprint Chassis",
+            "fields": [
+              {
+                "key": "wheelbase",
+                "label": "Wheelbase (in)",
+                "type": "number",
+                "unit": "in",
+                "step": "any",
+                "section": "sprint-chassis",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "front_stagger",
+                "label": "Front stagger (in)",
+                "type": "number",
+                "unit": "in",
+                "step": "any",
+                "section": "sprint-chassis",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "rear_stagger",
+                "label": "Rear stagger (in)",
+                "type": "number",
+                "unit": "in",
+                "step": "any",
+                "section": "sprint-chassis",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "front_axle",
+                "label": "Front axle specification",
+                "type": "text",
+                "section": "sprint-chassis",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "front_panhard",
+                "label": "Front panhard setting",
+                "type": "text",
+                "section": "sprint-chassis",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "jacobs_ladder",
+                "label": "Jacobs ladder setting",
+                "type": "text",
+                "section": "sprint-chassis",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "rear_axle_location",
+                "label": "Rear axle location",
+                "type": "text",
+                "section": "sprint-chassis",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              }
+            ],
+            "icon": "car"
+          },
+          {
+            "id": "sprint-corners",
+            "title": "Four Corners",
+            "fields": [
+              {
+                "key": "lf_torsion_bar",
+                "label": "LF Torsion bar diameter / rate",
+                "type": "text",
+                "section": "sprint-corners",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "lf_block_size",
+                "label": "LF Block size (in)",
+                "type": "number",
+                "unit": "in",
+                "step": "any",
+                "section": "sprint-corners",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "lf_turns_off_block",
+                "label": "LF Turns off block",
+                "type": "text",
+                "section": "sprint-corners",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "lf_shock_setting",
+                "label": "LF Shock setting",
+                "type": "text",
+                "section": "sprint-corners",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "lf_cold_pressure",
+                "label": "LF Cold tire pressure (psi)",
+                "type": "number",
+                "unit": "psi",
+                "step": "any",
+                "section": "sprint-corners",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "lf_tire_size",
+                "label": "LF Tire size",
+                "type": "text",
+                "section": "sprint-corners",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "lf_wheel_offset",
+                "label": "LF Wheel offset (in)",
+                "type": "number",
+                "unit": "in",
+                "step": "any",
+                "section": "sprint-corners",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "rf_torsion_bar",
+                "label": "RF Torsion bar diameter / rate",
+                "type": "text",
+                "section": "sprint-corners",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "rf_block_size",
+                "label": "RF Block size (in)",
+                "type": "number",
+                "unit": "in",
+                "step": "any",
+                "section": "sprint-corners",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "rf_turns_off_block",
+                "label": "RF Turns off block",
+                "type": "text",
+                "section": "sprint-corners",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "rf_shock_setting",
+                "label": "RF Shock setting",
+                "type": "text",
+                "section": "sprint-corners",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "rf_cold_pressure",
+                "label": "RF Cold tire pressure (psi)",
+                "type": "number",
+                "unit": "psi",
+                "step": "any",
+                "section": "sprint-corners",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "rf_tire_size",
+                "label": "RF Tire size",
+                "type": "text",
+                "section": "sprint-corners",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "rf_wheel_offset",
+                "label": "RF Wheel offset (in)",
+                "type": "number",
+                "unit": "in",
+                "step": "any",
+                "section": "sprint-corners",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "lr_torsion_bar",
+                "label": "LR Torsion bar diameter / rate",
+                "type": "text",
+                "section": "sprint-corners",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "lr_block_size",
+                "label": "LR Block size (in)",
+                "type": "number",
+                "unit": "in",
+                "step": "any",
+                "section": "sprint-corners",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "lr_turns_off_block",
+                "label": "LR Turns off block",
+                "type": "text",
+                "section": "sprint-corners",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "lr_shock_setting",
+                "label": "LR Shock setting",
+                "type": "text",
+                "section": "sprint-corners",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "lr_cold_pressure",
+                "label": "LR Cold tire pressure (psi)",
+                "type": "number",
+                "unit": "psi",
+                "step": "any",
+                "section": "sprint-corners",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "lr_tire_size",
+                "label": "LR Tire size",
+                "type": "text",
+                "section": "sprint-corners",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "lr_wheel_offset",
+                "label": "LR Wheel offset (in)",
+                "type": "number",
+                "unit": "in",
+                "step": "any",
+                "section": "sprint-corners",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "rr_torsion_bar",
+                "label": "RR Torsion bar diameter / rate",
+                "type": "text",
+                "section": "sprint-corners",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "rr_block_size",
+                "label": "RR Block size (in)",
+                "type": "number",
+                "unit": "in",
+                "step": "any",
+                "section": "sprint-corners",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "rr_turns_off_block",
+                "label": "RR Turns off block",
+                "type": "text",
+                "section": "sprint-corners",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "rr_shock_setting",
+                "label": "RR Shock setting",
+                "type": "text",
+                "section": "sprint-corners",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "rr_cold_pressure",
+                "label": "RR Cold tire pressure (psi)",
+                "type": "number",
+                "unit": "psi",
+                "step": "any",
+                "section": "sprint-corners",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "rr_tire_size",
+                "label": "RR Tire size",
+                "type": "text",
+                "section": "sprint-corners",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "rr_wheel_offset",
+                "label": "RR Wheel offset (in)",
+                "type": "number",
+                "unit": "in",
+                "step": "any",
+                "section": "sprint-corners",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              }
+            ],
+            "icon": "car"
+          },
+          {
+            "id": "sprint-wing",
+            "title": "Wings",
+            "fields": [
+              {
+                "key": "top_wing_angle",
+                "label": "Top wing angle (deg)",
+                "type": "number",
+                "unit": "deg",
+                "step": "any",
+                "section": "sprint-wing",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "top_wing_position",
+                "label": "Top wing position (in)",
+                "type": "number",
+                "unit": "in",
+                "step": "any",
+                "section": "sprint-wing",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "nose_wing_angle",
+                "label": "Nose wing angle (deg)",
+                "type": "number",
+                "unit": "deg",
+                "step": "any",
+                "section": "sprint-wing",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              }
+            ],
+            "icon": "car"
+          },
+          {
+            "id": "gearing",
+            "title": "Gearing",
+            "fields": [
+              {
+                "key": "final_drive",
+                "label": "Final drive ratio",
+                "type": "number",
+                "step": "any",
+                "section": "gearing",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "gear_stack",
+                "label": "Gear ratios / stack (where adjustable)",
+                "type": "text",
+                "section": "gearing",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              }
+            ],
+            "icon": "car"
+          },
+          {
+            "id": "brakes",
+            "title": "Brakes",
+            "fields": [
+              {
+                "key": "brake_bias",
+                "label": "Front brake bias (%)",
+                "type": "number",
+                "unit": "%",
+                "step": "any",
+                "section": "brakes",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "brake_pressure",
+                "label": "Brake pressure setting",
+                "type": "text",
+                "section": "brakes",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              },
+              {
+                "key": "brake_ducting",
+                "label": "Brake ducting",
+                "type": "text",
+                "section": "brakes",
+                "applicableClass": "Winged Sprint Cars",
+                "applicableCategory": "dirt_oval"
+              }
+            ],
+            "icon": "car"
+          }
+        ]
+      },
+      "fieldKeys": [
+        "session_track",
+        "session_name",
+        "session_weather",
+        "ambient_temperature",
+        "track_temperature",
+        "fuel_load",
+        "driver_weight",
+        "lf_corner_weight",
+        "rf_corner_weight",
+        "lr_corner_weight",
+        "rr_corner_weight",
+        "total_weight",
+        "front_weight_pct",
+        "rear_weight_pct",
+        "left_side_pct",
+        "cross_weight",
+        "wheelbase",
+        "front_stagger",
+        "rear_stagger",
+        "front_axle",
+        "front_panhard",
+        "jacobs_ladder",
+        "rear_axle_location",
+        "lf_torsion_bar",
+        "lf_block_size",
+        "lf_turns_off_block",
+        "lf_shock_setting",
+        "lf_cold_pressure",
+        "lf_tire_size",
+        "lf_wheel_offset",
+        "rf_torsion_bar",
+        "rf_block_size",
+        "rf_turns_off_block",
+        "rf_shock_setting",
+        "rf_cold_pressure",
+        "rf_tire_size",
+        "rf_wheel_offset",
+        "lr_torsion_bar",
+        "lr_block_size",
+        "lr_turns_off_block",
+        "lr_shock_setting",
+        "lr_cold_pressure",
+        "lr_tire_size",
+        "lr_wheel_offset",
+        "rr_torsion_bar",
+        "rr_block_size",
+        "rr_turns_off_block",
+        "rr_shock_setting",
+        "rr_cold_pressure",
+        "rr_tire_size",
+        "rr_wheel_offset",
+        "top_wing_angle",
+        "top_wing_position",
+        "nose_wing_angle",
+        "final_drive",
+        "gear_stack",
+        "brake_bias",
+        "brake_pressure",
+        "brake_ducting"
+      ],
+      "state": {
+        "raceClass": "Winged Sprint Cars",
+        "setup_name": "Old Winged Sprint Cars",
+        "trackName": "Old dirt track",
+        "raceDate": "2026-11-18",
+        "trackCondition": "Dry-Slick",
+        "notes": "Old notes\nsecond line",
+        "toe": "1/8",
+        "toe_direction": "out",
+        "session_track": "12.5",
+        "session_name": "12.5",
+        "session_weather": "12.5",
+        "ambient_temperature": "12.5",
+        "track_temperature": "12.5",
+        "fuel_load": "12.5",
+        "driver_weight": "12.5",
+        "lf_corner_weight": "12.5",
+        "rf_corner_weight": "12.5",
+        "lr_corner_weight": "12.5",
+        "rr_corner_weight": "12.5",
+        "total_weight": "12.5",
+        "front_weight_pct": "12.5",
+        "rear_weight_pct": "12.5",
+        "left_side_pct": "12.5",
+        "cross_weight": "12.5",
+        "wheelbase": "12.5",
+        "front_stagger": "12.5",
+        "rear_stagger": "12.5",
+        "front_axle": "12.5",
+        "front_panhard": "12.5",
+        "jacobs_ladder": "12.5",
+        "rear_axle_location": "12.5",
+        "lf_torsion_bar": "12.5",
+        "lf_block_size": "12.5",
+        "lf_turns_off_block": "12.5",
+        "lf_shock_setting": "12.5",
+        "lf_cold_pressure": "12.5",
+        "lf_tire_size": "12.5",
+        "lf_wheel_offset": "12.5",
+        "rf_torsion_bar": "12.5",
+        "rf_block_size": "12.5",
+        "rf_turns_off_block": "12.5",
+        "rf_shock_setting": "12.5",
+        "rf_cold_pressure": "12.5",
+        "rf_tire_size": "12.5",
+        "rf_wheel_offset": "12.5",
+        "lr_torsion_bar": "12.5",
+        "lr_block_size": "12.5",
+        "lr_turns_off_block": "12.5",
+        "lr_shock_setting": "12.5",
+        "lr_cold_pressure": "12.5",
+        "lr_tire_size": "12.5",
+        "lr_wheel_offset": "12.5",
+        "rr_torsion_bar": "12.5",
+        "rr_block_size": "12.5",
+        "rr_turns_off_block": "12.5",
+        "rr_shock_setting": "12.5",
+        "rr_cold_pressure": "12.5",
+        "rr_tire_size": "12.5",
+        "rr_wheel_offset": "12.5",
+        "top_wing_angle": "12.5",
+        "top_wing_position": "12.5",
+        "nose_wing_angle": "12.5",
+        "final_drive": "12.5",
+        "gear_stack": "12.5",
+        "brake_bias": "12.5",
+        "brake_pressure": "12.5",
+        "brake_ducting": "12.5"
+      },
+      "base": {
+        "user_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "setup_type": "base_template",
+        "setup_name": "Old Winged Sprint Cars",
+        "track_name": "",
+        "race_date": "2026-11-19",
+        "race_class": "Winged Sprint Cars",
+        "cross_weight": 12.5,
+        "toe": "1/8",
+        "toe_direction": "out",
+        "front_ride_height": null,
+        "rear_ride_height": null,
+        "stagger": null,
+        "rf_pressure": null,
+        "rf_shock": null,
+        "rf_spring": null,
+        "rf_caster": null,
+        "rf_camber": null,
+        "rf_wheel_offset": "12.5",
+        "rf_cw_turns": null,
+        "lf_pressure": null,
+        "lf_shock": null,
+        "lf_spring": null,
+        "lf_caster": null,
+        "lf_camber": null,
+        "lf_wheel_offset": "12.5",
+        "lf_cw_turns": null,
+        "lr_tire_size": "12.5",
+        "lr_pressure": null,
+        "lr_shock": null,
+        "lr_spring": null,
+        "lr_wheel_offset": "12.5",
+        "lr_cw_turns": null,
+        "rr_tire_size": "12.5",
+        "rr_pressure": null,
+        "rr_shock": null,
+        "rr_spring": null,
+        "rr_wheel_offset": "12.5",
+        "rr_cw_turns": null,
+        "lr_trailing_arm": null,
+        "rr_trailing_arm": null,
+        "third_link": null,
+        "panhard_bar": null,
+        "gear_ratio": null,
+        "custom_fields": {
+          "onlyfast_setup_library_v1": {
+            "version": 1,
+            "race_class": "Winged Sprint Cars",
+            "values": {
+              "session_track": "12.5",
+              "session_name": "12.5",
+              "session_weather": "12.5",
+              "ambient_temperature": "12.5",
+              "track_temperature": "12.5",
+              "fuel_load": "12.5",
+              "driver_weight": "12.5",
+              "lf_corner_weight": "12.5",
+              "rf_corner_weight": "12.5",
+              "lr_corner_weight": "12.5",
+              "rr_corner_weight": "12.5",
+              "total_weight": "12.5",
+              "front_weight_pct": "12.5",
+              "rear_weight_pct": "12.5",
+              "left_side_pct": "12.5",
+              "cross_weight": "12.5",
+              "wheelbase": "12.5",
+              "front_stagger": "12.5",
+              "rear_stagger": "12.5",
+              "front_axle": "12.5",
+              "front_panhard": "12.5",
+              "jacobs_ladder": "12.5",
+              "rear_axle_location": "12.5",
+              "lf_torsion_bar": "12.5",
+              "lf_block_size": "12.5",
+              "lf_turns_off_block": "12.5",
+              "lf_shock_setting": "12.5",
+              "lf_cold_pressure": "12.5",
+              "lf_tire_size": "12.5",
+              "lf_wheel_offset": "12.5",
+              "rf_torsion_bar": "12.5",
+              "rf_block_size": "12.5",
+              "rf_turns_off_block": "12.5",
+              "rf_shock_setting": "12.5",
+              "rf_cold_pressure": "12.5",
+              "rf_tire_size": "12.5",
+              "rf_wheel_offset": "12.5",
+              "lr_torsion_bar": "12.5",
+              "lr_block_size": "12.5",
+              "lr_turns_off_block": "12.5",
+              "lr_shock_setting": "12.5",
+              "lr_cold_pressure": "12.5",
+              "lr_tire_size": "12.5",
+              "lr_wheel_offset": "12.5",
+              "rr_torsion_bar": "12.5",
+              "rr_block_size": "12.5",
+              "rr_turns_off_block": "12.5",
+              "rr_shock_setting": "12.5",
+              "rr_cold_pressure": "12.5",
+              "rr_tire_size": "12.5",
+              "rr_wheel_offset": "12.5",
+              "top_wing_angle": "12.5",
+              "top_wing_position": "12.5",
+              "nose_wing_angle": "12.5",
+              "final_drive": "12.5",
+              "gear_stack": "12.5",
+              "brake_bias": "12.5",
+              "brake_pressure": "12.5",
+              "brake_ducting": "12.5",
+              "future_adjuster": "retain future wing value"
+            }
+          },
+          "legacy_extra": {
+            "manufacturer": "unlisted",
+            "code": "0",
+            "nested": [
+              1,
+              "retain"
+            ]
+          }
+        },
+        "notes": "Old notes\nsecond line"
+      },
+      "race": {
+        "user_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "setup_type": "heat",
+        "setup_name": "Old race Winged Sprint Cars",
+        "session_label": "Heat",
+        "session_order": 1,
+        "race_schedule_id": null,
+        "track_name": "Old dirt track",
+        "race_date": "2026-11-18",
+        "race_class": "Winged Sprint Cars",
+        "track_shape": null,
+        "track_length": null,
+        "track_condition": "Dry-Slick",
+        "latitude": null,
+        "longitude": null,
+        "temperature": null,
+        "humidity": null,
+        "wind_speed": null,
+        "wind_direction": null,
+        "cross_weight": 12.5,
+        "toe": "1/8",
+        "toe_direction": "out",
+        "front_ride_height": null,
+        "rear_ride_height": null,
+        "stagger": null,
+        "rf_pressure": null,
+        "rf_shock": null,
+        "rf_spring": null,
+        "rf_caster": null,
+        "rf_camber": null,
+        "rf_wheel_offset": "12.5",
+        "rf_cw_turns": null,
+        "lf_pressure": null,
+        "lf_shock": null,
+        "lf_spring": null,
+        "lf_caster": null,
+        "lf_camber": null,
+        "lf_wheel_offset": "12.5",
+        "lf_cw_turns": null,
+        "lr_tire_size": "12.5",
+        "lr_pressure": null,
+        "lr_shock": null,
+        "lr_spring": null,
+        "lr_wheel_offset": "12.5",
+        "lr_cw_turns": null,
+        "rr_tire_size": "12.5",
+        "rr_pressure": null,
+        "rr_shock": null,
+        "rr_spring": null,
+        "rr_wheel_offset": "12.5",
+        "rr_cw_turns": null,
+        "lr_trailing_arm": null,
+        "rr_trailing_arm": null,
+        "third_link": null,
+        "panhard_bar": null,
+        "gear_ratio": null,
+        "entry_handling": null,
+        "mid_handling": null,
+        "exit_handling": null,
+        "custom_fields": {
+          "onlyfast_setup_library_v1": {
+            "version": 1,
+            "race_class": "Winged Sprint Cars",
+            "values": {
+              "session_track": "12.5",
+              "session_name": "12.5",
+              "session_weather": "12.5",
+              "ambient_temperature": "12.5",
+              "track_temperature": "12.5",
+              "fuel_load": "12.5",
+              "driver_weight": "12.5",
+              "lf_corner_weight": "12.5",
+              "rf_corner_weight": "12.5",
+              "lr_corner_weight": "12.5",
+              "rr_corner_weight": "12.5",
+              "total_weight": "12.5",
+              "front_weight_pct": "12.5",
+              "rear_weight_pct": "12.5",
+              "left_side_pct": "12.5",
+              "cross_weight": "12.5",
+              "wheelbase": "12.5",
+              "front_stagger": "12.5",
+              "rear_stagger": "12.5",
+              "front_axle": "12.5",
+              "front_panhard": "12.5",
+              "jacobs_ladder": "12.5",
+              "rear_axle_location": "12.5",
+              "lf_torsion_bar": "12.5",
+              "lf_block_size": "12.5",
+              "lf_turns_off_block": "12.5",
+              "lf_shock_setting": "12.5",
+              "lf_cold_pressure": "12.5",
+              "lf_tire_size": "12.5",
+              "lf_wheel_offset": "12.5",
+              "rf_torsion_bar": "12.5",
+              "rf_block_size": "12.5",
+              "rf_turns_off_block": "12.5",
+              "rf_shock_setting": "12.5",
+              "rf_cold_pressure": "12.5",
+              "rf_tire_size": "12.5",
+              "rf_wheel_offset": "12.5",
+              "lr_torsion_bar": "12.5",
+              "lr_block_size": "12.5",
+              "lr_turns_off_block": "12.5",
+              "lr_shock_setting": "12.5",
+              "lr_cold_pressure": "12.5",
+              "lr_tire_size": "12.5",
+              "lr_wheel_offset": "12.5",
+              "rr_torsion_bar": "12.5",
+              "rr_block_size": "12.5",
+              "rr_turns_off_block": "12.5",
+              "rr_shock_setting": "12.5",
+              "rr_cold_pressure": "12.5",
+              "rr_tire_size": "12.5",
+              "rr_wheel_offset": "12.5",
+              "top_wing_angle": "12.5",
+              "top_wing_position": "12.5",
+              "nose_wing_angle": "12.5",
+              "final_drive": "12.5",
+              "gear_stack": "12.5",
+              "brake_bias": "12.5",
+              "brake_pressure": "12.5",
+              "brake_ducting": "12.5",
+              "future_adjuster": "retain future wing value"
+            }
+          },
+          "legacy_extra": {
+            "manufacturer": "unlisted",
+            "code": "0",
+            "nested": [
+              1,
+              "retain"
+            ]
+          }
+        },
+        "notes": "Old notes\nsecond line",
+        "session_fastest_lap": null,
+        "session_slowest_lap": null
+      }
+    }
+  }
+}

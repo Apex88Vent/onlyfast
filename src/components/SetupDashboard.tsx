@@ -6,7 +6,7 @@ import CustomCarSetupForm, { useCustomCarTemplate } from './CustomCarSheet';
 import { CUSTOM_CAR, CUSTOM_SHEET_KEY, customSheetFromRow, readCustomSheet, snapshotCustomSheet, emptyCustomSheet } from '@/lib/customCar';
 import { areSetupSheetsCompatible, isDevelopmentClass } from '@/lib/setupLibrary';
 import { canAccessSetupClass } from '@/lib/setupLibraryAccess';
-import { buildLibraryCustomFields, libraryFieldsFromRow, SETUP_LIBRARY_KEY } from '@/lib/setupLibraryStorage';
+import { buildLibraryCustomFields, libraryFieldsFromRow, SETUP_LIBRARY_KEY, buildDirtCustomFields, dirtColumnProjection, isLegacyRefinedDirtClass } from '@/lib/setupLibraryStorage';
 import React, { useState, useEffect, useLayoutEffect, useCallback, useId, useRef } from 'react';
 import { isMedianIOSApp } from '@/lib/paymentVisibility';
 import { supabase } from '@/lib/supabase';
@@ -1087,12 +1087,15 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
       exit_handling: s.exit_handling || null,
       custom_fields: (s.raceClass || selectedCar) === CUSTOM_CAR
         ? { [CUSTOM_SHEET_KEY]: readCustomSheet(s[CUSTOM_SHEET_KEY]) || snapshotCustomSheet(customCarTemplate || emptyCustomSheet()) }
+        : isLegacyRefinedDirtClass(s.raceClass || selectedCar)
+          ? buildDirtCustomFields(s.raceClass || selectedCar, s, customFieldData)
         : isDevelopmentClass(s.raceClass || selectedCar)
           ? buildLibraryCustomFields(s.raceClass || selectedCar, s, customFieldData)
           : Object.keys(customFieldData).length > 0 ? customFieldData : null,
       notes: s.notes || null,
       session_fastest_lap: s.session_fastest_lap || null,
       session_slowest_lap: s.session_slowest_lap || null,
+      ...dirtColumnProjection(s.raceClass || selectedCar, s),
     };
   };
 
@@ -1122,7 +1125,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
       }
       const match = error.message?.match(/column\s+"?(\w+)"?/i);
       if (match && match[1] && p[match[1]] !== undefined) {
-        if (match[1] === 'custom_fields' && (payload.race_class === CUSTOM_CAR || isDevelopmentClass(payload.race_class))) throw error;
+        if (match[1] === 'custom_fields' && (payload.race_class === CUSTOM_CAR || isDevelopmentClass(payload.race_class) || isLegacyRefinedDirtClass(payload.race_class))) throw error;
         const { [match[1]]: _, ...rest } = p;
         p = rest;
         continue;
@@ -1143,7 +1146,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
       if (!error) return data;
       const match = error.message?.match(/column\s+"?(\w+)"?/i);
       if (match && match[1] && p[match[1]] !== undefined) {
-        if (match[1] === 'custom_fields' && (payload.race_class === CUSTOM_CAR || isDevelopmentClass(payload.race_class))) throw error;
+        if (match[1] === 'custom_fields' && (payload.race_class === CUSTOM_CAR || isDevelopmentClass(payload.race_class) || isLegacyRefinedDirtClass(payload.race_class))) throw error;
         const { [match[1]]: _, ...rest } = p;
         p = rest;
         continue;
@@ -1160,7 +1163,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     return Object.entries(s).some(([k, v]) => {
       if (!v) return false;
       if (k === CUSTOM_SHEET_KEY) return readCustomSheet(v)?.sections.some(section => section.fields.some(f => f.value.trim())) || false;
-      if (k === 'raceDate' || k === 'raceClass' || k === 'setup_name' || k === SETUP_LIBRARY_KEY) return false;
+      if (k === 'raceDate' || k === 'raceClass' || k === 'setup_name' || k === SETUP_LIBRARY_KEY || k === 'onlyfast_dirt_oval_v1' || k === 'onlyfast_dirt_original_custom_fields') return false;
       return String(v).trim() !== '';
     });
   };
@@ -1174,7 +1177,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     ]);
 
     return Object.entries(s).some(([key, value]) => {
-      if (!value || sharedRaceFields.has(key) || key === SETUP_LIBRARY_KEY) return false;
+      if (!value || sharedRaceFields.has(key) || key === SETUP_LIBRARY_KEY || key === 'onlyfast_dirt_oval_v1' || key === 'onlyfast_dirt_original_custom_fields') return false;
       if (key === CUSTOM_SHEET_KEY) return readCustomSheet(value)?.sections.some(section => section.fields.some(f => f.value.trim())) || false;
       return String(value).trim() !== '';
     });
@@ -3355,6 +3358,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
                 midHandling={currentSetup.mid_handling}
                 exitHandling={currentSetup.exit_handling}
                 setupData={currentSetup}
+                customFields={customFields}
                 raceClass={currentSetup.raceClass || selectedCar}
                 user={user}
                 raceWeekendKey={savedMeta.name || undefined}

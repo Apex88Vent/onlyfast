@@ -1,6 +1,7 @@
 // Class-specific setup configurations for dirt track racing
 // Each class has unique chassis, suspension, aero, drivetrain, and weight fields
 import { EXPANDED_CLASS_CONFIGS } from './setupLibrary.ts';
+import { isLegacyRefinedDirtClass, refineDirtConfig, REFINED_DIRT_CLASSES } from './dirtOvalSetupSchemas.ts';
 
 export interface FieldDef {
   label: string;
@@ -30,6 +31,8 @@ export interface ClassSection {
 }
 
 export interface ClassConfig {
+  layout?: 'sections';
+  legacyFields?: FieldDef[];
   category?: string;
   categories?: string[];
   schemaId?: string;
@@ -573,6 +576,9 @@ export const CLASS_CONFIGS: Record<string, ClassConfig> = {
   },
 
 };
+
+// Refine only existing registry entries. Availability and canonical IDs stay put.
+for (const id of REFINED_DIRT_CLASSES.filter(isLegacyRefinedDirtClass)) CLASS_CONFIGS[id] = refineDirtConfig(id, CLASS_CONFIGS[id]);
 
 export const getClassConfig = (className: string): ClassConfig => {
   return EXPANDED_CLASS_CONFIGS[className] || CLASS_CONFIGS[className] || CLASS_CONFIGS['Dwarf Cars'];

@@ -4,6 +4,7 @@ import test from 'node:test';
 import ts from 'typescript';
 import * as usage from '../supabase/functions/_shared/usage-authorization.ts';
 import * as format from '../supabase/functions/_shared/setup-assist-response.ts';
+import * as input from '../supabase/functions/_shared/setup-assist-input.ts';
 
 const uid='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', session='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 Object.defineProperty(globalThis,'Deno',{configurable:true,value:{env:{get:()=>''}}});
@@ -36,6 +37,7 @@ function edge(feature: 'assist' | 'timing') {
   const modules={
     '../_shared/usage-authorization.ts':usage,
     '../_shared/setup-assist-response.ts':format,
+    '../_shared/setup-assist-input.ts':input,
     'https://esm.sh/@supabase/supabase-js@2':{createClient:()=>({
       ...admin,auth:{getUser:async()=>({data:{user:{id:uid}},error:null})},
     })},
@@ -63,7 +65,7 @@ function edge(feature: 'assist' | 'timing') {
     {log(){},error(){}},
   );
   const requestId=crypto.randomUUID();
-  const body={request_id:requestId,user_id:'forged',race_weekend_key:'forged-label',onlyfast_session_id:session,imageBase64:'a'.repeat(200),mimeType:'image/jpeg'};
+  const body={request_id:requestId,user_id:'forged',raceClass:'Dwarf Cars',race_weekend_key:'forged-label',onlyfast_session_id:session,imageBase64:'a'.repeat(200),mimeType:'image/jpeg'};
   return {
     body,requestId,mode:(next:typeof mode)=>{mode=next;},
     call:(overrides:Record<string,unknown>={},auth=true)=>handler(new Request('https://example.invalid',{method:'POST',headers:{'Content-Type':'application/json',...(auth?{Authorization:'Bearer verified'}:{})},body:JSON.stringify({...body,...overrides})})),
