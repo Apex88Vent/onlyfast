@@ -102,7 +102,7 @@ interface SetupDashboardProps {
   onSignInClick: () => void;
   onChangeClass: () => void;
   classLocksEnabled: boolean;
-  onUpgrade: () => void;
+  onUpgrade: (event?: React.MouseEvent) => void;
   landingRequest?: number;
 }
 

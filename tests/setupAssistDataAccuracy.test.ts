@@ -10,6 +10,7 @@ import { buildSetupDetails, resolveSetupAssistInput } from '../supabase/function
 import { setupAssistDiscipline, formatSetupAssistResponse, SETUP_ASSIST_RESPONSE_FORMAT } from '../supabase/functions/_shared/setup-assist-response.ts';
 import { readSetupPacket, setupAssistHandler, setupAssistAnswer } from './setupAssistInputHarness.ts';
 import { componentFunction } from './setupLibraryHarness.ts';
+import { setupAssistDisciplineForClass } from '../src/lib/setupAssistSchemas.ts';
 
 const configurations = { ...CLASS_CONFIGS, ...EXPANDED_CLASS_CONFIGS };
 // Independent inventory of the authoritative form definitions, not the adapter.
@@ -28,7 +29,7 @@ function fullState(id: string) {
 }
 
 test('deployment metadata exactly matches the authoritative setup forms', () => {
-  assert.equal(readFileSync(schemaArtifact, 'utf8').replace(/\r\n/g, '\n'), renderSetupAssistSchemas());
+  assert.ok(readFileSync(schemaArtifact, 'utf8').replace(/\r\n/g, '\n') === renderSetupAssistSchemas(), 'Regenerate the stale Edge schema artifact from the authoritative forms.');
   assert.deepEqual(Object.keys(SETUP_ASSIST_SCHEMAS).sort(), Object.keys(configurations).sort());
 });
 
@@ -47,6 +48,7 @@ for (const id of Object.keys(configurations)) {
       assert.equal(actual.unit, field.unit || null, field.key);
     }
     assert.equal(packet.class_name, configurations[id].name);
+    assert.equal(packet.discipline, setupAssistDisciplineForClass(id, values));
     assert.equal(packet.chassis_description, configurations[id].description);
     assert.equal(edge.events.filter(e => e === 'provider').length, 1);
     assert.ok(edge.events.indexOf('reserve') < edge.events.indexOf('telemetry'));
@@ -153,12 +155,15 @@ test('current track, weather and notes are used without treating ambient values 
 
 test('unknown disciplines/classes and incompatible routing fail explicitly before usage/provider calls', async () => {
   for (const body of [{ raceClass: 'Dwarf Cars', discipline: 'unknown' }, { raceClass: 'Unknown class' },
-    { raceClass: 'Dwarf Cars', discipline: 'road_course' }, { raceClass: '__proto__' }]) {
+    { raceClass: 'Dwarf Cars', discipline: 'road_course' }, { raceClass: '__proto__' },
+    { raceClass: 'Dwarf Cars', currentSetup: { raceClass: 'Late Model' } }]) {
     const edge = setupAssistHandler(); const result = await edge.call(body);
     assert.equal(result.status, 400);
     assert.equal(edge.events.includes('reserve'), false); assert.equal(edge.events.includes('provider'), false);
   }
   for (const value of ['unknown', '', undefined]) assert.throws(() => setupAssistDiscipline(value));
+  assert.equal(setupAssistDisciplineForClass('Unknown class', {}), 'unsupported');
+  assert.equal(setupAssistDisciplineForClass('quarter_midget', { surface: 'pavement' }), 'pavement_oval');
   for (const [id, discipline] of [['Road Racing / Superbike', 'motorcycle'], ['RC Touring Car', 'rc'], ['Dwarf Cars', 'dirt_oval']]) {
     assert.equal(resolveSetupAssistInput(id, undefined, {}).discipline, discipline);
   }

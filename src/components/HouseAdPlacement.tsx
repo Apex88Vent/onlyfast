@@ -1,11 +1,13 @@
-import { useRef, type ReactNode } from 'react';
+import { useContext, useRef, type ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { ArrowRight, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { NativeUpgradeContext } from '@/contexts/NativeUpgradeContext';
 
 export const HOUSE_AD_PLANS_PATH = '/pricing';
 
 export function HouseBottomBanner() {
+  const openNativeUpgrade = useContext(NativeUpgradeContext);
   return (
     <aside aria-label="OnlyFast upgrade banner" className="fixed inset-x-0 bottom-0 z-50 border-t border-white/15 bg-[#1A1B23] text-white" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
       <div className="mx-auto flex h-[calc(3rem-1px)] max-w-7xl items-center justify-between gap-2 px-3 sm:px-6">
@@ -13,7 +15,11 @@ export function HouseBottomBanner() {
           <img src="/onlyfast-logo.png" alt="OnlyFast" className="hidden h-6 w-auto shrink-0 rounded bg-white p-0.5 min-[360px]:block" />
           <span className="text-xs font-semibold leading-tight sm:text-sm">Go ad-free with Pro</span>
         </div>
-        <Link to={HOUSE_AD_PLANS_PATH} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-bold text-[#7DDCFF] hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#7DDCFF] sm:text-sm">
+        <Link to={HOUSE_AD_PLANS_PATH} onClick={event => {
+          if (!openNativeUpgrade) return;
+          event.preventDefault();
+          openNativeUpgrade(event.timeStamp);
+        }} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-bold text-[#7DDCFF] hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#7DDCFF] sm:text-sm">
           View plans <ArrowRight size={15} aria-hidden="true" />
         </Link>
       </div>

@@ -17,6 +17,8 @@
 //     entry_handling, mid_handling, exit_handling,  // 'tight' | 'loose' | 'perfect' | etc.
 //     currentSetup,                                  // full setup object from the form
 //     raceClass,                                     // e.g. 'Lightning Sprints', 'Dwarf Cars'
+//     discipline,                                    // validated against the actual class/surface
+//     customFields,                                  // existing { id, name, type } definitions
 //     communityData,                                 // optional array of comparable setups
 //     whatIfQuestion                                 // optional free-text "what if I change X?"
 //   }

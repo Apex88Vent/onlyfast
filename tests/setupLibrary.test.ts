@@ -10,6 +10,7 @@ import * as configs from '../src/lib/classConfigs.ts';
 import * as library from '../src/lib/setupLibrary.ts';
 import * as access from '../src/lib/setupLibraryAccess.ts';
 import * as storage from '../src/lib/setupLibraryStorage.ts';
+import { DIRT_ORIGINAL_CUSTOM_FIELDS } from '../src/lib/dirtOvalSetupStorage.ts';
 import * as custom from '../src/lib/customCar.ts';
 import * as pavementValues from '../src/lib/pavementSetupValues.ts';
 import { ROAD_RACING_CLASSES, ROAD_RACING_CLASS_CONFIGS } from '../src/lib/roadRacingSetupSchemas.ts';
@@ -95,7 +96,10 @@ test('future fields survive edits, malformed snapshots fail closed, and legacy r
   assert.equal((saved[storage.SETUP_LIBRARY_KEY] as any).values.future_adjuster, 'retain me');
   for (const race_class of configs.CAR_CLASSES) {
     const row = { race_class, lf_pressure: 12.5, notes: 'Legacy', custom_fields: cf };
-    assert.deepEqual(storage.rowWithLibraryFields(row), row);
+    const expected = storage.isLegacyRefinedDirtClass(race_class)
+      ? { ...row, [DIRT_ORIGINAL_CUSTOM_FIELDS]: JSON.stringify({ race_class, custom_fields: cf }) }
+      : row;
+    assert.deepEqual(storage.rowWithLibraryFields(row), expected);
   }
   assert.deepEqual(storage.libraryFieldsFromRow({ race_class: 'GT4', custom_fields: cf }), {});
   assert.equal(storage.readLibrarySnapshot({ version: 2, race_class: 'GT3', values: {} }, 'GT3'), null);

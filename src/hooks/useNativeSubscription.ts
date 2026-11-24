@@ -1,16 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { fetchUserSubscription, deriveAccountStatus, syncMembershipFromSubscription, type AccountStatus } from '@/lib/subscription';
 import { nativePurchases, nativePurchasesEnabled, syncNativeSubscription } from '@/lib/nativePurchases';
-import { NativePurchaseError, NativeOfferingError, NATIVE_MONTHLY_PACKAGES } from '@/lib/nativePurchaseController';
+import { NativePurchaseError, NativeOfferingError, NATIVE_MONTHLY_PACKAGES, type NativePaywallStage } from '@/lib/nativePurchaseController';
 import { supabase } from '@/lib/supabase';
 
-async function loadStatus(userId: string) {
+export async function loadNativeSubscriptionStatus(userId: string) {
   const initial = await supabase.auth.getSession();
   if (initial.data.session?.user.id !== userId) throw new Error('Your account changed. Please try again.');
   const status = await syncMembershipFromSubscription();
   const { data } = await supabase.auth.getSession();
   if (data.session?.user.id !== userId || !status) throw new Error('Your account changed. Please try again.');
   return status;
+}
+
+export async function runNativeStoreAction(userId: string, action: 'purchase' | 'restore', packageIdentifier?: string,
+  observe?: (stage: NativePaywallStage) => void, isCurrent = () => true) {
+  await nativePurchases.setUser(userId, observe);
+  const { data } = await supabase.auth.getSession();
+  if (!isCurrent() || data.session?.user.id !== userId) throw new Error('Your account changed. Please try again.');
+  await nativePurchases.run(userId, action, packageIdentifier, observe);
 }
 
 export function useNativeSubscription(userId: string, { onVerified, onboardingTier, planTier }: {
@@ -37,7 +45,7 @@ export function useNativeSubscription(userId: string, { onVerified, onboardingTi
     setAccount(null); setMessage(''); setBusy(false); setLoadError(false);
     const refresh = async () => {
       try {
-        const status = await loadStatus(userId);
+        const status = await loadNativeSubscriptionStatus(userId);
         if (generation.current === revision) { setAccount(status); setLoadError(false); }
       } catch { if (generation.current === revision) setLoadError(true); }
     };
@@ -82,14 +90,14 @@ export function useNativeSubscription(userId: string, { onVerified, onboardingTi
     return () => { active = false; };
   }, [userId, selectedTier, hasPaidAccess, hasAccount, isTestOverride, offeringRetry]);
 
-  const run = async (action: 'purchase' | 'restore' | 'refresh' | 'continue') => {
+  const run = async (action: 'purchase' | 'restore' | 'refresh' | 'continue', observe?: (stage: NativePaywallStage) => void) => {
     if ((action === 'purchase' || action === 'restore') && !nativePurchasesEnabled) return;
     if (pending.current) return;
     pending.current = true;
     const revision = generation.current;
     setBusy(true); setMessage('');
     try {
-      const confirmed = await loadStatus(userId);
+      const confirmed = await loadNativeSubscriptionStatus(userId);
       if (generation.current !== revision) return;
       if (confirmed.testTier) {
         setAccount(confirmed);
@@ -108,12 +116,11 @@ export function useNativeSubscription(userId: string, { onVerified, onboardingTi
           setMessage('Your paid membership is already active. Manage changes through your current subscription provider.');
           return;
         }
-        await nativePurchases.setUser(userId);
-        if (generation.current !== revision) return;
-        await nativePurchases.run(userId, action, action === 'purchase' && selectedTier ? NATIVE_MONTHLY_PACKAGES[selectedTier] : undefined);
+        await runNativeStoreAction(userId, action, action === 'purchase' && selectedTier ? NATIVE_MONTHLY_PACKAGES[selectedTier] : undefined,
+          observe, () => generation.current === revision);
       }
       if (nativePurchasesEnabled || account?.row?.subscription_source === 'revenuecat') await syncNativeSubscription(userId);
-      const status = await loadStatus(userId);
+      const status = await loadNativeSubscriptionStatus(userId);
       if (generation.current !== revision) return;
       setAccount(status); setLoadError(false);
       if (status.isPaid && (action !== 'refresh' || onboardingTier)) await onVerified?.();

@@ -158,11 +158,11 @@ function harness() {
   const controller = new NativePurchaseController(async () => bridge, () => 'appl_test');
   return { calls, bridge, controller };
 }
-test('purchase and restore always identify the authenticated account first', async () => {
+test('purchase and restore require and reuse the authenticated SDK identity', async () => {
   const { calls, controller } = harness();
   await assert.rejects(controller.run(A, 'purchase'), /account changed/);
   await controller.setUser(A); await controller.run(A, 'purchase'); await controller.run(A, 'restore');
-  assert.deepEqual(calls, ['login:' + A, 'login:' + A, 'paywall', 'login:' + A, 'restore']);
+  assert.deepEqual(calls, ['login:' + A, 'paywall', 'restore']);
 });
 test('app restart logs into the current UUID even if the SDK was already initialized', async () => {
   const { controller, calls } = harness(); await controller.setUser(A);
@@ -178,7 +178,7 @@ test('logout and switching accounts clear the previous identity before the next 
   await controller.setUser(A); await controller.setUser(null); await controller.setUser(B);
   await assert.rejects(controller.run(A, 'purchase'));
   await controller.run(B, 'restore');
-  assert.deepEqual(calls, ['login:' + A, 'logout', 'login:' + B, 'login:' + B, 'restore']);
+  assert.deepEqual(calls, ['login:' + A, 'logout', 'login:' + B, 'restore']);
 });
 test('a purchase response after account switching is discarded', async () => {
   const { controller, bridge } = harness();
@@ -238,8 +238,69 @@ test('the stock paywall owns product lookup and selection, with no custom catalo
     calls.push('paywall'); return { success: true };
   };
   await controller.setUser(A); await controller.run(A, 'purchase');
-  assert.deepEqual(calls, ['login:' + A, 'login:' + A, 'paywall']);
+  assert.deepEqual(calls, ['login:' + A, 'paywall']);
 });
+
+test('concurrent same-account preparation and repeated Upgrade taps use one stock request', async () => {
+  const { controller, bridge, calls } = harness();
+  const firstPreparation = controller.setUser(A);
+  assert.equal(controller.setUser(A), firstPreparation);
+  await firstPreparation;
+  let finish!: (result: { success: boolean }) => void;
+  bridge.presentPaywall = () => new Promise(resolve => { calls.push('paywall'); finish = resolve; });
+  const stages: string[] = [];
+  const request = controller.run(A, 'purchase', undefined, stage => stages.push(stage));
+  await assert.rejects(controller.run(A, 'purchase'), /already open/);
+  assert.deepEqual(calls, ['login:' + A, 'paywall']);
+  finish({ success: true });
+  await request;
+  assert.deepEqual(stages, ['bridge-available', 'identity-ready', 'paywall-request', 'paywall-result']);
+});
+
+test('bridge discovery failure can be retried without a second purchase request', async () => {
+  const { bridge, calls } = harness();
+  let online = false;
+  const controller = new NativePurchaseController(async () => {
+    if (!online) throw new Error('Bridge unavailable');
+    return bridge;
+  }, () => 'appl_test');
+  await assert.rejects(controller.setUser(A), /Bridge unavailable/);
+  assert.deepEqual(calls, []);
+  online = true;
+  await controller.setUser(A);
+  await controller.run(A, 'purchase');
+  assert.deepEqual(calls, ['login:' + A, 'paywall']);
+});
+
+for (const [stage, timeout] of [['identity', 15_000], ['paywall', 300_000]] as const) {
+  test(`a timed-out ${stage} call cannot open another store session before restart`, async ({ mock }) => {
+    const { bridge, calls, controller } = harness();
+    mock.timers.enable({ apis: ['setTimeout'] });
+    let markStarted!: () => void;
+    const started = new Promise<void>(resolve => { markStarted = resolve; });
+    let resolveLate!: (result: { success: boolean }) => void;
+    const delayedCallback = () => {
+      calls.push(stage);
+      markStarted();
+      return new Promise<{ success: boolean }>(resolve => { resolveLate = resolve; });
+    };
+    if (stage === 'identity') bridge.login = delayedCallback;
+    else {
+      await controller.setUser(A);
+      bridge.presentPaywall = delayedCallback;
+    }
+    const attempt = stage === 'identity' ? controller.setUser(A) : controller.run(A, 'purchase');
+    const rejection = assert.rejects(attempt, /store did not respond.*close and reopen/i);
+    await started;
+    mock.timers.tick(timeout);
+    await rejection;
+    resolveLate({ success: true });
+    await assert.rejects(controller.setUser(B), /close and reopen/i);
+    await assert.rejects(controller.run(B, 'purchase'), /close and reopen/i);
+    await assert.rejects(controller.run(B, 'restore'), /close and reopen/i);
+    assert.deepEqual(calls, stage === 'identity' ? ['identity'] : ['login:' + A, 'paywall']);
+  });
+}
 
 test('Median message-only paywall dismissal is cancellation, including rejected callbacks', async () => {
   const { controller, bridge } = harness(); await controller.setUser(A);

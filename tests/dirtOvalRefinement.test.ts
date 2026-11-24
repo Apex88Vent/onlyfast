@@ -133,13 +133,40 @@ for (const id of REFINED_DIRT_CLASSES) test(`${id}: every new field, legacy fiel
   for (const other of REFINED_DIRT_CLASSES.filter(c => c !== id)) {
     assert.equal(areSetupSheetsCompatible(id, other), false);
     assert.equal(areSetupSheetsCompatible(id.toLowerCase(), other.toLowerCase()), false);
-    assert.deepEqual(libraryFieldsFromRow({ ...base, race_class: other }), {}, `${id} cannot hydrate ${other}`);
+    const foreign = libraryFieldsFromRow({ ...base, race_class: other });
+    assert.deepEqual(Object.keys(foreign), [DIRT_ORIGINAL_CUSTOM_FIELDS], `${id} cannot hydrate ${other}`);
+    assert.throws(() => saveBase({ ...foreign, raceClass: other }), /Unsupported dirt setup snapshot/, 'a class-mismatched snapshot cannot be overwritten');
   }
   assert.equal(areSetupSheetsCompatible(id, id), true);
   if (id === 'Sport Compact') {
     const rwd = saveBase({ ...loaded, drive_type: 'rwd' });
     assert.equal(loadBase(rwd).drive_type, 'rwd');
   }
+});
+
+test('unsupported or malformed dirt snapshots retain their raw data and cannot be overwritten through base/race saves', () => {
+  setCachedBetaAccess(buildBetaAccessSnapshot({ user_id: 'fixture', is_test_account: true, beta_features_enabled: true, tester_kind: 'experimental' }, [{ feature_key: 'test_account_full_access', enabled: true }]));
+  try {
+    for (const id of REFINED_DIRT_CLASSES) {
+      const invalid = [
+        { version: 2, race_class: id, values: { future_adjuster: 'keep future version' } },
+        { version: 1, race_class: id, values: { future_adjuster: { nested: ['keep', 0] } } },
+        'unrecognized snapshot representation',
+      ].map(raw => ({ key: snapshotKey(id), raw }));
+      invalid.push({ key: isLegacyRefinedDirtClass(id) ? SETUP_LIBRARY_KEY : DIRT_OVAL_KEY, raw: { version: 1, race_class: id, values: { future_adjuster: 'retain wrong envelope' } } });
+      for (const { key, raw } of invalid) {
+        const row = { race_class: id, notes: 'Keep original', custom_fields: { [key]: raw, retained_custom: { nested: [0, 'keep'] } } };
+        const before = JSON.stringify(row);
+        const hydrated = libraryFieldsFromRow(row);
+        assert.deepEqual(Object.keys(hydrated), [DIRT_ORIGINAL_CUSTOM_FIELDS]);
+        assert.deepEqual(JSON.parse(hydrated[DIRT_ORIGINAL_CUSTOM_FIELDS]).custom_fields, row.custom_fields);
+        assert.throws(() => saveBase(loadBase(row)), /Unsupported dirt setup snapshot/);
+        assert.throws(() => saveRace(loadRace(row), 'base', 'Copy'), /Unsupported dirt setup snapshot/);
+        if (key === snapshotKey(id)) assert.throws(() => saveBase({ raceClass: id, [key]: JSON.stringify(raw) }));
+        assert.equal(JSON.stringify(row), before);
+      }
+    }
+  } finally { clearCachedBetaAccess(); }
 });
 
 const require = createRequire(import.meta.url);

@@ -24,6 +24,7 @@ function setup(status, enabled = false, platform = 'android') {
   }
   function resolve(name) {
     if (name === 'react' || name.startsWith('react/')) return require(name);
+    if (name === '@/contexts/NativeUpgradeContext') return { NativeUpgradeContext: React.createContext(null) };
     if (name === '@/hooks/useNativeSubscription') return compile('hooks/useNativeSubscription.ts');
     if (name === '@/lib/supabase') return { supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: f.identity } } } }) } } };
     if (name === '@/lib/subscription') return { syncMembershipFromSubscription: async () => f.status,

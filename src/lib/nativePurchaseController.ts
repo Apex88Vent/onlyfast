@@ -22,6 +22,10 @@ export class NativePurchaseError extends Error {
 
 export class NativeOfferingError extends Error {}
 
+export type NativePaywallStage = 'bridge-available' | 'sdk-check' | 'sdk-configure' | 'sdk-login' |
+  'identity-ready' | 'offering-request' | 'offering-response' | 'paywall-request' | 'paywall-result';
+type ObservePaywall = (stage: NativePaywallStage) => void;
+
 function checked(result: NativeResult): void {
   if (result?.success === true && !result.error) return;
   const code = String(result?.error?.code || '').toLowerCase();
@@ -39,6 +43,8 @@ export class NativePurchaseController {
   private queue: Promise<unknown> = Promise.resolve();
   private poisoned = false;
   private purchasing = false;
+  private identifiedBridge: RevenueCatBridge | null = null;
+  private identityPreparation: Promise<void> | null = null;
   private bridge: () => Promise<RevenueCatBridge>;
   private apiKey: () => string;
   private enabled: () => boolean;
@@ -81,37 +87,60 @@ export class NativePurchaseController {
     if (this.desiredUser !== userId || this.identityRevision !== revision) throw new Error('Your account changed. Please try again.');
   }
 
-  private async identify(userId: string, revision: number): Promise<RevenueCatBridge> {
+  private async identify(userId: string, revision: number, observe?: ObservePaywall): Promise<RevenueCatBridge> {
     if (this.poisoned) throw new Error('Please close and reopen the app before trying again.');
     this.assertIdentity(userId, revision);
+    if (this.identifiedBridge) {
+      observe?.('bridge-available');
+      observe?.('identity-ready');
+      return this.identifiedBridge;
+    }
     const bridge = await this.bridge();
     this.assertIdentity(userId, revision);
+    observe?.('bridge-available');
     const key = this.apiKey();
     if (!key) throw new Error('Subscriptions are being set up. Please try again later.');
+    observe?.('sdk-check');
     const state = await this.call(bridge.isInitialized());
     this.assertIdentity(userId, revision);
-    if (!state.initialized) checked(await this.call(bridge.configure({ apiKey: key, appUserID: userId })));
-    else {
+    if (!state.initialized) {
+      observe?.('sdk-configure');
+      checked(await this.call(bridge.configure({ apiKey: key, appUserID: userId })));
+    } else {
       if (state.apiKey !== key) throw new Error('Store configuration changed. Please close and reopen the app.');
+      observe?.('sdk-login');
       checked(await this.call(bridge.login({ appUserID: userId })));
     }
     this.assertIdentity(userId, revision);
+    this.identifiedBridge = bridge;
+    observe?.('identity-ready');
     return bridge;
   }
 
-  setUser(userId: string | null): Promise<void> {
-    if (this.desiredUser !== userId) this.identityRevision++;
+  setUser(userId: string | null, observe?: ObservePaywall): Promise<void> {
+    if (this.desiredUser !== userId) {
+      this.identityRevision++;
+      this.identifiedBridge = null;
+      this.identityPreparation = null;
+    } else if (this.identityPreparation) return this.identityPreparation;
     this.desiredUser = userId; // Invalidate in-flight results synchronously.
     const revision = this.identityRevision;
-    return this.enqueue(async () => {
-      if (this.poisoned || this.identityRevision !== revision) return;
-      if (userId !== null) { await this.identify(userId, revision); return; }
+    const preparation = this.enqueue(async () => {
+      if (this.identityRevision !== revision) return;
+      if (userId !== null) { await this.identify(userId, revision, observe); return; }
+      if (this.poisoned) return;
       const bridge = await this.bridge();
       if (this.identityRevision !== revision) return;
       const state = await this.call(bridge.isInitialized());
       if (this.identityRevision !== revision) return;
       if (state.initialized) checked(await this.call(bridge.logout()));
     });
+    this.identityPreparation = preparation;
+    const clearPreparation = () => {
+      if (this.identityPreparation === preparation) this.identityPreparation = null;
+    };
+    void preparation.then(clearPreparation, clearPreparation);
+    return preparation;
   }
 
   private async requireOffering(bridge: RevenueCatBridge, identifier: string): Promise<void> {
@@ -132,7 +161,7 @@ export class NativePurchaseController {
     });
   }
 
-  async run(userId: string, action: 'purchase' | 'restore', packageIdentifier?: string): Promise<void> {
+  async run(userId: string, action: 'purchase' | 'restore', packageIdentifier?: string, observe?: ObservePaywall): Promise<void> {
     if (!this.enabled()) throw new Error('Store subscriptions are unavailable in this build.');
     if (this.purchasing) throw new Error('A store request is already open.');
     this.purchasing = true;
@@ -140,16 +169,23 @@ export class NativePurchaseController {
     try {
       await this.enqueue(async () => {
         if (!this.enabled()) throw new Error('Store subscriptions are unavailable in this build.');
-        const bridge = await this.identify(userId, revision);
+        const bridge = await this.identify(userId, revision, observe);
         if (action === 'purchase' && packageIdentifier) {
+          observe?.('offering-request');
           await this.requireOffering(bridge, packageIdentifier);
+          observe?.('offering-response');
           this.assertIdentity(userId, revision);
         }
         let result: NativeResult;
         if (action === 'purchase') {
           // The stock paywall loads the current offering and performs the selected
           // purchase itself. Do not fetch/rebuild its catalog or purchase twice.
-          result = await this.call(bridge.presentPaywall(), 300_000);
+          observe?.('paywall-request');
+          try {
+            result = await this.call(bridge.presentPaywall(), 300_000);
+          } finally {
+            observe?.('paywall-result');
+          }
         } else result = await this.call(bridge.restorePurchases(), 120_000);
         this.assertIdentity(userId, revision);
         checked(result);

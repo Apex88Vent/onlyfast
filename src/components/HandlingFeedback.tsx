@@ -10,7 +10,7 @@ import {
   checkSetupAssistPermission,
 } from '@/lib/membership';
 import { ONLYLAPS_SESSION_LINK_CHANGED_EVENT } from '@/lib/onlylapsSessionScope';
-import { EXPANDED_CLASS_CONFIGS } from '@/lib/setupLibrary';
+import { setupAssistDisciplineForClass } from '@/lib/setupAssistSchemas';
 import { ROAD_TRACK_ZONES, readRoadHandling, roadHandlingLabel } from '@/lib/roadTrackFeedback';
 
 interface HandlingFeedbackProps {
@@ -160,7 +160,7 @@ const HandlingFeedback: React.FC<HandlingFeedbackProps> = ({
   const telemetryStatusRequestRef = useRef(0);
   const prefix = useId();
 
-  const discipline = EXPANDED_CLASS_CONFIGS[raceClass]?.category || 'dirt_oval';
+  const discipline = setupAssistDisciplineForClass(raceClass, setupData);
   const handlingSummary = discipline === 'road_course'
     ? ROAD_TRACK_ZONES.map(zone => ({ label: `${zone.section} ${zone.label}`, value: readRoadHandling(zone.key, setupData[zone.key]) }))
     : [{ label: 'Entry', value: entryHandling }, { label: 'Mid', value: midHandling }, { label: 'Exit', value: exitHandling }];

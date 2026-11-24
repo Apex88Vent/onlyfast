@@ -8,7 +8,7 @@ import {
   deriveAccountStatus,
   fetchUserSubscription,
 } from '@/lib/subscription';
-import { hideExternalPayments, isMedianIOSApp, nativeBillingMessage } from '@/lib/paymentVisibility';
+import { hideExternalPayments, isMedianIOSApp, isNativeApp, nativeBillingMessage } from '@/lib/paymentVisibility';
 import { nativeSubscriptionManagementUrl } from '@/lib/nativeEnvironment';
 import { useBetaFeatures } from '@/hooks/useBetaFeatures';
 import { BETA_FEATURES } from '@/lib/betaFeatures';
@@ -484,7 +484,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, user }) 
                     </div>
                   )}
 
-                  <Link to="/pricing" onClick={onClose} className="mt-3 inline-block text-sm font-semibold text-[#00A8E8] underline">View Plans and included features</Link>
+                  {!isNativeApp && <Link to="/pricing" onClick={onClose} className="mt-3 inline-block text-sm font-semibold text-[#00A8E8] underline">View Plans and included features</Link>}
                   {/* Admin keeps full access and is never shown upgrade/cancel. */}
                   {account?.label !== 'Admin' && (
                     hideExternalPayments ? (

@@ -1,5 +1,5 @@
 import { setupClassLabel } from '@/lib/setupLibrary';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useContext, useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
@@ -11,6 +11,7 @@ import { resetTestAccountData } from '@/lib/testAccount';
 import { useBetaFeatures } from '@/hooks/useBetaFeatures';
 import { useMembershipRevision } from '@/hooks/useMembershipRevision';
 import { BETA_FEATURES } from '@/lib/betaFeatures';
+import { NativeUpgradeContext } from '@/contexts/NativeUpgradeContext';
 
 interface HeaderProps {
   user: User | null;
@@ -33,6 +34,7 @@ const getNickname = (user: User | null, override?: string): string => {
 
 const Header: React.FC<HeaderProps> = ({ user, onSignInClick, selectedCar, onBackToCarSelect, onOpenHowOnlyFastWorks }) => {
   const navigate = useNavigate();
+  const openNativeUpgrade = useContext(NativeUpgradeContext);
   const { hasBetaFeature, loading: betaAccessLoading, testerKind } = useBetaFeatures();
   const [showDropdown, setShowDropdown] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -51,9 +53,10 @@ const Header: React.FC<HeaderProps> = ({ user, onSignInClick, selectedCar, onBac
   // DEV/DEMO: shows "Resetting test account…" while the test account is reset on logout.
   const [resettingTestAccount, setResettingTestAccount] = useState(false);
 
-  const handleUpgrade = () => {
+  const handleUpgrade = (event: React.MouseEvent) => {
     setShowDropdown(false);
-    navigate('/pricing');
+    if (openNativeUpgrade) openNativeUpgrade(event.timeStamp);
+    else navigate('/pricing');
   };
 
   const handleSignOut = async () => {

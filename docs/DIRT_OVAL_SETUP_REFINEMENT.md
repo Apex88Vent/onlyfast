@@ -1,6 +1,6 @@
 # Existing Dirt Track Oval setup-sheet refinement
 
-Implemented locally on the primary `main` checkout, based on production release commit `0568dadbe8c30457058eb7c7ef1984e2a08a9abe`. No commit, push, deployment, hosted database write, class registration, billing change or release activation was performed for this refinement.
+Implemented locally on the primary `main` checkout, based on production release commit `0568dadbe8c30457058eb7c7ef1984e2a08a9abe`. The initial refinement is now included in local commit `c6b85109`, together with separate Setup Assist work. The subsequent snapshot-preservation correction remains uncommitted. No push, deployment, hosted database write, class registration, billing change or release activation was performed by this refinement work.
 
 The follow-up request was applied to this existing pending refinement. It adds separate optional `event_name` fields for Modified, Sport Mod, Midgets, Non-Wing and Winged; retains `session_name` and its complete saved value with the clearer label Session; and includes optional RR compression/rebound settings on Modified for the requested applicable rear damper adjustments. No combined historical event/session text is guessed or split. Pure Stock and Sport Compact retain Date and Session without adding an unrequested Event input. The follow-up changes only the schema file, refinement test, browser QA script, this report and the generated field inventory; the complete cumulative refinement file list appears below.
 
@@ -60,6 +60,8 @@ Some fields shown by the old six column-based forms were never serialized by the
 
 New all-field base setups, base-to-race copies, race sessions, subsequent sessions, edits and reopen paths pass through the actual component serializers and hydrators. PostgreSQL separately persists the actual payloads, checks its real column types, copies/renames rows, verifies notes and source-row preservation, and checks owner isolation and the existing Winged gate. All 42 cross-class snapshot combinations are rejected by the snapshot hydrator; copy/application/comparison compatibility now requires the same canonical class for these seven sheets. This intentionally prevents Modified data from being applied to Sport Mod.
 
+The continuation review corrected an overwrite edge case: unsupported, malformed or class-mismatched snapshots now retain their complete original custom data separately without hydrating snapshot fields. Base and race saves reject these records before writing rather than silently replacing their unreadable data. A valid snapshot under the wrong storage envelope is also rejected, so column-based production classes cannot accidentally acquire the gated library marker. Valid historical records and supported snapshots continue to save normally.
+
 ## Unchanged scope and access
 
 Normal and experimental selectable-class arrays match the frozen baseline. Every class outside these seven has an identical configuration hash, including Dwarf Car, Micro Sprint, Quarter Midget, Junior Sprint, Mini Dwarf, pavement, road-course, motorcycle and RC schemas. Existing release flags and `developmentOnly` values are unchanged for the seven refined classes. The production backend's existing Winged/experimental gate is preserved, including its distinction from the current frontend selection configuration.
@@ -83,10 +85,11 @@ That statement describes this refinement's scope. Separate Setup Assist changes 
 
 ## Validation
 
-- Full `npm test`: **604 passed, 0 failed**, including 24 refinement tests, the new PostgreSQL refinement test and the existing schema/serialization/authorization suites.
+- Latest full `npm test`: **679 passed, 0 failed**, including 25 refinement tests, the PostgreSQL refinement test and the current application/serialization/authorization suites. The total includes separate Setup Assist tests incorporated into the local checkout since the initial 604-test run.
 - Mounted `tests/onboardingNavigation.mjs`: **51 passed**, including successful class initialization followed by Landing and unchanged pavement/small-oval behavior.
 - `npx tsc --noEmit`: passed.
 - Focused ESLint: new schema, storage, refinement tests, database test and browser script pass. Edited existing files have **84 pre-existing diagnostics (79 errors, 5 warnings)**, identical to their starting-commit diagnostic counts and messages; no new diagnostics. No broad lint cleanup or suppressions were added.
+- Continuation-focused lint passes for both storage modules and the refinement test. Its modified existing files retain **11 baseline diagnostics, 11 current**, with no new diagnostics. Repository-wide lint is not claimed to pass.
 - `npm run build`: passed. Existing bundle-size advisory remains.
 - Actual `ChassisSetupForm` browser rendering: **14/14 combinations**, seven classes at **390px** and **1440px**. No document horizontal overflow, clipped visible labels, broken corner groups or page exceptions. Each combination checks disabled calculation with incomplete weights, uses the save/reopen controls, preserves separate Event/Session inputs and a manual total, then verifies the explicit Calculate action. No hosted Supabase calls were made by the isolated review.
 - At both widths, the actual Micro form also verifies normal production access, Winged → Non-Winged → save/reload/reopen → Winged, retained angle `24`, native disabled input semantics and reactivation. Each of Quarter Midget, Junior Sprint and Mini Dwarf is denied in the normal browser context and renders for the authorized experimental context. Existing small-oval tests additionally check all four experimental selections and Lightning icon identity; disposable PostgreSQL tests check the released normal Micro save/copy behavior and unchanged peer gates.

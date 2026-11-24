@@ -31,6 +31,9 @@ export function resolveSetupAssistInput(raceClass: unknown, discipline: unknown,
   const setup = record(currentSetup) ? currentSetup : {};
   const classId = typeof raceClass === 'string' ? raceClass.trim() : '';
   if (!Object.hasOwn(SETUP_ASSIST_SCHEMAS, classId)) throw new SetupAssistInputError('unsupported_class', 'Setup Assist needs a supported car class. Select your actual vehicle class and try again.');
+  if (typeof setup.raceClass === 'string' && setup.raceClass.trim() && setup.raceClass.trim() !== classId) {
+    throw new SetupAssistInputError('setup_class_mismatch', 'The current setup belongs to a different vehicle class. Reopen the intended setup and try again.');
+  }
   const schema = SETUP_ASSIST_SCHEMAS[classId];
   if (discipline !== undefined && discipline !== null && discipline !== '' && !disciplines.includes(discipline as AssistDiscipline)) {
     throw new SetupAssistInputError('unsupported_discipline', 'This racing discipline is not supported by Setup Assist.');
@@ -132,6 +135,7 @@ export function buildSetupDetails(input: ReturnType<typeof resolveSetupAssistInp
     populated_fields: fields,
     missing_field_keys: known.filter(f => scalar(setup[f.key]) === null).map(f => f.key),
     inactive_field_keys: inactive,
+    unit_metadata_absent_field_keys: fields.filter(f => f.unit === null).map(f => f.key),
     metadata_gaps: [...new Set(gaps)],
   };
   // Delimit and escape untrusted data, including custom labels and free text.

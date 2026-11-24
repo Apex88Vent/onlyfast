@@ -44,6 +44,7 @@ function renderUI(file: string, states: unknown[], environment: typeof environme
     };
     if (id === '@/lib/paymentVisibility') return {
       isMedianIOSApp: isMedianIOS(environment.ua, environment.touch),
+      isNativeApp: environment.native,
       hideExternalPayments: isMedianUserAgent(environment.ua),
       nativeBillingMessage: 'Existing Android billing message',
       nativeUpgradeMessage: 'Existing Android upgrade message',
@@ -53,11 +54,12 @@ function renderUI(file: string, states: unknown[], environment: typeof environme
       requestConsent: async () => 'unverified',
     } };
     if (id === 'react-router-dom') return {
-      useNavigate: () => () => {}, useLocation: () => ({}),
+      useNavigate: () => () => {}, useLocation: () => ({}), useSearchParams: () => [new URLSearchParams()],
       Link: ({ to, children }: { to: string; children: React.ReactNode }) => React.createElement('a', { href: to }, children),
     };
     if (id === '@/hooks/useBetaFeatures') return { useBetaFeatures: () => ({ hasBetaFeature: () => false }) };
     if (id === '@/lib/betaFeatures') return { BETA_FEATURES: {} };
+    if (id === '@/contexts/NativeUpgradeContext') return { NativeUpgradeContext: React.createContext(null) };
     if (id === '@/components/NativeSubscriptionControls') return {
       __esModule: true, default: () => React.createElement('button', {}, 'Existing native subscription controls'),
     };
@@ -121,13 +123,17 @@ for (const environment of environments) {
       const upgrade = renderUI('pages/Upgrade.tsx', [user, false, false, null, false, account], environment);
 
       assert.match(subscription, /Current plan/);
-      assert.match(subscription, /View Plans and included features/);
-      assert.match(upgrade, /Choose Your OnlyFast Plan Rookie Pro Teams Continue Free/);
+      if (environment.native) {
+        assert.doesNotMatch(subscription, /View Plans and included features/);
+        assert.match(upgrade, /Open store subscriptions/);
+        assert.doesNotMatch(upgrade, /Choose Your OnlyFast Plan|Existing Stripe checkout/);
+      } else {
+        assert.match(subscription, /View Plans and included features/);
+        assert.match(upgrade, /Choose Your OnlyFast Plan Rookie Pro Teams Continue Free/);
+      }
       if (label !== 'Admin') {
         assert.match(subscription, environment.native ? /Existing native subscription controls/ : label === 'Teams' ? /View Subscription/ : label === 'Pro' ? /Upgrade to Teams/ : /Upgrade Subscription/);
       }
-      if (environment.native) assert.doesNotMatch(upgrade, /Existing Stripe checkout/);
-
     });
   }
 }

@@ -20,6 +20,7 @@ import Footer from './Footer';
 import LegalModal from './LegalModal';
 import ClassChangeModal from './ClassChangeModal';
 import { useNavigate } from 'react-router-dom';
+import { NativeUpgradeContext } from '@/contexts/NativeUpgradeContext';
 import { getEffectiveTier, readMembership } from '@/lib/membership';
 import { getActiveClassState, saveOnboardingProgress, completeRacingOnboarding, type ActiveClassState } from '@/lib/activeClass';
 import { resetTestAccountData } from '@/lib/testAccount';
@@ -443,9 +444,11 @@ const AppLayout: React.FC = () => {
     if (authModalOpen || classChangeOpen || legalModal !== null) return nativeAds.suspend();
   }, [authModalOpen, classChangeOpen, legalModal]);
   const effectiveTier = getEffectiveTier(readMembership(user?.user_metadata || {}));
-  const openTeamsUpgrade = () => {
+  const openNativeUpgrade = React.useContext(NativeUpgradeContext);
+  const openTeamsUpgrade = (event?: React.MouseEvent) => {
     setClassChangeOpen(false);
-    navigate('/upgrade', { state: { plan: 'teams' } });
+    if (openNativeUpgrade) openNativeUpgrade(event?.timeStamp);
+    else navigate('/upgrade', { state: { plan: 'teams' } });
   };
 
   const handleOpenHowOnlyFastWorks = () => {

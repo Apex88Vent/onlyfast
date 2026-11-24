@@ -1,16 +1,35 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useContext, useEffect, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { safeBack } from '@/lib/safeBack';
 import { supabase } from '@/lib/supabase';
 import type { User } from '@supabase/supabase-js';
 import { clearPendingPlan, selectRookie } from '@/lib/membership';
-import { hideExternalPayments } from '@/lib/paymentVisibility';
+import { hideExternalPayments, isNativeApp } from '@/lib/paymentVisibility';
 import PlanSelection from '@/components/PlanSelection';
 import AuthModal from '@/components/AuthModal';
+import TestSubscriptionGate from '@/components/TestSubscriptionGate';
 import NativeSubscriptionControls from '@/components/NativeSubscriptionControls';
+import { NativeUpgradeContext } from '@/contexts/NativeUpgradeContext';
+
+function NativeUpgradeRoute({ goBack, autoOpen }: { goBack: () => void; autoOpen: boolean }) {
+  const openUpgrade = useContext(NativeUpgradeContext);
+  const attempted = useRef(false);
+  useEffect(() => {
+    if (autoOpen && openUpgrade && !attempted.current) {
+      attempted.current = true;
+      openUpgrade();
+    }
+  }, [autoOpen, openUpgrade]);
+  return <section className="mx-auto max-w-md space-y-4 p-6 text-center">
+    <h1 className="text-xl font-bold">Store subscriptions</h1>
+    <button className="rounded-xl bg-[#007CA8] px-4 py-3 font-semibold text-white" onClick={event => openUpgrade?.(event.timeStamp)}>Open store subscriptions</button>
+    <button className="block mx-auto text-sm underline" onClick={goBack}>Back to app</button>
+  </section>;
+}
 
 const Upgrade: React.FC = () => {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const [user, setUser] = useState<User | null>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -40,11 +59,22 @@ const Upgrade: React.FC = () => {
   if (!user) return <div className="min-h-screen flex flex-col items-center justify-center bg-[#F5F5F7] px-4 text-center">
     <img src="/onlyfast-logo.png" alt="OnlyFast" className="h-12 mb-5" />
     <h1 className="text-2xl font-bold text-[#1A1B23]">Sign in to choose your plan</h1>
-    <p className="text-[#6B7280] my-4">Choose Teams, Pro, or Rookie for free.</p>
+    <p className="text-[#6B7280] my-4">{isNativeApp ? 'Sign in to view your subscription options.' : 'Choose Teams, Pro, or Rookie for free.'}</p>
     <button onClick={() => setAuthModalOpen(true)} className="bg-[#00A8E8] text-white px-6 py-3 rounded-xl font-semibold">Sign in / Register</button>
     <button onClick={() => safeBack(navigate)} className="mt-4 text-[#6B7280]">Back to app</button>
     <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />
   </div>;
+
+  if (isNativeApp) {
+    const goBack = () => safeBack(navigate);
+    return <main className="membership-page min-h-screen bg-[#F5F5F7]">
+      {params.get('testPlans') === '1'
+        ? <TestSubscriptionGate key={user.id} userId={user.id} onContinue={() => navigate('/', { replace: true })} onBack={goBack}>
+          <NativeUpgradeRoute goBack={goBack} autoOpen={false} />
+        </TestSubscriptionGate>
+        : <NativeUpgradeRoute key={user.id} goBack={goBack} autoOpen />}
+    </main>;
+  }
 
   return <main className="membership-page min-h-screen bg-[#F5F5F7]">
     <div className="max-w-6xl mx-auto">

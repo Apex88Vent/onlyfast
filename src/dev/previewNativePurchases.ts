@@ -3,7 +3,7 @@ import { hideExternalPayments as nativePaymentVisibility } from '../lib/paymentV
 import { checkoutPreviewEnabled, previewBackend, type PreviewPaidPlan } from './previewBackend';
 
 export { syncNativeSubscription, watchNativePurchases } from '../lib/nativePurchases';
-export { isMedianIOSApp, nativeBillingMessage, nativeUpgradeMessage } from '../lib/paymentVisibility';
+export { isMedianIOSApp, isNativeApp, nativeBillingMessage, nativeUpgradeMessage } from '../lib/paymentVisibility';
 
 export const nativePurchasesEnabled = checkoutPreviewEnabled;
 export const hideExternalPayments = nativePurchasesEnabled || nativePaymentVisibility;

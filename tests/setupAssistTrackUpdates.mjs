@@ -14,6 +14,7 @@ import { formatSetupAssistResponse } from '../supabase/functions/_shared/setup-a
 const qaRequire = createRequire(process.env.REACT_TEST_RENDERER_MODULE);
 const React = qaRequire('react');
 const { create, act } = qaRequire(process.env.REACT_TEST_RENDERER_MODULE);
+const NativeUpgradeContext = React.createContext(null);
 const placementSource = ts.createSourceFile('HouseAdPlacement.tsx', readFileSync(new URL('../src/components/HouseAdPlacement.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const plansDeclaration = placementSource.statements.filter(ts.isVariableStatement)
   .flatMap(statement => [...statement.declarationList.declarations]).find(declaration => declaration.name.getText(placementSource) === 'HOUSE_AD_PLANS_PATH');
@@ -25,6 +26,7 @@ function compile(file, modules = {}) {
   const output = { exports: {} };
   new Function('require', 'module', 'exports', code)(name => {
     if (name === 'react') return React;
+    if (name === '@/contexts/NativeUpgradeContext') return { NativeUpgradeContext };
     if (name.startsWith('react/')) return qaRequire(name);
     if (name === '@/lib/roadTrackFeedback') return road;
     if (name === '@/lib/setupLibrary') return library;
@@ -42,6 +44,28 @@ function compile(file, modules = {}) {
   return output.exports.default;
 }
 const text = node => typeof node === 'string' ? node : (node.children || []).map(text).join('');
+
+test('feature-limit prompts open the native paywall in place and keep the web plans link', async () => {
+  const Notice = compile('LockedFeatureNotice.tsx', {
+    'react-router-dom': { Link: ({ to, children }) => React.createElement('a', { href: to }, children) },
+  });
+  const openCalls = [];
+  const props = { message: 'Upgrade to Pro for unlimited Setup Assists.', onDismiss() {} };
+  let view;
+  await act(async () => { view = create(React.createElement(Notice, props)); });
+  try {
+    assert.equal(view.root.findByType('a').props.href, '/pricing');
+    await act(async () => view.update(React.createElement(NativeUpgradeContext.Provider,
+      { value: time => openCalls.push(time) }, React.createElement(Notice, props))));
+    assert.equal(view.root.findAllByType('a').length, 0);
+    const upgrade = view.root.findAllByType('button').find(button => text(button) === 'View Plans');
+    await act(async () => upgrade.props.onClick({ timeStamp: 25 }));
+    assert.deepEqual(openCalls, [25]);
+  } finally {
+    await act(async () => view.unmount());
+  }
+});
+
 const RoadMap = compile('RoadCourseTrack.tsx');
 const OvalMap = compile('DirtOvalTrack.tsx');
 const PavementMap = compile('PavementOvalTrack.tsx', { './DirtOvalTrack': { default: OvalMap } });

@@ -4,6 +4,16 @@ import { CLASS_CONFIGS, toeOptions, rideHeightOptions, crossWeightTurnsOptions, 
 import { EXPANDED_CLASS_CONFIGS } from './setupLibrary.ts';
 import type { AssistClassSchema, AssistDiscipline, AssistFieldSchema } from '../../supabase/functions/_shared/setup-assist-schema-types.ts';
 
+export function setupAssistDisciplineForClass(id: string, setup: Record<string, unknown>): AssistDiscipline | 'unsupported' {
+  const registry = { ...CLASS_CONFIGS, ...EXPANDED_CLASS_CONFIGS };
+  if (!Object.prototype.hasOwnProperty.call(registry, id)) return 'unsupported';
+  const config = registry[id];
+  if (config.categories?.includes('pavement_oval') && setup.surface === 'pavement') return 'pavement_oval';
+  if (config.categories?.includes('dirt_oval') && setup.surface === 'dirt') return 'dirt_oval';
+  // Only the explicitly registered legacy dirt classes omit category metadata.
+  return (config.category || 'dirt_oval') as AssistDiscipline;
+}
+
 export function buildSetupAssistSchemas(): Record<string, AssistClassSchema> {
   return Object.fromEntries(Object.entries({ ...CLASS_CONFIGS, ...EXPANDED_CLASS_CONFIGS }).map(([id, config]) => {
     const fields: AssistFieldSchema[] = [];

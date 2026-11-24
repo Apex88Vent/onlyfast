@@ -21,7 +21,7 @@ interface SavedSetupsProps {
   refreshTrigger: number;
   activeClass: string;
   classLocksEnabled: boolean;
-  onUpgrade: () => void;
+  onUpgrade: (event?: React.MouseEvent) => void;
 }
 
 // --- Race-day grouping helpers (UI-only organization) ---------------------
@@ -453,7 +453,7 @@ const SavedSetups: React.FC<SavedSetupsProps> = ({
                     {isLocked && <p className="mb-3 text-xs text-[#6B7280]">Locked — Switch back to this vehicle to access this setup.</p>}
                     {isLocked && (
                       <button
-                        onClick={(event) => { event.stopPropagation(); onUpgrade(); }}
+                        onClick={(event) => { event.stopPropagation(); onUpgrade(event); }}
                         className="mb-3 text-xs font-semibold text-[#00A8E8] underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-[#00A8E8] rounded"
                       >
                         Upgrade to Teams to Unlock

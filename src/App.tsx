@@ -22,6 +22,7 @@ import BetaRoute from "./components/BetaRoute";
 import { BetaFeaturesProvider } from "./contexts/BetaFeaturesContext";
 import { AppProvider } from "./contexts/AppContext";
 import { BETA_FEATURES } from "./lib/betaFeatures";
+import NativeUpgradeProvider from "./components/NativeUpgradeProvider";
 
 const queryClient = new QueryClient();
 const OnboardingPreview = import.meta.env.DEV ? lazy(() => import("./pages/OnboardingPreview")) : null;
@@ -38,6 +39,7 @@ const App = () => (
         <BrowserRouter>
           <BetaFeaturesProvider>
             <AppProvider>
+            <NativeUpgradeProvider>
             <SafeBackHandler />
             <RouteMetadata />
             <Routes>
@@ -79,6 +81,7 @@ const App = () => (
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
+            </NativeUpgradeProvider>
             </AppProvider>
           </BetaFeaturesProvider>
         </BrowserRouter>

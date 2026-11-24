@@ -21,7 +21,7 @@ export function libraryFieldsFromRow(row: { race_class?: string; custom_fields?:
   if (isLegacyRefinedDirtClass(row.race_class)) return dirtFieldsFromRow(row);
   if (!isDevelopmentClass(row.race_class)) return {};
   const snapshot = readLibrarySnapshot(row.custom_fields?.[SETUP_LIBRARY_KEY], row.race_class!);
-  if (!snapshot) return {};
+  if (!snapshot) return dirtOriginalFieldsFromRow(row, '');
   // Carry the whole snapshot as well as the visible fields so future unknown
   // fields survive an older client's edit/copy. Reserved IDs cannot shadow
   // row identity, session information or custom-sheet data.
@@ -43,6 +43,7 @@ export function buildLibraryCustomFields(raceClass: string, state: Record<string
   let prior: LibrarySnapshot | null = null;
   if (state[SETUP_LIBRARY_KEY]) {
     try { prior = readLibrarySnapshot(JSON.parse(state[SETUP_LIBRARY_KEY]), raceClass); } catch { /* old drafts have no snapshot */ }
+    if (raceClass === 'Winged Sprint Cars' && !prior) throw new Error('Unsupported dirt setup snapshot. Its original data has been preserved; saving is blocked.');
   }
   const values = { ...(prior?.values || {}) };
   for (const section of config.extraSections) for (const field of section.fields) values[field.key] = state[field.key] ?? '';

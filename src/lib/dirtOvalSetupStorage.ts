@@ -26,7 +26,8 @@ export function preservedDirtCustomFields(id: string, state: Values): Record<str
   if (!isRefinedDirtClass(id) || !state[DIRT_ORIGINAL_CUSTOM_FIELDS]) return {};
   const backup: unknown = JSON.parse(state[DIRT_ORIGINAL_CUSTOM_FIELDS]);
   if (!object(backup) || backup.race_class !== id || !object(backup.custom_fields)) return {};
-  if (backup.custom_fields[DIRT_OVAL_KEY] !== undefined && !readSnapshot(backup.custom_fields[DIRT_OVAL_KEY], id)) {
+  const expectedKey = isLegacyRefinedDirtClass(id) ? DIRT_OVAL_KEY : 'onlyfast_setup_library_v1';
+  if ([DIRT_OVAL_KEY, 'onlyfast_setup_library_v1'].some(key => backup.custom_fields[key] !== undefined && (key !== expectedKey || !readSnapshot(backup.custom_fields[key], id)))) {
     throw new Error('Unsupported dirt setup snapshot. Its original data has been preserved; saving is blocked.');
   }
   return { ...backup.custom_fields };
@@ -49,7 +50,9 @@ export function dirtFieldsFromRow(row: Row): Values {
   if (!isLegacyRefinedDirtClass(id)) return {};
   const raw = row.custom_fields?.[DIRT_OVAL_KEY];
   const snapshot = readSnapshot(raw, id);
-  if ((raw !== undefined && !snapshot) || row.custom_fields?.onlyfast_setup_library_v1 !== undefined) return {};
+  if ((raw !== undefined && !snapshot) || row.custom_fields?.onlyfast_setup_library_v1 !== undefined) {
+    return dirtOriginalFieldsFromRow(row, '');
+  }
   const result: Values = {};
   for (const f of fieldsFor(id)) {
     const v = snapshot?.values[f.key] ?? row[f.key] ?? row.custom_fields?.[f.key] ?? row[dirtColumnAlias(id, f.key)];

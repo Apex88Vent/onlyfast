@@ -32,6 +32,7 @@ function compile(file, modules = {}) {
   const output = { exports: {} };
   new Function('require', 'module', 'exports', code)(name => {
     if (name === 'react') return React;
+    if (name === '@/contexts/NativeUpgradeContext') return { NativeUpgradeContext: React.createContext(null) };
     if (name === '@/hooks/useMembershipRevision') return { useMembershipRevision: () => {} };
     if (name === '@/lib/nativeAds') return { nativeAds: {
       suspend: () => () => {}, subscribeHouseAds: () => () => {}, getHouseAds: () => noHouseAds,

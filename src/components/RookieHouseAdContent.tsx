@@ -1,4 +1,4 @@
-import React, { type CSSProperties, useEffect, useState } from 'react';
+import React, { type CSSProperties, useContext, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -12,6 +12,7 @@ import { setPendingPlan } from '@/lib/membership';
 import { hideExternalPayments } from '@/lib/paymentVisibility';
 import { HOUSE_AD_PLANS_PATH } from './HouseAdPlacement';
 import type { RookieAdPlacement, RookieAdSlotProps } from './RookieAdSlot';
+import { NativeUpgradeContext } from '@/contexts/NativeUpgradeContext';
 
 interface RookieAdSlide {
   title: string;
@@ -786,6 +787,7 @@ const RookieHouseAdContent: React.FC<RookieAdSlotProps> = ({
   onContinue,
 }) => {
   const navigate = useNavigate();
+  const openNativeUpgrade = useContext(NativeUpgradeContext);
   const [dismissed, setDismissed] = useState(false);
   const [slideIndex, setSlideIndex] = useState(0);
   const prefersReducedMotion = usePrefersReducedMotion();
@@ -825,7 +827,12 @@ const RookieHouseAdContent: React.FC<RookieAdSlotProps> = ({
     return null;
   }
 
-  const handleUpgrade = () => {
+  const handleUpgrade = (event: React.MouseEvent) => {
+    if (openNativeUpgrade) {
+      if (isInterstitial) onContinue?.();
+      openNativeUpgrade(event.timeStamp);
+      return;
+    }
     if (isInterstitial) {
       onContinue?.();
       navigate(HOUSE_AD_PLANS_PATH);

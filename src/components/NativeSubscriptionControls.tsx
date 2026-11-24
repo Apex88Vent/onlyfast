@@ -1,12 +1,14 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import { useNativeSubscription } from '@/hooks/useNativeSubscription';
 import { nativePurchasesEnabled } from '@/lib/nativePurchases';
 import { nativePlatform, nativeSubscriptionManagementUrl } from '@/lib/nativeEnvironment';
+import { NativeUpgradeContext } from '@/contexts/NativeUpgradeContext';
 
 export default function NativeSubscriptionControls({ userId, purchaseOnly = false, hidePurchase = false, purchaseLabel = 'View Pro and Teams subscriptions', onVerified, onboardingTier, planTier }: {
   userId: string; purchaseOnly?: boolean; hidePurchase?: boolean; purchaseLabel?: string; onVerified?: () => void | Promise<void>; onboardingTier?: 'pro' | 'team'; planTier?: 'pro' | 'team';
 }) {
   const { account, busy, message, loadError, run, offering, offeringError, retryOffering } = useNativeSubscription(userId, { onVerified, onboardingTier, planTier });
+  const openNativeUpgrade = useContext(NativeUpgradeContext);
   const platform = nativePlatform(navigator.userAgent, navigator.maxTouchPoints);
   const recordedStore = account?.row?.subscription_source === 'revenuecat' ? account.row.revenuecat_store || 'unknown' : undefined;
   const stripePaid = account?.isPaid && account.row?.subscription_source === 'stripe';
@@ -20,7 +22,7 @@ export default function NativeSubscriptionControls({ userId, purchaseOnly = fals
 
   if (account?.testTier) return <div className="space-y-3 text-center">
     <p className="text-sm font-semibold">Current test tier: {account.testTier === 'team' ? 'Team' : account.testTier === 'pro' ? 'Pro' : 'Rookie'}</p>
-    <a href="/pricing" className="text-sm font-semibold text-[#00A8E8] underline">Choose test subscription — no payment</a>
+    <a href={openNativeUpgrade ? '/pricing?testPlans=1' : '/pricing'} className="text-sm font-semibold text-[#00A8E8] underline">Choose test subscription — no payment</a>
   </div>;
 
   if (onboardingTier) return <div className="space-y-3 text-center" aria-busy={busy || (!account && !loadError) || (account && !account.isPaid && offering === 'loading')}>
@@ -64,7 +66,10 @@ export default function NativeSubscriptionControls({ userId, purchaseOnly = fals
         {account.row?.subscription_source === 'revenuecat' ?
           'Manage or cancel your plan in Apple Settings → Subscriptions or Google Play → Payments & subscriptions, using the store where you purchased.' :
           'Your existing membership is available in this app. No additional purchase is needed. Contact admin@onlyfast.app for account support.'}
-      </p> : !hidePurchase && <button data-plan-action disabled={!nativePurchasesEnabled || busy || !account || loadError || (!!planTier && offering !== 'ready')} onClick={() => void run('purchase')}
+      </p> : !hidePurchase && <button data-plan-action disabled={!nativePurchasesEnabled || busy || !account || loadError || (!!planTier && offering !== 'ready')} onClick={event => {
+        if (openNativeUpgrade && !purchaseOnly && !planTier) openNativeUpgrade(event.timeStamp);
+        else void run('purchase');
+      }}
         className="w-full rounded-xl bg-[#00A8E8] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">
         {busy ? 'Please wait…' : !account && !loadError ? 'Checking membership…' : !nativePurchasesEnabled || loadError || (planTier && offering === 'unavailable') ? 'Subscription unavailable' : planTier && offering === 'loading' ? 'Loading store plans…' : purchaseLabel}
       </button>}
