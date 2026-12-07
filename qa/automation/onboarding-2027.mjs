@@ -149,6 +149,7 @@ try {
         else if (rpc === 'get_onlyfast_test_tier') data = testing2027 ? 'sportsman' : null;
         else if (rpc === 'get_onlyfast_membership') data = {tier:'sportsman'};
         else if (rpc === 'get_onlyfast_2027_billing_status') data = {version:1,user_id:user.id,server_now:new Date().toISOString(),tier:'sportsman',valid_until:null,provider:null,store:null,interval:null,status:'active',expires_at:null,trial_ends_at:null,will_renew:null,promo_claimed_at:null,promo_expires_at:null,claim_window_start:'2027-01-01T00:00:00Z',claim_window_end:'2027-02-01T00:00:00Z',claim_eligible:false,grandfathered:false,protection_status:null,protection_ends_at:null};
+        else if (rpc === 'get_onlyfast_2027_account_access') data = {active_class:state.active_class,selection_required:false,counts:{base:0,regular:0}};
         else {
           if (rpc === 'save_racing_onboarding_progress') {
             const args = request.postDataJSON(); mutations.push({rpc,...args});
@@ -184,11 +185,13 @@ try {
       await page.getByRole('button',{name:/^Dwarf Cars -/}).click();
       if (testing2027) {
         await page.getByRole('heading',{name:'Choose your 2027 plan',exact:true}).waitFor();
-        await page.getByRole('button',{name:'Sportsman — Selected',exact:true}).waitFor();
-        assert.equal(await page.getByRole('button',{name:/Factory — Select test tier/}).count(),1);
+        const plans = page.getByRole('region',{name:'2027 subscription plans',exact:true});
+        const purchaseButtons = await plans.getByRole('button',{name:'Purchases disabled',exact:true}).all();
+        assert.equal(purchaseButtons.length,3);
+        for (const button of purchaseButtons) assert(await button.isDisabled());
         assert.equal(await page.getByRole('button',{name:'Continue Free',exact:true}).count(),0);
         assert.equal(state.active_class,null);
-        await page.getByRole('button',{name:'Continue',exact:true}).click();
+        await page.getByRole('button',{name:'Continue with current access',exact:true}).click();
       } else {
         await page.getByRole('heading',{name:'Choose Your OnlyFast Plan',exact:true}).waitFor();
         assert.equal(state.active_class,null);
@@ -196,11 +199,11 @@ try {
         await page.getByRole('button',{name:/^Dwarf Cars -/}).click();
         await page.getByRole('button',{name:'Continue Free',exact:true}).click();
       }
-      assert.equal(mutations.filter(m=>m.rpc==='complete_racing_onboarding').length,1);
     }
     await page.getByRole('button',{name:'Continue Saved Setup',exact:true}).waitFor();
     assert.equal(state.active_class,'Dwarf Cars');
     if (exit === 'returning') assert.deepEqual(mutations,[],'completed user must bypass introduction and profile writes');
+    else assert.equal(mutations.filter(m=>m.rpc==='complete_racing_onboarding').length,1);
     await page.screenshot({path:path.join(out,`${testing2027?'2027':'legacy'}-${exit}-landing.png`)});
     if (exit === 'returning') {
       const appPalette = await page.locator('[data-home-action="new-setup"]').evaluate(card => ({

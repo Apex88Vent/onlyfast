@@ -12,6 +12,8 @@ interface ImportMetaEnv {
   readonly VITE_ANALYTICS_ENABLED?: string;
   readonly VITE_ANALYTICS_DEBUG?: string;
   readonly VITE_ANALYTICS_NATIVE_MANUAL_SCREENS?: string;
+  readonly VITE_ONLYFAST_2027_MARKETING?: string;
+  readonly VITE_ONLYFAST_2027_PROMOTION?: string;
   /** Authorized stock billing rollout; each store remains independently gated. */
   readonly VITE_REVENUECAT_ENABLED?: string;
   readonly VITE_REVENUECAT_ANDROID_ENABLED?: string;
@@ -25,6 +27,11 @@ interface ImportMetaEnv {
 interface ImportMetaEnv { readonly ONLYFAST_2027_PREVIEW: boolean; }
 interface ImportMetaEnv {
   readonly ONLYFAST_2027_APP: boolean;
+  readonly ONLYFAST_2027_ACCOUNT_BETA: boolean;
+  readonly ONLYFAST_2027_AGENCY_BETA: boolean;
+  readonly ONLYFAST_2027_NATIVE_QA_PLATFORM: string;
+  readonly ONLYFAST_2027_NATIVE_QA_ORIGIN: string;
+  readonly ONLYFAST_2027_NATIVE_QA_REVENUECAT_KEY: string;
   readonly ONLYFAST_DEPLOYMENT_BRANCH: string;
   readonly ONLYFAST_DEPLOYMENT_TARGET: string;
 }

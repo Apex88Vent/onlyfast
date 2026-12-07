@@ -134,8 +134,8 @@ async function returnHome(page){
   await page.getByRole('link',{name:'Back to OnlyFast',exact:true}).click();
 }
 async function openSavedLapTable(scope){
-  await scope.getByLabel('Select Lap 1',{exact:true}).check();
-  await scope.getByRole('button',{name:'Sector comparison',exact:true}).click();
+  assert.equal(await scope.getByLabel('Primary lap',{exact:true}).inputValue(),'lap1');
+  await scope.getByRole('button',{name:'Sector Comparison',exact:true}).click();
   await scope.getByRole('table').getByText('0:12.345',{exact:true}).waitFor();
 }
 

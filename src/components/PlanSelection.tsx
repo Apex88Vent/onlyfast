@@ -80,8 +80,12 @@ const PlanSelection: React.FC<PlanSelectionProps> = ({ onComplete, onBack, userI
 };
 
 export default function AuthorizedPlanSelection(props: PlanSelectionProps) {
+  if (import.meta.env.ONLYFAST_2027_PREVIEW) return <section className="membership-selection">
+    {!props.onboarding && <div className="membership-brand"><img src="/onlyfast-logo.png" alt="OnlyFast" width="1250" height="455" /><p>Race Smarter. Finish Faster.</p></div>}
+    <Subscription2027Plans key={props.userId} userId={props.userId} onContinue={props.userId ? props.onComplete : undefined} onBack={props.onBack} />
+  </section>;
   const selection = <TestSubscriptionGate key={props.userId} userId={props.userId} onContinue={props.onComplete} onBack={props.onBack} showBrand={!props.onboarding}>
     <PlanSelection {...props} />
   </TestSubscriptionGate>;
-  return import.meta.env.ONLYFAST_2027_PREVIEW ? <div className="space-y-8"><Subscription2027Plans key={props.userId} userId={props.userId}/>{selection}</div> : selection;
+  return selection;
 }

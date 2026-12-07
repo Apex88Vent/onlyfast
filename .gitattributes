@@ -1,0 +1,8 @@
+# Preserve the exact LF bytes of these reviewed, hash-pinned testing artifacts.
+/supabase/testing-2027/phase2-archives.sql text eol=lf
+/supabase/testing-2027/track-trace-history-access.sql text eol=lf
+/supabase/testing-2027/phase2-archives-install.sql text eol=lf
+/supabase/testing-2027/phase3b-subscriptions-install.sql text eol=lf
+/supabase/testing-2027/phase3b-subscriptions-retention.sql text eol=lf
+/supabase/testing-2027/phase3b-subscriptions-verify.sql text eol=lf
+/supabase/testing-2027/phase3b-products.plan.json text eol=lf

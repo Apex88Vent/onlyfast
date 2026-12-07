@@ -109,13 +109,20 @@ export function billing2027Handler(action:'claim'|'sync'|'reconcile'|'revenuecat
         return json({reconciled:true});
       }
       if(action==='revenuecat-webhook') {
-        if(!authorizationMatches(req.headers.get('Authorization')||'',env('BILLING2027_REVENUECAT_WEBHOOK_AUTHORIZATION')||''))return json({error:'Unauthorized'},401);
+        const authorization=req.headers.get('Authorization')||'';
+        const appleAuthorized=authorizationMatches(authorization,env('BILLING2027_REVENUECAT_WEBHOOK_AUTHORIZATION')||'');
+        const androidAuthorized=authorizationMatches(authorization,env('BILLING2027_REVENUECAT_ANDROID_WEBHOOK_AUTHORIZATION')||'');
+        if(!appleAuthorized && !androidAuthorized)return json({error:'Unauthorized'},401);
         const body=await req.json(), event=body.event;
         if(body.api_version!=='1.0'||typeof event?.id!=='string'||!event.id||typeof event.type!=='string'||
             !Number.isSafeInteger(event.event_timestamp_ms)||event.event_timestamp_ms<0||event.event_timestamp_ms>Date.now()+300000) return json({error:'Invalid event'},400);
         if(event.type==='TEST')return json({received:true});
+        const appleEvent=event.app_id==='app82192c9834' && (event.store==='APP_STORE' || event.type==='TRANSFER');
+        const androidEvent=event.app_id==='appd348665a60' && (event.store==='PLAY_STORE' || event.type==='TRANSFER');
+        if(event.environment!=='SANDBOX' || (!appleEvent && !androidEvent))return json({error:'Wrong app or environment'},422);
+        if((appleEvent && !appleAuthorized) || (androidEvent && !androidAuthorized))return json({error:'Unauthorized'},401);
         const rows=await registry();
-        if(event.environment!=='SANDBOX'||!rows.some(p=>p.enabled&&p.provider==='revenuecat'&&p.environment==='sandbox'&&p.app_id===event.app_id))return json({error:'Wrong app or environment'},422);
+        if(!rows.some(p=>p.enabled&&p.provider==='revenuecat'&&p.environment==='sandbox'&&p.app_id===event.app_id))return json({error:'Wrong app or environment'},422);
         const ids=webhookUserIds(event);
         // Cross-account aliases/transfer ownership are quarantined, never copied.
         // Reconcile both UUIDs through the explicit transfer procedure before retry.
@@ -135,7 +142,9 @@ export function billing2027Handler(action:'claim'|'sync'|'reconcile'|'revenuecat
           if(product && product.app_id===event.app_id && product.store===(event.store==='APP_STORE'?'app_store':event.store==='PLAY_STORE'?'play_store':null) &&
             product.product_id===event.product_id && s.transaction_id && s.transaction_id===String(event.transaction_id)) {
             if(typeof event.original_transaction_id==='string'&&event.original_transaction_id)s.lineage_id=event.original_transaction_id;
-            if(Number.isFinite(event.price_in_purchased_currency)&&event.price_in_purchased_currency>=0&&/^[A-Z]{3}$/.test(event.currency||'')) {
+            if(event.type==='EXPIRATION' && s.status==='expired') s.billing_retry=false;
+            if(['INITIAL_PURCHASE','RENEWAL'].includes(event.type) && event.period_type==='NORMAL' && !event.offer_code &&
+              Number.isFinite(event.price_in_purchased_currency)&&event.price_in_purchased_currency>0&&/^[A-Z]{3}$/.test(event.currency||'')) {
               s.price_amount=event.price_in_purchased_currency;s.currency=event.currency;s.price_unit='major';
             }
           }

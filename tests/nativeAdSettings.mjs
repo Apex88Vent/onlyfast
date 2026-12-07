@@ -7,6 +7,7 @@ import ts from 'typescript';
 import * as adsMode from '../src/lib/nativeAdsMode.ts';
 import { HOUSE_BOUNDARIES } from '../src/lib/houseAdMidpoint.ts';
 import * as nativeEnvironment from '../src/lib/nativeEnvironment.ts';
+import * as startupRecovery from '../src/lib/startupRecovery.ts';
 
 const qaRequire = createRequire(process.env.REACT_TEST_RENDERER_MODULE);
 const React = qaRequire('react');
@@ -23,6 +24,7 @@ function compile(file, modules) {
     if (name === '@/lib/analytics') return { trackEvent() {}, trackScreen() {}, enterAnalyticsScreen: () => () => {} };
     if (name === '@/hooks/useAnalyticsVisibility') return { useAnalyticsVisibility: () => () => {} };
     if (name === './AnalyticsPrivacyControl') return { __esModule: true, default: () => null };
+    if (name === './DeferredFeature') return compile('components/DeferredFeature.tsx', { '@/lib/startupRecovery': startupRecovery });
     if (name in modules) return modules[name];
     if (name === 'react' || name.startsWith('react/')) return qaRequire(name);
     throw Error(`Unstubbed Settings dependency: ${name}`);
@@ -314,56 +316,57 @@ test('mounted inline house ads remain independent of native banner availability 
 
 test('real Assist answers remain readable before dismissal; generation, failures, usage limits and changed owners cannot produce ads', async () => {
   const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
-  Object.defineProperty(globalThis, 'window', { configurable: true, value: new EventTarget() });
-  const id = native.NATIVE_ADS_ROLLOUT_USER_ID;
-  const storage = new Map();
   let view;
-  let requests = 0;
-  let mode = 'success';
-  let resolveResponse;
-  let ads = 0;
-  const bridge = { banner: { enable() {}, disable() {} }, request: { consent: async () => ({ result: true }) },
-    showInterstitialIfReady() {
-      // The real result is already removed from the committed component tree.
-      assert.equal(view.root.findAllByProps({ 'aria-label': 'AI setup suggestions' }).length, 0);
-      ads++;
-    },
-  };
-  const controller = new native.NativeAdsController({
-    nativeAdPermission: () => 'allowed',
-    adRegion: () => 'US',
-    enabled: uid => uid === id, eligible: uid => uid === id,
-    userAgent: () => 'MedianAndroid/1.0', bridge: () => bridge,
-    storage: () => ({ getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) }), now: () => 1_000_000,
-    deviceAllowed: () => true, deviceStatus: () => 'registered-phone-session',
-  });
-  controller.setUser(id); controller.setForeground(true); controller.setRouteSupported(true);
-  controller.setPlacement(id, 'setup'); await controller.requestConsent();
-  const Feedback = compile('components/HandlingFeedback.tsx', {
-    '@/lib/nativeAds': { nativeAds: controller },
-    '@/lib/supabase': { supabase: {
-      auth: { getSession: async () => ({ data: { session: { access_token: 'fixture' } } }) },
-      functions: { invoke: async (_name, options) => { requests++;
-        assert.equal(options.body.onlyfast_session_id, 'saved-row');
-        assert.match(options.body.request_id, /^[0-9a-f-]{36}$/);
-        if (mode === 'quota') return { data: null, error: { message: 'Existing usage limit',
-          context: new Response(JSON.stringify({ error: 'Existing usage limit' }), { status: 429 }) } };
-        return mode === 'delay' ? new Promise(resolve => { resolveResponse = resolve; }) :
-        mode === 'success' ? { data: { suggestion: 'Useful completed answer' }, error: null } : { data: null, error: null }; } },
-    } },
-    '@/lib/membership': {},
-    '@/hooks/useMembershipRevision': { useMembershipRevision() {} },
-    '@/lib/onlylapsSessionScope': { ONLYLAPS_SESSION_LINK_CHANGED_EVENT: 'fixture-link' },
-    '@/lib/setupLibrary': { EXPANDED_CLASS_CONFIGS: {} },
-    '@/lib/roadTrackFeedback': {},
-    './LockedFeatureNotice': { __esModule: true, default: ({ message }) => React.createElement('p', {}, message) },
-  }).default;
-  let props = { user: { id }, raceWeekendKey: 'Saved Weekend', onlyfastSessionId: 'saved-row',
-    setupData: {}, raceClass: 'dirt', entryHandling: 'loose', midHandling: '', exitHandling: '' };
-  const buttons = () => view.root.findAllByType('button');
-  const suggest = () => buttons().find(button => text(button).includes('Get Setup Suggestions'));
-  const dismiss = () => buttons().find(button => text(button) === 'Dismiss result');
+  let controller;
   try {
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: new EventTarget() });
+    const id = native.NATIVE_ADS_ROLLOUT_USER_ID;
+    const storage = new Map();
+    let requests = 0;
+    let mode = 'success';
+    let resolveResponse;
+    let ads = 0;
+    const bridge = { banner: { enable() {}, disable() {} }, request: { consent: async () => ({ result: true }) },
+      showInterstitialIfReady() {
+        // The real result is already removed from the committed component tree.
+        assert.equal(view.root.findAllByProps({ 'aria-label': 'AI setup suggestions' }).length, 0);
+        ads++;
+      },
+    };
+    controller = new native.NativeAdsController({
+      nativeAdPermission: () => 'allowed',
+      adRegion: () => 'US',
+      enabled: uid => uid === id, eligible: uid => uid === id,
+      userAgent: () => 'MedianAndroid/1.0', bridge: () => bridge,
+      storage: () => ({ getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) }), now: () => 1_000_000,
+      deviceAllowed: () => true, deviceStatus: () => 'registered-phone-session',
+    });
+    controller.setUser(id); controller.setForeground(true); controller.setRouteSupported(true);
+    controller.setPlacement(id, 'setup'); await controller.requestConsent();
+    const Feedback = compile('components/HandlingFeedback.tsx', {
+      '@/lib/nativeAds': { nativeAds: controller },
+      '@/lib/supabase': { supabase: {
+        auth: { getSession: async () => ({ data: { session: { access_token: 'fixture' } } }) },
+        functions: { invoke: async (_name, options) => { requests++;
+          assert.equal(options.body.onlyfast_session_id, 'saved-row');
+          assert.match(options.body.request_id, /^[0-9a-f-]{36}$/);
+          if (mode === 'quota') return { data: null, error: { message: 'Existing usage limit',
+            context: new Response(JSON.stringify({ error: 'Existing usage limit' }), { status: 429 }) } };
+          return mode === 'delay' ? new Promise(resolve => { resolveResponse = resolve; }) :
+          mode === 'success' ? { data: { suggestion: 'Useful completed answer' }, error: null } : { data: null, error: null }; } },
+      } },
+      '@/lib/membership': {},
+      '@/hooks/useMembershipRevision': { useMembershipRevision() {} },
+      '@/lib/onlylapsSessionScope': { ONLYLAPS_SESSION_LINK_CHANGED_EVENT: 'fixture-link' },
+      '@/lib/setupLibrary': { EXPANDED_CLASS_CONFIGS: {} },
+      '@/lib/roadTrackFeedback': {},
+      './LockedFeatureNotice': { __esModule: true, default: ({ message }) => React.createElement('p', {}, message) },
+    }).default;
+    let props = { user: { id }, raceWeekendKey: 'Saved Weekend', onlyfastSessionId: 'saved-row',
+      setupData: {}, raceClass: 'dirt', entryHandling: 'loose', midHandling: '', exitHandling: '' };
+    const buttons = () => view.root.findAllByType('button');
+    const suggest = () => buttons().find(button => text(button).includes('Get Setup Suggestions'));
+    const dismiss = () => buttons().find(button => text(button) === 'Dismiss result');
     await act(async () => { view = create(React.createElement(Feedback, props)); });
     mode = 'delay'; let pending;
     await act(async () => { pending = suggest().props.onClick(); });
@@ -395,7 +398,10 @@ test('real Assist answers remain readable before dismissal; generation, failures
     await act(async () => { dismiss().props.onClick(); });
     assert.equal(ads, 1, 'late result must never authorize an ad for the replacement account');
   } finally {
-    await act(async () => { view?.unmount(); }); controller.stop();
-    if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow); else Reflect.deleteProperty(globalThis, 'window');
+    try { await act(async () => { view?.unmount(); }); }
+    finally {
+      try { controller?.stop(); }
+      finally { if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow); else Reflect.deleteProperty(globalThis, 'window'); }
+    }
   }
 });

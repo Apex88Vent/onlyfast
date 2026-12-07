@@ -15,10 +15,19 @@ export function mountTestingApp(element: HTMLElement) {
     try {
       await startupRead('testing-environment', signal => verifyTestingConnection(testingConnectionInput(import.meta.env), fetch, signal));
       verified = true;
-      const { default: App } = await import('./App');
+      const { default: App } = import.meta.env.ONLYFAST_2027_ACCOUNT_BETA
+        ? await import('./accountBetaEntry')
+        : import.meta.env.ONLYFAST_2027_AGENCY_BETA
+          ? await import('./agencyBetaEntry') : await import('./App');
       root.render(<>
         <div role="note" className="bg-amber-200 px-4 py-2 text-center text-sm font-bold text-slate-900">
-          ONLYFAST 2027 · TESTING · Synthetic data only · Purchases disabled
+          {import.meta.env.ONLYFAST_2027_ACCOUNT_BETA
+            ? 'ONLYFAST 2027 · PRIVATE BETA · Isolated account copy · Purchases disabled'
+            : import.meta.env.ONLYFAST_2027_AGENCY_BETA
+              ? 'ONLYFAST 2027 · DEMONSTRATION · Synthetic data only · Purchases disabled'
+              : import.meta.env.ONLYFAST_2027_NATIVE_QA_PLATFORM
+                ? 'ONLYFAST 2027 · NATIVE QA · Authorized synthetic accounts and sandbox store only'
+                : 'ONLYFAST 2027 · TESTING · Synthetic data only · Purchases disabled'}
         </div>
         <App />
       </>);

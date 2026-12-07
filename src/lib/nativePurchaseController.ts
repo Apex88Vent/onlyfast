@@ -22,6 +22,11 @@ export class NativePurchaseError extends Error {
 
 export class NativeOfferingError extends Error {}
 
+type StoreActionGuard = {
+  packages: readonly string[];
+  beforeStoreAction: () => void;
+};
+
 function checked(result: NativeResult): void {
   if (result?.success === true && !result.error) return;
   const code = String(result?.error?.code || '').toLowerCase();
@@ -114,11 +119,14 @@ export class NativePurchaseController {
     });
   }
 
-  private async requireOffering(bridge: RevenueCatBridge, identifier: string): Promise<void> {
+  private async requireOffering(bridge: RevenueCatBridge, expected: string | readonly string[]): Promise<void> {
     if (!bridge.getOfferings) throw new NativeOfferingError('Please update OnlyFast to load store subscriptions.');
     const offerings = await this.call(bridge.getOfferings());
-    if (!Array.isArray(offerings?.identifiers) || !offerings.identifiers.includes(identifier)) {
-      throw new NativeOfferingError('This monthly subscription is unavailable from the store right now. Retry loading plans, or continue with Rookie.');
+    const packages = Array.isArray(offerings?.identifiers) ? offerings.identifiers : [];
+    if (typeof expected === 'string') {
+      if (!packages.includes(expected)) throw new NativeOfferingError('This monthly subscription is unavailable from the store right now. Retry loading plans, or continue with Rookie.');
+    } else if (packages.length !== expected.length || !expected.every(identifier => packages.includes(identifier))) {
+      throw new NativeOfferingError('The four 2027 sandbox packages are not available. Ask the QA operator to verify the offering override and store products.');
     }
   }
 
@@ -132,7 +140,7 @@ export class NativePurchaseController {
     });
   }
 
-  async run(userId: string, action: 'purchase' | 'restore', packageIdentifier?: string): Promise<void> {
+  async run(userId: string, action: 'purchase' | 'restore', offering?: string | StoreActionGuard): Promise<void> {
     if (!this.enabled()) throw new Error('Store subscriptions are unavailable in this build.');
     if (this.purchasing) throw new Error('A store request is already open.');
     this.purchasing = true;
@@ -141,10 +149,11 @@ export class NativePurchaseController {
       await this.enqueue(async () => {
         if (!this.enabled()) throw new Error('Store subscriptions are unavailable in this build.');
         const bridge = await this.identify(userId, revision);
-        if (action === 'purchase' && packageIdentifier) {
-          await this.requireOffering(bridge, packageIdentifier);
+        if (typeof offering === 'object' || (action === 'purchase' && offering)) {
+          await this.requireOffering(bridge, typeof offering === 'string' ? offering : offering.packages);
           this.assertIdentity(userId, revision);
         }
+        if (typeof offering === 'object') offering.beforeStoreAction();
         let result: NativeResult;
         if (action === 'purchase') {
           // The stock paywall loads the current offering and performs the selected

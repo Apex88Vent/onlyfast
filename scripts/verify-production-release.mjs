@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { build, loadEnv } from 'vite';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const forbiddenModules = /\/(?:qa|native)\/|\/src\/(?:lib\/(?:releaseNativeBilling|releaseNativeTransport|nativeCatalogDiagnostic)|pages\/(?:NativeSubscriptionTest|OnboardingPreview|RookieAdSlotPreview))\.[cm]?[jt]sx?$/;
-const qaContent = /(?:127\.0\.0\.1|localhost):(?:54321|54322|8086)|ngrok-free\.dev|trycloudflare\.com|ONLYFAST_QA_|5ea2a2af-876a-42bb-84cc-4e4319a90a7e|998ee471-0dab-412c-b196-4731c0c46278/;
+const forbiddenModules = /\/(?:qa|native)\/|\/src\/(?:lib\/(?:releaseNativeBilling|releaseNativeTransport|nativeCatalogDiagnostic|native2027Billing)|pages\/(?:NativeSubscriptionTest|OnboardingPreview|RookieAdSlotPreview))\.[cm]?[jt]sx?$/;
+const qaContent = /(?:127\.0\.0\.1|localhost):(?:54321|54322|8086)|ngrok-free\.dev|trycloudflare\.com|ONLYFAST_QA_|OnlyFast2027QA|5ea2a2af-876a-42bb-84cc-4e4319a90a7e|998ee471-0dab-412c-b196-4731c0c46278/;
 const experimentalAdBridge = /onlyfastAdmob|onlyfastAdOpportunity|onlyfast-admob-v1-android-release/;
 
 export function verifyReleaseOutput(output) {

@@ -12,6 +12,14 @@ export async function traceRpc<T>(name:string,args:Record<string,unknown>={}):Pr
  if(name==='get_track_trace_review_summary')return traceRpc<T>('get_track_trace_session',args);
  calls.push({name,args});let result:unknown;
  if((window as unknown as {__traceFailTelemetry?:boolean}).__traceFailTelemetry&&name==='get_track_trace_telemetry_page')throw Error('Synthetic telemetry outage');
+ const scenario=new URLSearchParams(location.search).get('scenario');
+ if(scenario==='outage'&&name==='get_track_trace_telemetry_page'&&(window as unknown as {__traceFailTelemetry?:boolean}).__traceFailTelemetry!==false)throw Error('Synthetic telemetry outage');
+ if(['invalid-first','invalid-all','missing','outage'].includes(scenario??'')){
+  const adjusted={...context,laps:context.laps.map((l,i)=>({...l,is_valid:scenario==='invalid-all'?false:scenario==='invalid-first'?i!==0:l.is_valid}))};
+  if(name==='get_track_trace_session')return structuredClone(adjusted) as T;
+  if(name==='get_track_trace_review_bundle')return structuredClone({...adjusted,map:fixture.trackMap,sample_count:scenario==='missing'?0:rows.length,layout:{sectorCount:2,version:2}}) as T;
+  if(name==='get_track_trace_telemetry_page')return structuredClone(scenario==='missing'?[]:rows.filter(r=>Number(r.id)>Number(args.p_after_id??-1)).slice(0,500)) as T;
+ }
  if(new URLSearchParams(location.search).get('scenario')==='free'){
   const free={...context,session:{...session,track_map_id:null},laps:[],sectors:[]};
   if(name==='get_track_trace_session')return structuredClone(free) as T;
@@ -39,4 +47,4 @@ export async function traceRpc<T>(name:string,args:Record<string,unknown>={}):Pr
 }
 export const getTraceAssistStatus=async()=>({linked:true,usable_measured_facts:true});
 export const supabaseUrl='synthetic-preview://track-trace';
-export const supabase={functions:{invoke:async()=>({data:{mode:'deterministic'},error:null})},auth:{getSession:async()=>({data:{session:null}})},rpc:async()=>({data:null,error:null})};
+export const supabase={functions:{invoke:async()=>{calls.push({name:'track-trace-overall-assist',args:{}});return {data:{mode:'deterministic'},error:null};}},auth:{getSession:async()=>({data:{session:null}})},rpc:async()=>({data:null,error:null})};

@@ -10,6 +10,7 @@ import * as configs from '../src/lib/classConfigs.ts';
 import * as access from '../src/lib/setupLibraryAccess.ts';
 import * as pavementValues from '../src/lib/pavementSetupValues.ts';
 import { formatSetupAssistResponse } from '../supabase/functions/_shared/setup-assist-response.ts';
+import * as startupRecovery from '../src/lib/startupRecovery.ts';
 
 const qaRequire = createRequire(process.env.REACT_TEST_RENDERER_MODULE);
 const React = qaRequire('react');
@@ -19,7 +20,7 @@ const plansDeclaration = placementSource.statements.filter(ts.isVariableStatemen
   .flatMap(statement => [...statement.declarationList.declarations]).find(declaration => declaration.name.getText(placementSource) === 'HOUSE_AD_PLANS_PATH');
 assert.ok(plansDeclaration && ts.isStringLiteral(plansDeclaration.initializer));
 const housePlansPath = plansDeclaration.initializer.text;
-function compile(file, modules = {}) {
+function compile(file, modules = {}, exportName = 'default') {
   const source = readFileSync(new URL(`../src/components/${file}`, import.meta.url), 'utf8').replaceAll('import.meta.env', '({})');
   const code = ts.transpileModule(source, { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2021, esModuleInterop: true } }).outputText;
   const output = { exports: {} };
@@ -31,6 +32,7 @@ function compile(file, modules = {}) {
     if (name === '@/lib/roadTrackFeedback') return road;
     if (name === '@/lib/setupLibrary') return library;
     if (name === './HouseAdPlacement') return { HOUSE_AD_PLANS_PATH: housePlansPath };
+    if (name === './DeferredFeature') return { deferredFeatureExport: compile('DeferredFeature.tsx', { '@/lib/startupRecovery': startupRecovery }, 'deferredFeatureExport') };
     if (name === '@/hooks/useMembershipRevision') return { useMembershipRevision: () => 0 };
     if (name === '@/lib/nativeAds') return { nativeAds: {
       suspend: () => () => {}, beginSetupAssistDismissal: () => null, completeSetupAssistDismissal: () => 'suppressed',
@@ -41,7 +43,7 @@ function compile(file, modules = {}) {
     if (name in modules) return { __esModule: true, ...modules[name] };
     throw new Error(`Unstubbed dependency ${name}`);
   }, output, output.exports);
-  return output.exports.default;
+  return output.exports[exportName];
 }
 const text = node => typeof node === 'string' ? node : (node.children || []).map(text).join('');
 const RoadMap = compile('RoadCourseTrack.tsx');
@@ -262,18 +264,18 @@ test('inline upgrade keeps platform pricing and full-screen creative offers Cont
 });
 
 test('both What If CTAs use one panel without automatic requests; failures hide bottom CTA', async () => {
-  const originalWindow = globalThis.window;
-  globalThis.window = new EventTarget();
-  const requests = [];
-  let token = 'test-token';
-  const suggestion = formatSetupAssistResponse(JSON.stringify({ summary: 'Test fixture', recommended_changes: ['One action'], why_reasoning: ['One reason'], expected_effect: ['One effect'], notes_cautions: [] }));
-  const Feedback = compile('HandlingFeedback.tsx', {
-    '@/lib/supabase': { supabase: { auth: { getSession: async () => ({ data: { session: token ? { access_token: token } : null } }) }, functions: { invoke: async (name, options) => { requests.push({ name, ...options }); return { data: { suggestion } }; } } } },
-    '@/lib/membership': { getEffectiveTier: () => 'team', readMembership: () => ({}), checkSetupAssistPermission: () => ({ allowed: true }) },
-    '@/lib/onlylapsSessionScope': { ONLYLAPS_SESSION_LINK_CHANGED_EVENT: 'test-link-event' },
-  });
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
   let view;
   try {
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: new EventTarget() });
+    const requests = [];
+    let token = 'test-token';
+    const suggestion = formatSetupAssistResponse(JSON.stringify({ summary: 'Test fixture', recommended_changes: ['One action'], why_reasoning: ['One reason'], expected_effect: ['One effect'], notes_cautions: [] }));
+    const Feedback = compile('HandlingFeedback.tsx', {
+      '@/lib/supabase': { supabase: { auth: { getSession: async () => ({ data: { session: token ? { access_token: token } : null } }) }, functions: { invoke: async (name, options) => { requests.push({ name, ...options }); return { data: { suggestion } }; } } } },
+      '@/lib/membership': { getEffectiveTier: () => 'team', readMembership: () => ({}), checkSetupAssistPermission: () => ({ allowed: true }) },
+      '@/lib/onlylapsSessionScope': { ONLYLAPS_SESSION_LINK_CHANGED_EVENT: 'test-link-event' },
+    });
     await act(async () => { view = create(React.createElement(Feedback, { entryHandling: '', midHandling: '', exitHandling: '', setupData: { road_low_speed_entry: 'understeer', road_straightaway: 'under_geared' }, raceClass: 'road_gt3', user: { id: 'test' }, raceWeekendKey: 'Saved Weekend', onlyfastSessionId: '00000000-0000-4000-8000-000000000001' })); });
     const buttons = () => view.root.findAllByType('button');
     const ctas = () => buttons().filter(button => text(button) === 'What If?');
@@ -315,29 +317,29 @@ test('both What If CTAs use one panel without automatic requests; failures hide 
     assert.equal(ctas().length, 1, 'an error message is not a successful suggestion');
     assert.equal(requests.length, 3);
   } finally {
-    if (view) await act(async () => view.unmount());
-    globalThis.window = originalWindow;
+    try { if (view) await act(async () => view.unmount()); }
+    finally { if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow); else Reflect.deleteProperty(globalThis, 'window'); }
   }
 });
 
 test('real map selections feed matching speed/phase keys into Setup Assist and What If', async () => {
-  const originalWindow = globalThis.window;
-  globalThis.window = new EventTarget();
-  const requests = [];
-  const Feedback = compile('HandlingFeedback.tsx', {
-    '@/lib/supabase': { supabase: { auth: { getSession: async () => ({ data: { session: { access_token: 'test' } } }) }, functions: { invoke: async (_name, options) => { requests.push(options.body); return { data: { suggestion: 'Test fixture' } }; } } } },
-    '@/lib/membership': { getEffectiveTier: () => 'team', readMembership: () => ({}), checkSetupAssistPermission: () => ({ allowed: true }) },
-    '@/lib/onlylapsSessionScope': { ONLYLAPS_SESSION_LINK_CHANGED_EVENT: 'test-link-event' },
-  });
-  function Harness() {
-    const [data, setData] = React.useState({});
-    return React.createElement(React.Fragment, null,
-      React.createElement(RoadMap, { data, onChange: (key, value) => setData(previous => ({ ...previous, [key]: value })) }),
-      React.createElement(Feedback, { entryHandling: 'tight', midHandling: 'loose', exitHandling: 'perfect', setupData: data, raceClass: 'road_gt3', user: { id: 'test' }, raceWeekendKey: 'Saved Weekend', onlyfastSessionId: '00000000-0000-4000-8000-000000000001' }),
-    );
-  }
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
   let view;
   try {
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: new EventTarget() });
+    const requests = [];
+    const Feedback = compile('HandlingFeedback.tsx', {
+      '@/lib/supabase': { supabase: { auth: { getSession: async () => ({ data: { session: { access_token: 'test' } } }) }, functions: { invoke: async (_name, options) => { requests.push(options.body); return { data: { suggestion: 'Test fixture' } }; } } } },
+      '@/lib/membership': { getEffectiveTier: () => 'team', readMembership: () => ({}), checkSetupAssistPermission: () => ({ allowed: true }) },
+      '@/lib/onlylapsSessionScope': { ONLYLAPS_SESSION_LINK_CHANGED_EVENT: 'test-link-event' },
+    });
+    function Harness() {
+      const [data, setData] = React.useState({});
+      return React.createElement(React.Fragment, null,
+        React.createElement(RoadMap, { data, onChange: (key, value) => setData(previous => ({ ...previous, [key]: value })) }),
+        React.createElement(Feedback, { entryHandling: 'tight', midHandling: 'loose', exitHandling: 'perfect', setupData: data, raceClass: 'road_gt3', user: { id: 'test' }, raceWeekendKey: 'Saved Weekend', onlyfastSessionId: '00000000-0000-4000-8000-000000000001' }),
+      );
+    }
     await act(async () => { view = create(React.createElement(Harness)); });
     const selections = [1, 2, 3, 1, 2, 2];
     const expected = {};
@@ -360,7 +362,7 @@ test('real map selections feed matching speed/phase keys into Setup Assist and W
     assert.deepEqual(requests[2].currentSetup, requests[1].currentSetup);
     assert.equal(requests[2].whatIfQuestion, 'What if I change the sway bar?');
   } finally {
-    if (view) await act(async () => view.unmount());
-    globalThis.window = originalWindow;
+    try { if (view) await act(async () => view.unmount()); }
+    finally { if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow); else Reflect.deleteProperty(globalThis, 'window'); }
   }
 });

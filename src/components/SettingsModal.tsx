@@ -3,7 +3,7 @@ import { enterAnalyticsScreen } from '@/lib/analytics';
 import AnalyticsPrivacyControl from './AnalyticsPrivacyControl';
 import { nativeAds, NATIVE_ADS_ROLLOUT_USER_ID } from '@/lib/nativeAds';
 import NativeSubscriptionControls from '@/components/NativeSubscriptionControls';
-import { supabase } from '@/lib/supabase';
+import { supabase, supabaseUrl } from '@/lib/supabase';
 import { User } from '@supabase/supabase-js';
 import {
   AccountStatus,
@@ -23,6 +23,8 @@ interface SettingsModalProps {
 }
 
 const SUPPORT_EMAIL = 'admin@onlyfast.app';
+const Subscription2027Settings = React.lazy(() => import('./Subscription2027Plans'));
+const phase2027 = supabaseUrl === 'https://mfzajhnfonrfuiwxgvhe.supabase.co';
 
 const clearDeletedAccountLocalState = (userId: string) => {
   const shouldRemoveKey = (key: string) => (
@@ -110,7 +112,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, user }) 
       // Load subscription status from public.user_subscriptions.
       setAccount(null);
       setSubLoading(true);
-      fetchUserSubscription(user.id)
+      if (!phase2027) fetchUserSubscription(user.id)
         .then(async row => {
           const { data } = await supabase.auth.getSession();
           if (active && data.session?.user.id === user.id) setAccount(deriveAccountStatus(row));
@@ -122,7 +124,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, user }) 
   }, [hasExperimentalFullAccess, isOpen, user]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || phase2027) return;
     let active = true;
     const refresh = () => {
       void supabase.auth.getSession().then(async ({ data }) => {
@@ -442,7 +444,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, user }) 
           <AnalyticsPrivacyControl />
           <section>
             <h3 className="text-sm font-bold text-[#1A1B23] mb-2">Subscription</h3>
-
+            {phase2027 ? <React.Suspense fallback={<p role="status">Loading subscription management…</p>}><Subscription2027Settings key={user.id} userId={user.id} variant="account" /></React.Suspense> :
             <div className="rounded-xl border border-[#E5E7EB] p-4 bg-[#F9FAFB]">
               {subLoading ? (
                 <div className="flex items-center gap-2 text-sm text-[#6B7280]">
@@ -537,7 +539,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, user }) 
                   )}
                 </>
               )}
-            </div>
+            </div>}
           </section>
 
           <section>

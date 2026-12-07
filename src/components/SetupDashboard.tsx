@@ -490,19 +490,45 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
   const effectiveTier = getEffectiveTier(readMembership(user?.user_metadata || {}));
   const phase2Testing = supabaseUrl === 'https://mfzajhnfonrfuiwxgvhe.supabase.co';
   const accountAccess2027 = useTestingAccountAccess(user?.id);
-  const accessSetupId = savedMeta.ids[activeTab];
-  const [serverSetupAccess, setServerSetupAccess] = useState<{ id: string; editable: boolean; readable: boolean; reason?: string } | null>(null);
+  const accessSetupId = activeView === 'setup' ? savedMeta.ids[activeTab] : undefined;
+  const accessUserId = user?.id;
+  const [verifiedSetupAccess, setVerifiedSetupAccess] = useState<{
+    id: string;
+    userId: string;
+    membershipRevision: number;
+    editable: boolean;
+    readable: boolean;
+    reason?: string;
+  } | null>(null);
+  const serverSetupAccess = verifiedSetupAccess?.id === accessSetupId &&
+    verifiedSetupAccess?.userId === accessUserId &&
+    verifiedSetupAccess?.membershipRevision === membershipRevision ? verifiedSetupAccess : null;
   useEffect(() => {
-    if (!phase2Testing || !accessSetupId || !user) { setServerSetupAccess(null); return; }
-    let active = true; setServerSetupAccess(null);
+    if (!phase2Testing || !accessSetupId || !accessUserId) {
+      setVerifiedSetupAccess(null);
+      return;
+    }
+    let active = true;
+    let latestRequest = 0;
     const load = async () => {
+      const request = ++latestRequest;
       const result = await supabase.rpc('get_onlyfast_2027_setup_edit_state', { p_setup_id: accessSetupId });
-      if (active) setServerSetupAccess({ id: accessSetupId, editable: !result.error && result.data?.editable === true,
-        readable: !result.error && result.data?.readable === true, reason: result.data?.reason || (result.error ? 'verification_unavailable' : undefined) });
+      if (!active || request !== latestRequest) return;
+      setVerifiedSetupAccess({
+        id: accessSetupId,
+        userId: accessUserId,
+        membershipRevision,
+        editable: !result.error && result.data?.editable === true,
+        readable: !result.error && result.data?.readable === true,
+        reason: result.data?.reason || (result.error ? 'verification_unavailable' : undefined),
+      });
     };
-    void load(); const interval = setInterval(() => void load(), 30000);
+    void load();
+    const interval = setInterval(() => void load(), 30000);
     return () => { active = false; clearInterval(interval); };
-  }, [phase2Testing, accessSetupId, user?.id, membershipRevision]);
+    // The ID can be assigned before an insert finishes. Recheck after saves
+    // and after the offline write queue drains, even when that ID is unchanged.
+  }, [phase2Testing, accessSetupId, accessUserId, membershipRevision, refreshTrigger]);
   const [lockClock, setLockClock] = useState(Date.now());
   useEffect(() => { if (effectiveTier !== 'sportsman') return; const timer = setInterval(() => setLockClock(Date.now()), 30000); return () => clearInterval(timer); }, [effectiveTier]);
   const sportsmanReadOnly = effectiveTier === 'unsubscribed' ||

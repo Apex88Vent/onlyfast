@@ -16,7 +16,7 @@ export default function MembershipPlanCard({ plan, children, onClick }: {
       </div>
       <p className="membership-card__price">
         {plan.tier === 'rookie' ? 'FREE' : plan.priceDisplay.split('/')[0]}
-        {plan.tier !== 'rookie' && <span>/month</span>}
+        {plan.tier !== 'rookie' && <span>/{plan.priceDisplay.split('/')[1] || 'month'}</span>}
       </p>
     </div>
     <p className="membership-card__description">{plan.description}</p>

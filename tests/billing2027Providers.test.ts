@@ -41,6 +41,13 @@ test('registry rejects unknown IDs, wrong environments, unverified annual, Facto
   assert.throws(()=>mapRevenueCat2027({...nativeFixture(p),request_date_ms:now-300001},products,now),/INVALID/);
   const legacy={...p,id:'legacy_pro',interval:'month' as const,product_id:'app.onlyfast.pro.monthly',tier:'pro' as const,legacy:true,intro_days:0};
   assert.equal(mapRevenueCat2027(nativeFixture(legacy,{period_type:'normal'}),[legacy],now).subscriptions[0].registry_id,'legacy_pro');
+  const restored = nativeFixture(legacy,{period_type:'normal'});
+  restored.subscriber.subscriptions.retired = {
+    store: legacy.store, is_sandbox: true, expires_date: '2026-12-12T08:00:00Z',
+  };
+  assert.deepEqual(mapRevenueCat2027(restored,[legacy],now).subscriptions.map(s=>s.registry_id),['legacy_pro']);
+  restored.subscriber.subscriptions.retired.grace_period_expires_date='2027-01-03T08:00:00Z';
+  assert.throws(()=>mapRevenueCat2027(restored,[legacy],now),/UNKNOWN/);
   for(const url of ['https://thpyjvwtfvfxiufchrxn.supabase.co','',undefined])assert.throws(()=>assertTestingBilling(k=>({SUPABASE_URL:url,ONLYFAST_2027_BILLING_ENABLED:'true',BILLING_2027_ENVIRONMENT:'sandbox'}[k])),/NOT_ENABLED/);
 });
 test('Stripe signatures reject replay, future skew, duplicate timestamps, forged body and unknown Price; modern/legacy invoices supported',async()=>{
@@ -55,6 +62,13 @@ test('Stripe signatures reject replay, future skew, duplicate timestamps, forged
   const s={id:'sub_fixture',livemode:false,status:'trialing',start_date:t,trial_start:t,trial_end:t+14*86400,cancel_at_period_end:true,items:{data:[{price:{id:p.product_id,unit_amount:6000,currency:'usd',recurring:{interval:p.interval,interval_count:1}},current_period_end:t+365*86400}]}};
   assert.equal(mapStripe2027(s,[p],p.app_id,now).status,'trialing');
   assert.equal(mapStripe2027(s,[p],p.app_id,now).will_renew,false);
+  const retry=mapStripe2027({...s,status:'past_due',cancel_at_period_end:false},[p],p.app_id,now);
+  assert.equal(retry.billing_retry,true);
+  assert.equal(retry.status,'expired');
+  assert.equal(retry.will_renew,null);
+  const canceled=mapStripe2027({...s,status:'canceled',ended_at:t-60},[p],p.app_id,now);
+  assert.equal(canceled.status,'expired');
+  assert.equal(Date.parse(canceled.expires_at),(t-60)*1000,'immediate cancellation ends before the invoice boundary');
   assert.throws(()=>mapStripe2027({...s,livemode:true},[p],p.app_id,now),/WRONG/);
   assert.throws(()=>mapStripe2027(s,[],p.app_id,now),/UNKNOWN/);
 });

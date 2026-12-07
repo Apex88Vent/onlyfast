@@ -19,8 +19,18 @@ test('Firebase source and release configuration cannot disappear without a faili
   for (const key of FIREBASE_PUBLIC_ENV_KEYS) assert.throws(() => verifyAnalyticsEnvironment({ ...config, [key]: '', VITE_ANALYTICS_ENABLED: 'true' }, true), /Missing public Firebase/);
 });
 
-for (const [preview, testing] of [[false, false], [true, false], [true, true]]) {
-  test(`shared analytics startup precedes app entry (2027=${preview}, testing=${testing})`, async () => {
+const entries = [
+  { name: 'production', path: '/marketing', expected: ['analytics', 'render'] },
+  { name: 'phase inspector', preview: true, path: '/', expected: ['analytics', 'render'] },
+  { name: 'testing app', preview: true, testing: true, path: '/marketing', expected: ['analytics', 'testing-app'] },
+  { name: 'agency app', preview: true, testing: true, agency: true, path: '/', expected: ['analytics', 'testing-app'] },
+  { name: 'agency marketing', preview: true, testing: true, agency: true, path: '/marketing', expected: ['marketing', 'render'] },
+  { name: 'agency marketing with trailing slash', preview: true, testing: true, agency: true, path: '/marketing/', expected: ['marketing', 'render'] },
+  { name: 'standalone marketing review', mode: 'marketing-2027-review', path: '/', expected: ['marketing', 'render'] },
+];
+
+for (const { name, preview, testing, agency, path, mode, expected } of entries) {
+  test(`${name} initializes its own entry and analytics policy`, async () => {
     const events: string[] = [];
     const source = readFileSync(new URL('../src/main.tsx', import.meta.url), 'utf8').replaceAll('import.meta.env', 'testEnv');
     const code = ts.transpileModule(source, { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText;
@@ -30,12 +40,16 @@ for (const [preview, testing] of [[false, false], [true, false], [true, true]]) 
       './lib/analytics': { startAnalytics: () => events.push('analytics') },
       './testingEntry': { mountTestingApp: () => events.push('testing-app') },
       './App': { default: () => null }, './pages/Phase2027Preview': { default: () => null },
+      './pages/Marketing2027Review': { default: () => null },
     };
-    new Function('require', 'exports', 'testEnv', 'document', code)((name: keyof typeof dependencies) => {
-      assert.ok(name in dependencies); return dependencies[name];
-    }, {}, { ONLYFAST_2027_PREVIEW: preview, ONLYFAST_2027_APP: testing }, { getElementById: () => ({}) });
+    new Function('require', 'exports', 'testEnv', 'document', 'window', code)((name: keyof typeof dependencies) => {
+      assert.ok(name in dependencies);
+      if (name === './pages/Marketing2027Review') events.push('marketing');
+      return dependencies[name];
+    }, {}, { MODE: mode, ONLYFAST_2027_PREVIEW: preview, ONLYFAST_2027_APP: testing, ONLYFAST_2027_AGENCY_BETA: agency },
+    { getElementById: () => ({}) }, { location: { pathname: path } });
     await settle();
-    assert.deepEqual(events, ['analytics', testing ? 'testing-app' : 'render']);
+    assert.deepEqual(events, expected);
   });
 }
 

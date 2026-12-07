@@ -1,0 +1,87 @@
+// Real browser UI checks against the labelled localhost fixtures; no hosted/store acceptance.
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.ONLYFAST_PLAYWRIGHT_MODULE || path.resolve('tmp/public-home-browser/node_modules/playwright'));
+const origin = process.env.ONLYFAST_PHASE4A_PREVIEW || 'http://127.0.0.1:4214';
+const out = path.resolve('tmp/phase4a/browser'); await mkdir(out, { recursive: true });
+const browser = await chromium.launch({ headless: true, channel: 'chrome' });
+const reports = [];
+try {
+  for (const width of [320, 360, 390, 430, 768, 1280]) {
+    const context = await browser.newContext({ viewport: { width, height: width >= 768 ? 1000 : 844 } });
+    const errors = [], external = [], failed = [];
+    await context.route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : (external.push(route.request().url()), route.abort()));
+    const page = await context.newPage(); page.on('pageerror', e => errors.push(e.message)); page.on('response', r => { if (r.status() >= 400) failed.push({ url: r.url(), status: r.status() }); });
+    const shot = name => page.screenshot({ path: path.join(out, width + '-' + name + '.png'), fullPage: true });
+    const overflow = async () => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'No horizontal overflow at ' + width);
+    const scenario = value => page.getByLabel('Synthetic account state', { exact: true }).selectOption(value);
+    const management = () => page.getByRole('region', { name: '2027 subscription management', exact: true });
+    const currentTier = () => management().locator('dd').first();
+    await page.goto(origin + '/upgrade'); await currentTier().getByText('Sportsman', { exact: true }).waitFor();
+    assert.equal(await page.locator('article[data-plan]').count(), 3);
+    assert.deepEqual(await page.locator('article[data-plan] h3').allTextContents(), ['Sportsman', 'Pro', 'Factory']);
+    assert.equal(await page.locator('article[data-plan="pro"]').evaluate(el => getComputedStyle(el).display), 'flex', 'Real compiled styles loaded');
+    for (const button of await page.getByRole('button', { name: 'Purchases disabled', exact: true }).all()) assert(await button.isDisabled());
+    assert((await page.locator('article[data-plan="sportsman"]').innerText()).includes('2 timing scans per race weekend'));
+    await overflow(); await shot('plans-monthly');
+    await page.getByRole('button', { name: 'Pro annual — $60/year', exact: true }).click();
+    assert.match(await page.locator('article[data-plan="pro"] .membership-card__price').textContent(), /\$60\s*\/year/);
+    assert((await page.locator('article[data-plan="pro"]').innerText()).includes('14 days free for eligible new subscribers'));
+    await page.getByText('Compare All Features', { exact: true }).click();
+    assert.equal(await page.getByRole('columnheader', { name: 'Sportsman', exact: true }).count(), 1);
+    assert.equal(await page.getByRole('columnheader', { name: 'Factory', exact: true }).count(), 1);
+    await overflow(); await shot('plans-annual-comparison');
+    for (const route of ['/pricing', '/checkout']) {
+      await page.goto(origin + route); await currentTier().waitFor(); assert.equal(await page.locator('article[data-plan]').count(), 3); await overflow();
+    }
+    await scenario('legacyteams'); await currentTier().getByText('Factory', { exact: true }).waitFor();
+    assert((await management().innerText()).includes('Original provider plan: Teams')); assert(!(await management().innerText()).includes('free Rookie'));
+    await page.getByRole('link', { name: 'Account Settings', exact: true }).click();
+    await page.getByRole('dialog', { name: 'Settings', exact: false }).waitFor(); await currentTier().getByText('Factory', { exact: true }).waitFor();
+    assert.equal(await page.getByRole('link', { name: 'Manage or cancel in your original store', exact: true }).getAttribute('href'), 'https://apps.apple.com/account/subscriptions');
+    assert(!(await page.getByRole('dialog').innerText()).includes('free Rookie plan')); await overflow(); await shot('settings-legacy-factory');
+    assert.equal(await page.getByRole('dialog').evaluate(el => el.scrollWidth > el.clientWidth), false, 'No internal Settings horizontal overflow');
+    await page.getByRole('link', { name: 'View Sportsman, Pro and Factory plans', exact: true }).scrollIntoViewIfNeeded();
+    await shot('settings-actions');
+    await page.keyboard.press('Escape');
+    await page.goto(origin + '/upgrade'); await scenario('classrequired'); await currentTier().getByText('Pro', { exact: true }).waitFor();
+    assert(await page.getByRole('button', { name: 'Continue with current access', exact: true }).isDisabled());
+    await page.getByLabel('Active car class', { exact: true }).selectOption('Dwarf Cars');
+    await page.getByRole('button', { name: 'Confirm active class', exact: true }).click();
+    await page.getByRole('button', { name: 'Continue with current access', exact: true }).waitFor();
+    await page.waitForFunction(() => ![...document.querySelectorAll('button')].find(b => b.textContent === 'Continue with current access')?.disabled);
+    await page.getByRole('button', { name: 'Continue with current access', exact: true }).click(); await page.getByRole('heading', { name: 'Landing page · local navigation fixture' }).waitFor();
+    await page.getByRole('link', { name: 'Onboarding', exact: true }).click();
+    await page.getByRole('button', { name: /^Dirt Track Oval -/ }).click();
+    await page.getByRole('button', { name: /^Dwarf Cars -/ }).click();
+    await page.getByRole('heading', { name: 'Choose your 2027 plan', exact: true }).waitFor(); assert.equal(await page.locator('article[data-plan]').count(), 3);
+    assert.equal(await page.getByRole('button', { name: 'Continue Free', exact: true }).count(), 0); await overflow(); await shot('onboarding-plans');
+    await page.getByRole('button', { name: 'Continue with current access', exact: true }).click(); await page.getByRole('heading', { name: 'Landing page · local navigation fixture' }).waitFor();
+    assert.deepEqual(await page.evaluate(() => window.__phase4a.calls.filter(c => c.name === 'onboarding-progress').slice(-2).map(c => c.step)), ['vehicle', 'plan']);
+    await page.getByRole('link', { name: 'Upgrade', exact: true }).click(); await scenario('rookieeligible');
+    await page.getByRole('button', { name: 'Claim your 30 days of Sportsman', exact: true }).click();
+    await page.getByText('30-day Sportsman promotion — no automatic billing', { exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => window.__phase4a.calls.filter(c => c.name === 'claim-2027-sportsman-trial').length), 1);
+    await scenario('rookieineligible'); await currentTier().waitFor(); assert.equal(await page.getByRole('button', { name: 'Claim your 30 days of Sportsman', exact: true }).count(), 0);
+    await scenario('trial'); await page.getByText('Provider-authorized introductory trial', { exact: true }).waitFor(); assert((await management().innerText()).includes('Renewal is canceled')); await shot('trial');
+    await scenario('expired'); await currentTier().getByText('Historical read-only', { exact: true }).waitFor();
+    await scenario('unavailable'); await page.getByRole('alert').filter({ hasText: 'Subscription status could not be verified' }).waitFor(); assert.equal(await management().count(), 0);
+    await scenario('pro'); await currentTier().getByText('Pro', { exact: true }).waitFor();
+    await page.getByRole('checkbox', { name: 'Simulate native context', exact: true }).check(); assert(await page.getByRole('button', { name: 'Restore purchases unavailable in testing', exact: true }).isDisabled());
+    await page.getByRole('checkbox', { name: 'Simulate native context', exact: true }).uncheck(); assert.equal(await page.getByRole('button', { name: 'Restore purchases unavailable in testing', exact: true }).count(), 0);
+    await page.getByRole('button', { name: 'Switch synthetic account', exact: true }).click(); await currentTier().getByText('Pro', { exact: true }).waitFor();
+    await scenario('signedout'); await page.getByRole('heading', { name: 'Sign in to choose your plan', exact: true }).waitFor();
+    assert.equal(await page.locator('article[data-plan]').count(), 3); assert.equal(await management().count(), 0); await overflow();
+    assert.equal(await page.locator('stripe-buy-button').count(), 0); assert.equal(await page.locator('iframe').count(), 0);
+    await overflow(); assert.deepEqual(errors, []); assert.deepEqual(external, []); assert.deepEqual(failed, []);
+    const calls = await page.evaluate(() => window.__phase4a.calls);
+    assert(!calls.some(c => /billing-2027-sync|sync-revenuecat|checkout|purchase|restore/.test(c.name)));
+    reports.push({ width, passed: true, acquisitionPlans: 3, proAnnual: true, onboardingSequence: true, accountSettings: true, legacyFactory: true, verifiedClassSelection: true, promotion: true, purchaseHeld: true, externalRequests: external.length, pageErrors: errors.length });
+    await context.close();
+  }
+  await writeFile(path.join(out, 'results.json'), JSON.stringify({ scope: 'Actual UI, local synthetic Auth/RPC/provider states only. No hosted database or store acceptance.', reports }, null, 2));
+  console.log(JSON.stringify({ passed: reports.length, widths: reports.map(r => r.width), externalRequests: 0, pageErrors: 0, report: path.join(out, 'results.json') }));
+} finally { await browser.close(); }

@@ -21,6 +21,13 @@ export function isMedianIOS(userAgent: string, maxTouchPoints = 0): boolean {
   return isMedianUserAgent(userAgent) && nativePlatform(userAgent, maxTouchPoints) === 'ios';
 }
 
+export function isNative2027QaContext(platform: string | undefined, origin: string | undefined, backend: string) {
+  return (platform === 'ios' || platform === 'android') && typeof window !== 'undefined' &&
+    backend === 'https://mfzajhnfonrfuiwxgvhe.supabase.co' && window.location?.origin === origin &&
+    isMedianUserAgent(navigator.userAgent) && /\bOnlyFast2027QA\b/.test(navigator.userAgent) &&
+    nativePlatform(navigator.userAgent, navigator.maxTouchPoints) === platform;
+}
+
 // A verified subscription belongs to its purchase store, including across devices.
 // Without a recorded store, use the known platform; never guess for an unknown host.
 export function nativeSubscriptionManagementUrl(platform: 'ios' | 'android' | null, recordedStore?: string | null): string | null {

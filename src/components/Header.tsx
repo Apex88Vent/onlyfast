@@ -30,8 +30,8 @@ const getNickname = (user: User | null, override?: string): string => {
     const local = localStorage.getItem(`nickname_override_${user.id}`);
     if (local && local.trim()) return local;
   } catch {/* ignore */}
-  const meta: any = user.user_metadata || {};
-  return meta.nickname || (user.email?.split('@')[0] || 'Racer');
+  const meta: Record<string, unknown> = user.user_metadata || {};
+  return (typeof meta.nickname === 'string' && meta.nickname) || (user.email?.split('@')[0] || 'Racer');
 };
 
 const Header: React.FC<HeaderProps> = ({ user, onSignInClick, selectedCar, onBackToCarSelect, onOpenHowOnlyFastWorks }) => {
@@ -251,7 +251,7 @@ const Header: React.FC<HeaderProps> = ({ user, onSignInClick, selectedCar, onBac
                           <div className="px-4 py-2 border-b border-[#E5E7EB]" role="none">
                             <p className="text-xs text-[#9CA3AF]">Signed in as</p>
                             <p className="text-sm font-medium text-[#1A1B23] truncate">{nickname}</p>
-                            <p className="text-[10px] text-[#9CA3AF] truncate">{user.email}</p>
+                            <p className="text-[10px] text-[#9CA3AF] truncate">{import.meta.env.ONLYFAST_2027_ACCOUNT_BETA ? user.user_metadata?.onlyfast_original_email || user.email : user.email}</p>
                             {planLabel && planLabel !== 'Rookie' && (
                               <p className="mt-1 text-xs font-semibold text-[#4B5563]">Current plan · {planLabel}</p>
                             )}

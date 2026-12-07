@@ -1,5 +1,7 @@
 # OnlyFast 2027 regression failure audit
 
+**Correction status:** the original investigation below is retained as historical evidence. The [correction/results section](#correction-results--november-25-2026) records the authorized fixes and the subsequent **917 passed, 0 failed, 0 skipped** result. No production application behavior or approved artifact content changed.
+
 November 25, 2026 (America/Los_Angeles). Diagnostic work in the primary checkout on `develop/onlyfast-2027`, HEAD `17b48fad`. Reference: [Track Trace BETA review](ONLYFAST_2027_TRACK_TRACE_BETA_REVIEW.md).
 
 **The five failures are reproducible and predate the latest Track Trace BETA changes.** Their immediate causes are three stale mounted-test module loaders and two Windows checkout byte-format mismatches. The archive mismatch also blocks the actual offline packaging helper, so it is more than a cosmetic test failure. No confirmed critical/high application runtime defect was established by these failures. However, three important Setup Assist/What If/ad-safety tests never reach their behavioral assertions. Their coverage remains blocked, and release acceptance must not treat them as passed.
@@ -344,3 +346,91 @@ not ok 94 - real map selections feed matching speed/phase keys into Setup Assist
     async Test.processPendingSubtests (node:internal/test_runner/test:911:7)
   ...
 ```
+
+
+## Correction results — November 25, 2026
+
+The user subsequently authorized the minimum corrections documented above. Work stayed in the primary checkout on develop/onlyfast-2027, starting at commit 0ff43881. The preceding Track Trace/Lap Blueprint work had been committed before this task; its remaining untracked UI report was preserved. The failure tests, application dependency and reviewed artifacts had not changed since the audit, so the full investigation was not repeated.
+
+### Exact files changed
+
+Code/policy/documentation:
+
+- .gitattributes — seven exact, root-anchored text eol=lf entries; no blanket normalization rule.
+- tests/nativeAdSettings.mjs — resolve the real DeferredFeature module through the existing TypeScript compiler and real startupRecovery import; enclose setup, controller initialization and compilation in cleanup boundaries.
+- tests/setupAssistTrackUpdates.mjs — add named-export support to the existing compiler and resolve the actual deferredFeatureExport helper; enclose both affected cases' setup/compilation in cleanup boundaries.
+- docs/ONLYFAST_2027_REGRESSION_FAILURE_AUDIT.md — this status/results addition, preserving the diagnostic record.
+
+Working-tree byte corrections only (each now byte-for-byte identical to its original reviewed Git blob):
+
+- supabase/testing-2027/phase2-archives.sql
+- supabase/testing-2027/track-trace-history-access.sql
+- supabase/testing-2027/phase2-archives-install.sql
+- supabase/testing-2027/phase3b-subscriptions-install.sql
+- supabase/testing-2027/phase3b-subscriptions-retention.sql
+- supabase/testing-2027/phase3b-subscriptions-verify.sql
+- supabase/testing-2027/phase3b-products.plan.json
+
+There are 11 task paths in total. Git's logical content diff contains no SQL/business-content change for the seven restored files. No manifest definition, expected fingerprint or authorization value was edited.
+
+### F1–F5 correction and original assertion execution
+
+| Failure | Applied correction | Verification |
+| --- | --- | --- |
+| F1 archive artifact | Verified clean per-file status and approved source hashes before writing; restored exact LF bytes for both reviewed sources and the approved install artifact; pinned those paths to LF | Original named case passes through artifact equality, installation, complete row/timestamp retention, ownership, downgrade/history, archive and link/read-only assertions |
+| F2 subscription artifact | Verified and restored exact LF bytes for all four manifest entries, preserving original pins, sizes and false flags | Original named case passes all fingerprint comparisons, testing-environment guard, eleven catalog checks, sixteen retention results and wrong-target rejection |
+| F3 native ads / Setup Assist | Existing loader compiles the real DeferredFeature.tsx and exposes its named helper; real HandlingFeedback remains tested | Original named case passes answer visibility, generation suppression, dismissal/cooldown, empty/quota failures and replacement-owner suppression |
+| F4 What If | Existing compiler can return a named export and loads the real helper | Original named case passes both CTA flows, no automatic requests, one panel, formatted result, exact request counts/IDs/scope, question and error-state behavior |
+| F5 map / Setup Assist | Same named dependency correction; real map and HandlingFeedback components retained | Original named case passes real input cycling and exact initial/updated Setup Assist and What If payload equality |
+
+Each original case was selected by its exact anchored name and ran separately: one passed, zero failed, zero skipped, exit code 0. They also passed as complete files in the focused run and full suite. No return, skip, test removal, reduced expectation or replacement of HandlingFeedback was introduced.
+
+A token-level AST comparison verifies that **all 92 original assertion calls in nativeAdSettings.mjs and all 96 in setupAssistTrackUpdates.mjs remain identical and in their original order**. Moving setup under try/finally changes lifecycle protection, not test expectations. The passing cases now reach the original assertions that the audit reported as blocked.
+
+Global window restoration preserves its full original property descriptor or removes the temporary property when it was originally absent. Cleanup stops an initialized controller even if unmounting fails, and restores window even if controller shutdown fails. Twelve supplemental fault-injection checks execute the actual extracted test callbacks with simulated compilation/initialization/unmount/shutdown failures and both original-window states; all pass. These probes are separate from, and do not replace or inflate, the 917-test regression result.
+
+### Artifact identity and authorization
+
+Preflight required all seven affected paths to have no uncommitted edits, their normalized checkout text to equal HEAD, and HEAD to equal the original 17b48fad reviewed blob. Every pin matched before any artifact was touched. No legitimate modification was overwritten or skipped.
+
+All seven final files have LF-only line endings and are byte-for-byte equal to both HEAD and the original reviewed blob. Exact final SHA-256 fingerprints:
+
+| File | SHA-256 |
+| --- | --- |
+| phase2-archives.sql | F1374C37D76728469C3ACF5EC5CE352E44442B8862499682C4429A2C75393598 |
+| track-trace-history-access.sql | 6751213223C5AF524BE57D1DA578AE77C405E7152517FB9F7E8CBE197692386A |
+| phase2-archives-install.sql | 7366BC8FA69FA08079F98622024819B5B07EBE69D57B96FBB55B6E58D53FA27E |
+| phase3b-subscriptions-install.sql | C6A57B6B217141DB0640C60191F5D2FF446E44F2A5B4A1DC5BDB909FC356FE9C |
+| phase3b-subscriptions-retention.sql | 05BA4C829BD5E368948978FB12B4438CFECD9EA8B31F705E5468B26D3D6BCB5D |
+| phase3b-subscriptions-verify.sql | 71E1C2B4C20D050933F057D10F39C4A32CA3361477421CA9D698EAF70CEB418B |
+| phase3b-products.plan.json | E0AD65EC31948E8DDDCC14B8BA021B0DFD448A14BF38A36DE33CA8468E857680 |
+
+The subscription manifest itself is unchanged: installation_authorized=false and deployment_authorized=false. Testing-project restrictions, reviewed SQL statements, subscriber migration behavior, retention checks and all production purchasing/advertising holds remain unchanged. No SQL was regenerated, re-pinned or installed remotely. Existing artifact sources were read from Git and written as their approved bytes, not reconstructed from a generator.
+
+### Final validation
+
+| Check | Result |
+| --- | --- |
+| Five original named cases individually | 5 passed / 0 failed / 0 skipped |
+| Focused Track Trace, affected full files, real deferred helper, subscription authorization and Setup Assist integration | 172 passed / 0 failed / 0 skipped |
+| Complete regression — unit | 800 passed / 0 failed / 0 skipped |
+| Complete regression — mounted | 94 passed / 0 failed / 0 skipped |
+| Complete regression — database | 23 passed / 0 failed / 0 skipped |
+| **Complete regression total** | **917 passed / 0 failed / 0 skipped** |
+| App and Node TypeScript | Passed |
+| Focused ESLint on both changed .mjs harnesses | 0 errors / 0 warnings |
+| Isolated 2027 preview build | Passed; preexisting large-chunk advisory remains |
+| Cleanup failure probes | 12 passed |
+| Approved artifact identity / original assertions / source preservation | Passed |
+
+Complete regression evidence: tmp/qa-automation/2026-11-25T19-08-16.854Z-48c52ef9-bfbb-4218-849e-5b18ba2151c8/report.json and its unit.tap, mounted.tap and database.tap. Supporting individual TAP logs, exact child arguments, focused/lint/build/TypeScript logs, cleanup-report.json, artifact-preflight.json and verification-report.json are in tmp/regression-corrections/.
+
+Commands included node tmp/regression-corrections/individual.mjs (same five exact child commands recorded in the original audit), the existing full regression runner, both TypeScript projects, and the existing Vite preview build with the exact isolated branch/backend guard. The focused run includes every tests/trackTrace*.test.ts file, both changed mounted-test files, deferredFeature.test.ts, archive2027InstalledOrder.test.ts, billing2027Artifacts.test.ts, subscriptionServerAuthorization.test.ts and setupAssistOnlyLapsIntegration.test.ts.
+
+The normal ESLint configuration targets TypeScript only. To actually lint these changed JavaScript harnesses, the focused command used a temporary config with the same installed recommended JavaScript rules, Node/browser globals and the repository's existing unused-variable exemption. Neither harness was silently ignored. No repository lint configuration or dependency was changed.
+
+### Newly exposed issues and release limits
+
+No additional application defect or failing assertion was exposed. The five audited failures are resolved, and this local full regression suite is clean. The 19,988-file pre-edit snapshot confirms that changes are confined to the authorized two test harnesses, this audit and the seven formatting-only artifacts, plus the new narrow .gitattributes. All runtime application code, Track Trace, Lap Blueprint, Setup Assist, entitlement/RevenueCat configuration, standalone sources and the preexisting untracked UI report remain unchanged.
+
+This closes the five regression blockers only. Previously documented physical-device GPS/motion acceptance, provider/share-code/scan-cleanup dependencies and mobile root-font accessibility limitation are not resolved by test-harness or newline corrections. No production readiness, live purchases, real ads, authenticated provider or device acceptance is implied. No commit, push, merge, deployment, remote SQL installation or production modification was performed. The user's separately supplied lap-driven Session Review request begins only after this correction/verification checkpoint.

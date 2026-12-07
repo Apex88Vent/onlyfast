@@ -1,5 +1,10 @@
 # OnlyFast Track Trace foundation
 
+Latest review update: [lap-driven Session Review and focused analysis tools](ONLYFAST_2027_TRACK_TRACE_LAP_DRIVEN_REVIEW.md).
+The first valid recorded lap now opens automatically with its core telemetry.
+Six analysis tools replace the previous ten collapsed categories. Calculations,
+stored data, authorization and recording are unchanged.
+
 Latest presentation update: [Lap Blueprint naming and exact Home menu styling](ONLYFAST_2027_TRACK_TRACE_LAP_BLUEPRINT_UI.md).
 Customer-facing Overall Assist is now Lap Blueprint; internal analysis/API names remain compatible.
 
