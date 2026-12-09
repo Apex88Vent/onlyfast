@@ -1,17 +1,25 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { User } from '@supabase/supabase-js';
-import RaceScheduleForm, { RaceEntry } from './RaceScheduleForm';
+import { v4 as uuidv4 } from 'uuid';
+import RaceScheduleForm, { type RaceEntry, type RecurringRaceSeries } from './RaceScheduleForm';
 import RaceScheduleExport from './RaceScheduleExport';
 import { sortScheduleEntriesByDate } from '@/lib/scheduleSelection';
+import { canAccessSetupClass } from '@/lib/setupLibraryAccess';
 
 interface RaceScheduleProps {
   user: User | null;
+  activeCarClass: string;
   onSignInClick: () => void;
   onScheduleChanged?: () => void | Promise<void>;
 }
 
-const RaceSchedule: React.FC<RaceScheduleProps> = ({ user, onSignInClick, onScheduleChanged }) => {
+const errorMessage = (error: unknown, fallback = '') =>
+  error && typeof error === 'object' && 'message' in error && typeof error.message === 'string'
+    ? error.message || fallback
+    : fallback;
+
+const RaceSchedule: React.FC<RaceScheduleProps> = ({ user, activeCarClass, onSignInClick, onScheduleChanged }) => {
   const [races, setRaces] = useState<RaceEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -19,7 +27,10 @@ const RaceSchedule: React.FC<RaceScheduleProps> = ({ user, onSignInClick, onSche
   const [editing, setEditing] = useState<RaceEntry | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
+  const [confirmation, setConfirmation] = useState('');
   const [exportOpen, setExportOpen] = useState(false);
+  const submittingSeries = useRef(false);
+  const pendingSeries = useRef<{ key: string; id: string }>();
 
   const fetchRaces = useCallback(async () => {
     if (!user) { setRaces([]); return; }
@@ -32,16 +43,17 @@ const RaceSchedule: React.FC<RaceScheduleProps> = ({ user, onSignInClick, onSche
         .eq('user_id', user.id)
         .order('race_date', { ascending: true });
       if (error) throw error;
-      setRaces(sortScheduleEntriesByDate((data || []).map((r: any) => ({
+      setRaces(sortScheduleEntriesByDate((data || []).map(r => ({
         id: r.id,
         race_date: r.race_date,
         race_end_date: r.race_end_date || '',
+        race_name: r.race_name || undefined,
         track: r.track || '',
         organization: r.organization || '',
         finishing_position: r.finishing_position ?? 'TBD',
       }))));
-    } catch (e: any) {
-      setError('Could not load your schedule. ' + (e.message || ''));
+    } catch (error) {
+      setError('Could not load your schedule. ' + errorMessage(error));
     } finally {
       setLoading(false);
     }
@@ -52,6 +64,7 @@ const RaceSchedule: React.FC<RaceScheduleProps> = ({ user, onSignInClick, onSche
   const openAdd = () => {
     if (!user) { onSignInClick(); return; }
     setEditing(null);
+    setConfirmation('');
     setFormError('');
     setFormOpen(true);
   };
@@ -98,10 +111,59 @@ const RaceSchedule: React.FC<RaceScheduleProps> = ({ user, onSignInClick, onSche
       setEditing(null);
       await fetchRaces();
       await onScheduleChanged?.();
-    } catch (e: any) {
-      setFormError('Could not save: ' + (e.message || 'Unknown error'));
+    } catch (error) {
+      setFormError('Could not save: ' + errorMessage(error, 'Unknown error'));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleCreateSeries = async (series: RecurringRaceSeries) => {
+    if (!user) { onSignInClick(); return; }
+    if (submittingSeries.current) return;
+    if (!activeCarClass.trim() || !canAccessSetupClass(activeCarClass)) {
+      setFormError('Switch to an available car class before creating this series.');
+      return;
+    }
+
+    submittingSeries.current = true;
+    setSaving(true);
+    setFormError('');
+    try {
+      const requestKey = JSON.stringify([user.id, activeCarClass, series]);
+      if (pendingSeries.current?.key !== requestKey) {
+        pendingSeries.current = { key: requestKey, id: uuidv4() };
+      }
+      const { data: count, error: createError } = await supabase.rpc('create_recurring_race_series', {
+        p_series_id: pendingSeries.current.id,
+        p_name: series.name,
+        p_track: series.track,
+        p_organization: series.organization || null,
+        p_race_class: activeCarClass,
+        p_start_date: series.startDate,
+        p_end_date: series.endDate,
+        p_repeat_weeks: series.repeatWeeks,
+      });
+      if (createError) {
+        setFormError(createError.message || 'Could not create the series. Please try again.');
+        return;
+      }
+      pendingSeries.current = undefined;
+      setFormOpen(false);
+      setConfirmation(`Successfully created ${count} ${count === 1 ? 'race' : 'races'} in ${series.name}.`);
+    } catch {
+      setFormError('Could not create the series. Please try again.');
+      return;
+    } finally {
+      submittingSeries.current = false;
+      setSaving(false);
+    }
+
+    await fetchRaces();
+    try {
+      await onScheduleChanged?.();
+    } catch {
+      setError('The series was saved, but the dashboard could not refresh.');
     }
   };
 
@@ -118,8 +180,8 @@ const RaceSchedule: React.FC<RaceScheduleProps> = ({ user, onSignInClick, onSche
       if (error) throw error;
       setRaces(prev => prev.filter(r => r.id !== entry.id));
       await onScheduleChanged?.();
-    } catch (e: any) {
-      setError('Could not delete: ' + (e.message || 'Unknown error'));
+    } catch (error) {
+      setError('Could not delete: ' + errorMessage(error, 'Unknown error'));
     }
   };
 
@@ -181,6 +243,12 @@ const RaceSchedule: React.FC<RaceScheduleProps> = ({ user, onSignInClick, onSche
         </div>
       )}
 
+      {confirmation && (
+        <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 mb-4 text-sm font-medium text-emerald-800" role="status">
+          {confirmation}
+        </p>
+      )}
+
       {/* Loading */}
       {loading && (
         <div className="space-y-3">
@@ -223,11 +291,11 @@ const RaceSchedule: React.FC<RaceScheduleProps> = ({ user, onSignInClick, onSche
 
                 {/* Details */}
                 <div className="flex-1 min-w-0">
-                  <h3 className="text-base sm:text-lg font-bold text-[#1A1B23] truncate">{r.track}</h3>
+                  <h3 className="text-base sm:text-lg font-bold text-[#1A1B23] truncate">{r.race_name || r.track}</h3>
                   {r.race_end_date && r.race_end_date !== r.race_date && (
                     <p className="text-xs text-[#00A8E8] font-semibold">Through {new Date(`${r.race_end_date}T00:00:00`).toLocaleDateString()}</p>
                   )}
-                  <p className="text-sm text-[#6B7280] truncate">{r.organization || '—'}</p>
+                  <p className="text-sm text-[#6B7280] truncate">{[r.race_name && r.track, r.organization].filter(Boolean).join(' · ') || '—'}</p>
                   <p className="text-xs mt-1">
                     <span className="text-[#9CA3AF]">Finish: </span>
                     <span className="font-semibold text-[#00A8E8]">{r.finishing_position === '' ? 'TBD' : (r.finishing_position ?? 'TBD')}</span>
@@ -257,14 +325,22 @@ const RaceSchedule: React.FC<RaceScheduleProps> = ({ user, onSignInClick, onSche
         </ul>
       )}
 
-      <RaceScheduleForm
-        isOpen={formOpen}
-        initial={editing}
-        saving={saving}
-        error={formError}
-        onClose={() => { setFormOpen(false); setEditing(null); }}
-        onSave={handleSave}
-      />
+      {formOpen && (
+        <RaceScheduleForm
+          initial={editing}
+          saving={saving}
+          error={formError}
+          activeCarClass={activeCarClass}
+          onClose={() => {
+            if (submittingSeries.current) return;
+            setFormOpen(false);
+            setEditing(null);
+          }}
+          onSave={handleSave}
+          onCreateSeries={handleCreateSeries}
+          onModeChange={() => setFormError('')}
+        />
+      )}
 
       <RaceScheduleExport
         isOpen={exportOpen}

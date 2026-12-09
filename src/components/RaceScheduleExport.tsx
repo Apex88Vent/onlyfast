@@ -109,13 +109,13 @@ const RaceScheduleExport: React.FC<RaceScheduleExportProps> = ({ isOpen, races, 
       ctx.textAlign = 'left';
       ctx.fillStyle = DARK;
       ctx.font = 'bold 36px Arial, sans-serif';
-      ctx.fillText(truncate(ctx, r.track || 'Track', 560), 240, y + 50);
+      ctx.fillText(truncate(ctx, r.race_name || r.track || 'Track', 560), 240, y + 50);
       ctx.fillStyle = GRAY;
       ctx.font = '26px Arial, sans-serif';
       const finalDate = r.race_end_date && r.race_end_date !== r.race_date
         ? `Through ${formatDate(r.race_end_date)}`
         : '';
-      const sub = [r.organization, finalDate].filter(Boolean).join(' · ') || '—';
+      const sub = [r.race_name && r.track, r.organization, finalDate].filter(Boolean).join(' · ') || '—';
       ctx.fillText(truncate(ctx, sub, 560), 240, y + 86);
 
       // Finishing position (right)

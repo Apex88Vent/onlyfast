@@ -63,7 +63,7 @@ function renderPage(file: string, states: Record<string, unknown> = {}, props = 
   const output = { exports: {} as { default: React.ComponentType<Record<string, unknown>> } };
   new Function('require', 'module', 'exports', '__seed', js)((id: string) => {
     if (id in modules) return modules[id];
-    if (id === 'lucide-react') return require(id);
+    if (id === 'lucide-react' || id === 'uuid') return require(id);
     throw Error(`Unstubbed page boundary ${file}: ${id}`);
   }, output, output.exports, (key: string, initial: unknown) => Object.hasOwn(states, key) ? states[key] : initial);
   return renderToStaticMarkup(React.createElement(output.exports.default, { user, selectedCar: raceClass, customFields: [],

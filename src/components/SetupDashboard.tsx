@@ -3086,7 +3086,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
         ) : activeView === 'parts' ? (
           <PartsReference user={user} onSignInClick={onSignInClick} />
         ) : activeView === 'schedule' ? (
-          <RaceSchedule user={user} onSignInClick={onSignInClick} onScheduleChanged={loadScheduleRows} />
+          <RaceSchedule user={user} activeCarClass={selectedCar} onSignInClick={onSignInClick} onScheduleChanged={loadScheduleRows} />
         ) : activeView === 'create-base' ? (
           <CreateBaseSetupView
             user={user}

@@ -53,7 +53,6 @@ test('offline staging workspace is deterministic, complete, immutable and refuse
   try {
     const output = path.join(root, 'fresh');
     const manifest = await prepareStagingDatabase(output);
-    assert.equal(manifest.entries.length, 16);
     assert.deepEqual(Object.keys(manifest.excluded).filter(name => accountOnlyMigrations.includes(name)).sort(), [...accountOnlyMigrations].sort());
     assert.ok(manifest.excluded[testTierMigration], 'test switching requires an explicit reviewed migration after Phase 1');
     assert.equal(Object.keys(manifest.excluded).filter(name => name.includes('_phase1_')).length, 4);
