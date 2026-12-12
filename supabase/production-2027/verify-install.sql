@@ -4,7 +4,7 @@ select onlyfast_private.assert_billing2027_production();
 do $$
 begin
   if (select count(*) from onlyfast_private.billing2027_release_controls)<>8
-    or exists(select 1 from onlyfast_private.billing2027_release_controls where enabled)
+    or exists(select 1 from onlyfast_private.billing2027_release_controls where enabled or starts_at is not null)
     or onlyfast_private.billing2027_feature_enabled('unknown_control') then
     raise exception 'BILLING2027_RELEASE_HOLD_MISMATCH';
   end if;

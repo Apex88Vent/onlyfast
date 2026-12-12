@@ -4,13 +4,6 @@ begin;
 set local lock_timeout='5s';
 select onlyfast_private.assert_billing2027_production();
 
-create function onlyfast_private.billing2027_release_started()
-returns boolean language sql stable set search_path='' as $$
-  select onlyfast_private.billing2027_now()>='2027-01-01T08:00:00Z'
-    and onlyfast_private.billing2027_feature_enabled('january_activation');
-$$;
-revoke all on function onlyfast_private.billing2027_release_started() from public,anon,authenticated,service_role;
-
 create function public.get_onlyfast_2027_release_controls()
 returns jsonb language sql stable security definer set search_path='' as $$
   select jsonb_build_object(

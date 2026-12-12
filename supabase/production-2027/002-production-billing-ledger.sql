@@ -120,6 +120,13 @@ values
  ('prod883c88a2f5','revenuecat','production','appd348665a60','play_store','onlyfast2027factory:monthly','monthly','month','factory','OnlyFast Teams',false,true,0,true);
 
 create function onlyfast_private.billing2027_now() returns timestamptz language sql stable set search_path='' as $$ select now(); $$;
+-- App release timing is independent of promised enrollment and promotion dates.
+create function onlyfast_private.billing2027_release_started()
+returns boolean language sql stable set search_path='' as $$
+  select coalesce((select enabled and onlyfast_private.billing2027_now() >=
+    coalesce(starts_at,'2027-01-01T08:00:00Z'::timestamptz)
+    from onlyfast_private.billing2027_release_controls where control='january_activation'),false);
+$$;
 -- Preserve server-observed eligibility for accounts registered between review
 -- installation and launch. Never infer eligibility from client metadata/clock.
 create function onlyfast_private.billing2027_enroll_rookie() returns trigger
@@ -142,7 +149,7 @@ declare t text; m jsonb; legacy_row public.user_subscriptions%rowtype; at_time t
 begin
   t:=onlyfast_private.test_subscription_tier(p_uid);
   if t is not null then return t; end if;
-  if at_time<'2027-01-01T08:00:00Z' or not onlyfast_private.billing2027_feature_enabled('january_activation')
+  if not onlyfast_private.billing2027_release_started()
     or not onlyfast_private.billing2027_feature_enabled('entitlement_enforcement') then
     t:=onlyfast_private.membership_tier(p_uid);
     return case when t='team' then 'factory' else t end;
@@ -314,6 +321,7 @@ begin
   select * into c from onlyfast_private.billing2027_claims where user_id=p_uid;
   if found then return jsonb_build_object('claimed_at',c.claimed_at,'expires_at',c.expires_at,'repeated',true); end if;
   if at_time<'2027-01-01T08:00:00Z' or at_time>='2027-01-31T08:00:00Z' then raise exception 'CLAIM_WINDOW_CLOSED' using errcode='42501'; end if;
+  if not onlyfast_private.billing2027_release_started() then raise exception 'CLAIM_DISABLED' using errcode='42501'; end if;
   if not exists(select 1 from onlyfast_private.billing2027_cohorts where user_id=p_uid and cohort='rookie' and eligible and captured_at<'2027-01-01T08:00:00Z')
     or onlyfast_private.billing2027_tier(p_uid)<>'rookie'
     or exists(select 1 from onlyfast_private.billing2027_provider_state where user_id=p_uid)
@@ -342,8 +350,7 @@ begin
   select * into pr from onlyfast_private.billing2027_protection where user_id=uid order by updated_at desc limit 1;
   select * into legacy_row from public.user_subscriptions where user_id=uid;
   legacy_exp:=case when legacy_row.subscription_source='revenuecat' then legacy_row.revenuecat_expires_at else legacy_row.current_period_end end;
-  if legacy_row.subscription_source='revenuecat' and at_time>='2027-01-01T08:00:00Z'
-    and onlyfast_private.billing2027_feature_enabled('january_activation')
+  if legacy_row.subscription_source='revenuecat' and onlyfast_private.billing2027_release_started()
     and onlyfast_private.billing2027_feature_enabled('entitlement_enforcement') then legacy_exp:=null; end if;
   if sub.user_id is not null or legacy_row.plan not in ('pro','team','teams') or legacy_row.status not in ('active','trialing') or legacy_exp<=at_time then legacy_exp:=null; end if;
   boundary:=case when sub.expires_at>at_time then sub.expires_at when c.expires_at>at_time then c.expires_at
@@ -355,7 +362,7 @@ begin
     'expires_at',coalesce(sub.expires_at,legacy_exp),'trial_ends_at',sub.trial_ends_at,'will_renew',sub.will_renew,
     'promo_claimed_at',c.claimed_at,'promo_expires_at',c.expires_at,
     'claim_window_start','2027-01-01T08:00:00Z','claim_window_end','2027-01-31T08:00:00Z',
-    'claim_eligible',onlyfast_private.billing2027_feature_enabled('january_activation')
+    'claim_eligible',onlyfast_private.billing2027_release_started()
       and onlyfast_private.billing2027_feature_enabled('entitlement_enforcement') and t='rookie' and at_time>='2027-01-01T08:00:00Z' and at_time<'2027-01-31T08:00:00Z'
       and c.user_id is null and not exists(select 1 from onlyfast_private.billing2027_provider_state where user_id=uid)
       and not exists(select 1 from public.user_subscriptions where user_id=uid and (stripe_subscription_id is not null or revenuecat_product_id is not null))

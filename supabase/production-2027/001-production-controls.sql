@@ -27,7 +27,8 @@ select onlyfast_private.assert_billing2027_production();
 create table onlyfast_private.billing2027_release_controls (
   control text primary key check (control in ('ingestion','new_product_ingestion','entitlement_enforcement',
     'purchase_ui','offering_selection','onboarding','track_trace','january_activation')),
-  enabled boolean not null default false
+  enabled boolean not null default false,
+  starts_at timestamptz check (control='january_activation' or starts_at is null)
 );
 alter table onlyfast_private.billing2027_release_controls enable row level security;
 revoke all on onlyfast_private.billing2027_release_controls from public,anon,authenticated,service_role;
