@@ -40,6 +40,7 @@ test('the Rookie account menu opens the existing pricing route and paid accounts
   let tier = 'rookie';
   const routes = [];
   const Header = compile('components/Header.tsx', {
+    './PersonalBetaSwitch': { __esModule: true, default: () => null, finishPersonalBetaReturn() {} },
     '@/contexts/NativeUpgradeContext': { NativeUpgradeContext: React.createContext(null) },
     '@/lib/setupLibrary': { setupClassLabel: value => value },
     'react-router-dom': { useNavigate: () => path => routes.push(path) },

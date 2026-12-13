@@ -94,14 +94,17 @@ export function createPersonalBeta({ fetcher = fetch, env = process.env, now = (
         return html(`<!doctype html><html lang="en"><title>OnlyFast</title><main><a href="${app}">Return to OnlyFast</a></main><script src="${api}?script=exit"></script></html>`, 200,
           { 'Set-Cookie': `${cookieName}=; Max-Age=0; ${cookieOptions}` });
       }
+      if (request.method === 'POST' && action === 'exit' && cors['Access-Control-Allow-Origin']) {
+        return json({ exited: true }, 200, { ...cors, 'Set-Cookie': `${cookieName}=; Max-Age=0; ${cookieOptions}` });
+      }
       if (request.method === 'POST' && (isProductionHost && origin === url.origin && action === 'status' ||
           cors['Access-Control-Allow-Origin'] && action === 'enter')) {
         const authorization = request.headers.get('Authorization') ?? '';
         if (authorization.length > 8192 || !/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(authorization)) return json({ allowed: false }, 401, cors);
-        if (action === 'status') {
-          const result = await rpc('/functions/v1/onlyfast-2027-native-beta-eligibility', authorization);
-          return json({ allowed: result.ok && (await result.json()).allowed === true }, 200);
-        }
+        const eligibility = await rpc('/functions/v1/onlyfast-2027-native-beta-eligibility', authorization);
+        const eligible = eligibility.ok && (await eligibility.json()).allowed === true;
+        if (action === 'status') return json({ allowed: eligible }, 200);
+        if (!eligible) return json({ allowed: false }, 403, cors);
         // Check upstream access before accepting the switch. Vercel credentials
         // are sent only between servers and only to the pinned deployment.
         const oidc = request.headers.get('x-vercel-oidc-token') || env.VERCEL_OIDC_TOKEN;
@@ -133,10 +136,10 @@ export function createPersonalBeta({ fetcher = fetch, env = process.env, now = (
       if (url.searchParams.get('script') === 'boot') {
         return new Response(betaBootScript, { headers: { ...noStore, 'Content-Type': 'text/javascript; charset=utf-8' } });
       }
-      if (action === 'session') {
+      if (action === 'session' || action === 'active') {
         // This endpoint supplies testing credentials only to a same-origin fetch.
         if (request.headers.get('sec-fetch-site') !== 'same-origin' || !await leaseCurrent(session)) return json({ allowed: false }, 403);
-        return json({ session }, 200);
+        return json(action === 'session' ? { session } : { allowed: true }, 200);
       }
       const path = url.searchParams.get('page');
       if (!path) return unavailable();
