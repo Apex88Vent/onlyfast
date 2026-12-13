@@ -7,6 +7,7 @@ import ts from 'typescript';
 import * as adsMode from '../src/lib/nativeAdsMode.ts';
 import { HOUSE_BOUNDARIES } from '../src/lib/houseAdMidpoint.ts';
 import * as nativeEnvironment from '../src/lib/nativeEnvironment.ts';
+import * as assistSchemas from '../src/lib/setupAssistSchemas.ts';
 
 const qaRequire = createRequire(process.env.REACT_TEST_RENDERER_MODULE);
 const React = qaRequire('react');
@@ -351,6 +352,8 @@ test('real Assist answers remain readable before dismissal; generation, failures
     '@/lib/onlylapsSessionScope': { ONLYLAPS_SESSION_LINK_CHANGED_EVENT: 'fixture-link' },
     '@/lib/setupLibrary': { EXPANDED_CLASS_CONFIGS: {} },
     '@/lib/roadTrackFeedback': {},
+    '@/lib/setupAssistSchemas': assistSchemas,
+    './DeferredFeature': { deferredFeatureExport: component => component },
     './LockedFeatureNotice': { __esModule: true, default: ({ message }) => React.createElement('p', {}, message) },
   }).default;
   let props = { user: { id }, raceWeekendKey: 'Saved Weekend', onlyfastSessionId: 'saved-row',

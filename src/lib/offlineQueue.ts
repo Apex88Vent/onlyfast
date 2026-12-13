@@ -85,41 +85,95 @@ export function clearQueue(ownerId: string): void {
 }
 export function queueSize(ownerId: string): number { return readQueue(ownerId).length; }
 
-const drains = new Map<string, Promise<void>>();
+function pendingRowId(item: PendingSave): string {
+  const { id } = item.payload;
+  const rowId = item.op === 'insert' ? id ?? item.rowId : item.rowId;
+  if ((item.op !== 'insert' && item.op !== 'update') || typeof rowId !== 'string' || !rowId ||
+      (id !== undefined && id !== rowId) || (item.rowId !== undefined && item.rowId !== rowId)) {
+    throw new Error('PENDING_SETUP_ID_INVALID');
+  }
+  return rowId;
+}
+
+type SavedSetupIdentity = { id: string; user_id: string };
+
+export function confirmPendingSave(item: PendingSave, row: SavedSetupIdentity | null): void {
+  if (row?.id !== pendingRowId(item) || row.user_id !== item.ownerId) {
+    throw new Error('SETUP_WRITE_UNCONFIRMED');
+  }
+}
+
+export type SetupSyncFailure = { item: PendingSave; error: unknown };
+
+const drains = new Map<string, Promise<SetupSyncFailure | null>>();
 export function drainOwnedQueue(ownerId: string, replay: {
   currentUser(): Promise<string | null>;
-  save(item: PendingSave): Promise<unknown>;
+  save(item: PendingSave, rowId: string): Promise<SavedSetupIdentity | null>;
   changed(): void;
-}): Promise<void> {
+}): Promise<SetupSyncFailure | null> {
   const pending = drains.get(ownerId);
   if (pending) return pending;
-  const run = async () => {
+  const run = async (): Promise<SetupSyncFailure | null> => {
     for (const item of readQueue(ownerId)) {
-      if (await replay.currentUser() !== ownerId) break;
       try {
-        await replay.save(item);
-        removeFromQueue(item.id, ownerId);
-        if (await replay.currentUser() === ownerId) replay.changed();
-      } catch {
-        // Network, authentication and policy failures preserve the operation.
-        break;
+        if (await replay.currentUser() !== ownerId) throw new Error('SETUP_SIGN_IN_REQUIRED');
+        const row = await replay.save(item, pendingRowId(item));
+        confirmPendingSave(item, row);
+      } catch (error) {
+        return { item, error };
       }
+      removeFromQueue(item.id, ownerId);
+      if (await replay.currentUser() === ownerId) replay.changed();
     }
+    return null;
   };
-  const task = (async () => {
-    if (typeof navigator !== 'undefined' && navigator.locks) {
-      await navigator.locks.request(`onlyfast-save-queue:${ownerId}`, async () => { await run(); });
-    } else { await run(); }
-  })();
+  const task = typeof navigator !== 'undefined' && navigator.locks
+    ? Promise.resolve(navigator.locks.request(`onlyfast-save-queue:${ownerId}`, run))
+    : run();
   const finished = task.finally(() => { drains.delete(ownerId); });
   drains.set(ownerId, finished);
   return finished;
 }
 
+const syncReasons: Record<string, string> = {
+  SETUP_SIGN_IN_REQUIRED: 'Sign in with the account that saved this change and try again.',
+  PENDING_SETUP_ID_INVALID: 'The saved change is missing a valid setup reference.',
+  SETUP_WRITE_UNCONFIRMED: 'The server did not confirm saving this setup.',
+  ROOKIE_SETUP_EDIT_LOCKED: 'This race weekend is past the 48-hour Rookie edit window.',
+  ROOKIE_RACE_WEEKEND_LIMIT: 'Your Rookie plan has reached its race weekend limit.',
+  ROOKIE_BASE_SETUP_LIMIT: 'Your Rookie plan has reached its base setup limit.',
+  SETUP_VEHICLE_LOCKED: 'This setup’s vehicle class is locked for your account.',
+  SETUP_SCHEDULE_OWNER_REQUIRED: 'The linked schedule entry is unavailable to this account.',
+  SETUP_WEEKEND_OWNER_REQUIRED: 'The linked race weekend is unavailable to this account.',
+  SETUP_WEEKEND_MISMATCH: 'The setup does not match its linked race weekend.',
+  SETUP_IDENTITY_IMMUTABLE: 'The saved change would alter the setup’s vehicle or race weekend identity.',
+  SETUP_NAME_REQUIRED: 'The setup needs a name.',
+  PGRST116: 'The setup is unavailable to this account.',
+  PGRST204: 'The server does not recognize a field in this setup.',
+  '42703': 'The server does not recognize a field in this setup.',
+  '42501': 'The server denied permission to save this setup.',
+  '23503': 'A record linked to this setup is unavailable.',
+  '23505': 'This setup conflicts with a saved record.',
+  '23514': 'A setup value does not meet the server’s requirements.',
+  '22P02': 'A setup value is in a format the server cannot save.',
+};
+
+export function setupSyncError(error: unknown): string {
+  const { code, message, status } = (error ?? {}) as { code?: string; message?: string; status?: number };
+  if (status === 401 || /^PGRST30[1-3]$/.test(code ?? '') || code === 'refresh_token_not_found') {
+    return syncReasons.SETUP_SIGN_IN_REQUIRED;
+  }
+  if (/^PGRST00[0-3]$/.test(code ?? '')) return `The setup service is temporarily unavailable. Try again shortly. (${code})`;
+  if (isNetworkError(error)) return 'Check your internet connection and try again.';
+  const reason = [message, code].find(value => value && Object.prototype.hasOwnProperty.call(syncReasons, value));
+  const description = reason ? syncReasons[reason] : 'The server could not save this setup.';
+  return code && /^(?:[A-Z0-9]{5}|PGRST\d{3})$/.test(code) ? `${description} (${code})` : description;
+}
+
 export function isNetworkError(err: unknown): boolean {
   if (!err) return false;
-  const error = err as { message?: string; status?: number };
+  const error = err as { code?: string; message?: string; status?: number };
   const message = String(error.message || err).toLowerCase();
   return ['failed to fetch','networkerror','network request failed','load failed','timeout','timed out','504','502','503','gateway']
-    .some(text => message.includes(text)) || [504,502,503].includes(error.status || 0);
+    .some(text => message.includes(text)) || [504,502,503].includes(error.status || 0) || /^PGRST00[0-3]$/.test(error.code ?? '');
 }

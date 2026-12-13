@@ -60,6 +60,8 @@ import {
   enqueue as enqueuePending,
   readQueue as readPendingQueue,
   drainOwnedQueue,
+  confirmPendingSave,
+  setupSyncError,
   removeFromQueue as removePending,
   isNetworkError,
 } from '@/lib/offlineQueue';
@@ -302,6 +304,33 @@ const cleanPayload = (payload: Record<string, unknown>) =>
     return acc;
   }, {});
 
+function withoutMissingEmptyColumn(payload: Record<string, unknown>, error: { code: string; message: string }) {
+  const column = error.code === 'PGRST204'
+    ? error.message.match(/^Could not find the '(\w+)' column of 'race_setups' in the schema cache/i)?.[1]
+    : error.code === '42703'
+      ? error.message.match(/^column "?(\w+)"? of relation "?race_setups"? does not exist/i)?.[1]
+      : undefined;
+  // Only omit empty values. A field with saved data must survive schema errors.
+  if (!column || payload[column] !== null) return null;
+  const next = { ...payload };
+  delete next[column];
+  return next;
+}
+
+function sameSetupValue(saved: unknown, queued: unknown): boolean {
+  if (saved === queued) return true;
+  if (Array.isArray(saved) && Array.isArray(queued)) {
+    return saved.length === queued.length && queued.every((value, i) => sameSetupValue(saved[i], value));
+  }
+  if (!isPlainObject(saved) || !isPlainObject(queued)) return false;
+  const expected = Object.entries(queued);
+  return Object.keys(saved).length === expected.length && expected.every(([key, value]) => sameSetupValue(saved[key], value));
+}
+
+function matchesSetupPayload(row: Record<string, unknown>, payload: Record<string, unknown>): boolean {
+  return Object.entries(payload).every(([key, value]) => sameSetupValue(row[key], value));
+}
+
 const lastOpenedSetupKey = (userId: string) => `${LAST_OPENED_SETUP_PREFIX}${userId}`;
 
 const normalizedText = (value: unknown) => String(value ?? '').trim();
@@ -405,7 +434,9 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
   const [pendingCount, setPendingCount] = useState<number>(() => {
     try { return readPendingQueue(user?.id).length; } catch { return 0; }
   });
-  const [draining, setDraining] = useState(false);
+  const [drainingOwner, setDrainingOwner] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<{ ownerId: string; message: string } | null>(null);
+  const draining = !!user && drainingOwner === user.id;
 
   // Save modal state
   const [saveModalOpen, setSaveModalOpen] = useState(false);
@@ -1158,13 +1189,14 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     };
   };
 
-  // Resilient DB write (handles missing columns gracefully)
+  // Retry on schema differences only where the payload contains no field value.
   const dbInsert = useCallback(async (payload: any) => {
     const ownerId = payload.user_id;
-    const { data: auth } = await supabase.auth.getSession();
-    if (!ownerId || auth.session?.user.id !== ownerId) throw new Error('Save account changed. Sign in as the original owner.');
+    const { data: auth, error: authError } = await supabase.auth.getSession();
+    if (authError) throw authError;
+    if (!ownerId || auth.session?.user.id !== ownerId) throw new Error('SETUP_SIGN_IN_REQUIRED');
     let p = cleanPayload(payload);
-    for (let i = 0; i < 6; i++) {
+    for (;;) {
       const { data, error } = await supabase.from('race_setups').insert(p).select().single();
       if (!error) return data;
       if (payload.id && (error.code === '23505' ||
@@ -1172,6 +1204,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
         const existing = await supabase.from('race_setups').select('*').eq('id', payload.id).eq('user_id', ownerId).maybeSingle();
         if (existing.error) throw existing.error;
         if (existing.data) {
+          if (matchesSetupPayload(existing.data, p)) return existing.data;
           // A response may have been lost before the driver made a newer edit.
           // The insert trigger can report a lock before the duplicate key.
           // The guarded update still rejects mechanical changes after 48 hours.
@@ -1182,37 +1215,32 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
           return updated.data;
         }
       }
-      const match = error.message?.match(/column\s+"?(\w+)"?/i);
-      if (match && match[1] && p[match[1]] !== undefined) {
-        if (match[1] === 'custom_fields' && (payload.race_class === CUSTOM_CAR || isDevelopmentClass(payload.race_class) || isLegacyRefinedDirtClass(payload.race_class))) throw error;
-        const { [match[1]]: _, ...rest } = p;
-        p = rest;
-        continue;
-      }
-      throw error;
+      const next = withoutMissingEmptyColumn(p, error);
+      if (!next) throw error;
+      p = next;
     }
-    throw new Error('Unable to save (schema mismatch).');
   }, []);
 
   const dbUpdate = useCallback(async (id: string, payload: any) => {
     const ownerId = payload.user_id || user?.id;
-    const { data: auth } = await supabase.auth.getSession();
-    if (!ownerId || auth.session?.user.id !== ownerId) throw new Error('Save account changed. Sign in as the original owner.');
+    const { data: auth, error: authError } = await supabase.auth.getSession();
+    if (authError) throw authError;
+    if (!ownerId || auth.session?.user.id !== ownerId) throw new Error('SETUP_SIGN_IN_REQUIRED');
     let p = cleanPayload(payload);
     delete p.user_id;
-    for (let i = 0; i < 6; i++) {
+    delete p.id;
+    for (;;) {
       const { data, error } = await supabase.from('race_setups').update(p).eq('id', id).eq('user_id', ownerId).select().single();
       if (!error) return data;
-      const match = error.message?.match(/column\s+"?(\w+)"?/i);
-      if (match && match[1] && p[match[1]] !== undefined) {
-        if (match[1] === 'custom_fields' && (payload.race_class === CUSTOM_CAR || isDevelopmentClass(payload.race_class) || isLegacyRefinedDirtClass(payload.race_class))) throw error;
-        const { [match[1]]: _, ...rest } = p;
-        p = rest;
-        continue;
+      if (error.code === '42501' && error.message === 'ROOKIE_SETUP_EDIT_LOCKED') {
+        const existing = await supabase.from('race_setups').select('*').eq('id', id).eq('user_id', ownerId).maybeSingle();
+        if (existing.error) throw existing.error;
+        if (existing.data && matchesSetupPayload(existing.data, p)) return existing.data;
       }
-      throw error;
+      const next = withoutMissingEmptyColumn(p, error);
+      if (!next) throw error;
+      p = next;
     }
-    throw new Error('Unable to update (schema mismatch).');
   }, [user?.id]);
 
   // Does a given tab's setup state have enough data to be worth saving?
@@ -1262,20 +1290,32 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
   const drainQueue = useCallback(async (): Promise<void> => {
     if (!user) return;
     const ownerId = user.id;
-    setDraining(true);
+    setDrainingOwner(ownerId);
+    setSyncError(null);
     try {
-      await drainOwnedQueue(ownerId, {
-        currentUser: async () => (await supabase.auth.getSession()).data.session?.user.id ?? null,
-        save: item => item.op === 'update' && item.rowId
-          ? dbUpdate(item.rowId, item.payload)
-          : dbInsert(item.payload),
+      const failure = await drainOwnedQueue(ownerId, {
+        currentUser: async () => {
+          const { data, error } = await supabase.auth.getSession();
+          if (error) throw error;
+          return data.session?.user.id ?? null;
+        },
+        save: (item, rowId) => item.op === 'update'
+          ? dbUpdate(rowId, item.payload)
+          : dbInsert({ ...item.payload, id: rowId }),
         changed: () => {
-          setPendingCount(readPendingQueue(ownerId).length);
-          setRefreshTrigger(value => value + 1);
+          if (saveAdContext.current.userId === ownerId) setRefreshTrigger(value => value + 1);
         },
       });
+      if (saveAdContext.current.userId === ownerId) setPendingCount(readPendingQueue(ownerId).length);
+      if (failure && saveAdContext.current.userId === ownerId) {
+        setSyncError({ ownerId, message: `Could not sync “${failure.item.setupName}”. ${setupSyncError(failure.error)}` });
+      }
+    } catch (error) {
+      if (saveAdContext.current.userId === ownerId) {
+        setSyncError({ ownerId, message: `Could not sync pending setups. ${setupSyncError(error)}` });
+      }
     } finally {
-      setDraining(false);
+      setDrainingOwner(activeOwner => activeOwner === ownerId ? null : activeOwner);
     }
   }, [user, dbInsert, dbUpdate]);
 
@@ -1448,6 +1488,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
           } else {
             result = await dbInsert(payload);
           }
+          confirmPendingSave(pending, result);
           removePending(pending.id, user.id);
           newIds[tabKey] = result.id;
           persistedAny = true;
@@ -1477,7 +1518,6 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
       });
 
       setRefreshTrigger(prev => prev + 1);
-      setPendingCount(readPendingQueue(user?.id).length);
       if (!silent) {
         if (queuedAny) {
           setSaveMessage(`Offline — "${name}" will sync when you reconnect`);
@@ -1491,9 +1531,10 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
       // while distinguishing a confirmed database save for advertising only.
       return { persisted: persistedAny && !queuedAny, queued: queuedAny };
     } catch (err: any) {
-      setSaveMessage('Error saving: ' + (err.message || 'Unknown error'));
+      setSaveMessage('Error saving. ' + (err.message === 'SETUP_SIGN_IN_REQUIRED' ? setupSyncError(err) : err.message || 'Unknown error'));
       return null;
     } finally {
+      if (saveAdContext.current.userId === user.id) setPendingCount(readPendingQueue(user.id).length);
       setSaving(false);
     }
   };
@@ -3467,6 +3508,9 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
                     {draining ? 'Syncing…' : 'Retry'}
                   </button>
                 </span>
+              )}
+              {pendingCount > 0 && syncError && syncError.ownerId === user?.id && (
+                <span className="text-sm font-medium text-red-600" role="alert">{syncError.message} Your change is still saved on this device.</span>
               )}
               {!user && (
                 <span className="text-sm text-[#9CA3AF]">

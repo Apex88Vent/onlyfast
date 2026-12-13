@@ -9,6 +9,7 @@ import * as library from '../src/lib/setupLibrary.ts';
 import * as configs from '../src/lib/classConfigs.ts';
 import * as access from '../src/lib/setupLibraryAccess.ts';
 import * as pavementValues from '../src/lib/pavementSetupValues.ts';
+import * as assistSchemas from '../src/lib/setupAssistSchemas.ts';
 import { formatSetupAssistResponse } from '../supabase/functions/_shared/setup-assist-response.ts';
 
 const qaRequire = createRequire(process.env.REACT_TEST_RENDERER_MODULE);
@@ -30,7 +31,9 @@ function compile(file, modules = {}) {
     if (name.startsWith('react/')) return qaRequire(name);
     if (name === '@/lib/roadTrackFeedback') return road;
     if (name === '@/lib/setupLibrary') return library;
+    if (name === '@/lib/setupAssistSchemas') return assistSchemas;
     if (name === './HouseAdPlacement') return { HOUSE_AD_PLANS_PATH: housePlansPath };
+    if (name === './DeferredFeature') return { deferredFeatureExport: component => component };
     if (name === '@/hooks/useMembershipRevision') return { useMembershipRevision: () => 0 };
     if (name === '@/lib/nativeAds') return { nativeAds: {
       suspend: () => () => {}, beginSetupAssistDismissal: () => null, completeSetupAssistDismissal: () => 'suppressed',

@@ -6,6 +6,7 @@ import * as trusted from '../src/lib/trustedMembership.ts';
 import * as environment from '../src/lib/nativeEnvironment.ts';
 import * as bannerSafety from '../src/lib/nativeBannerSafety.ts';
 import * as adsMode from '../src/lib/nativeAdsMode.ts';
+import { confirmPendingSave, setupSyncError } from '../src/lib/offlineQueue.ts';
 
 // Execute real application modules with isolated browser/network boundaries.
 function loadModule<T>(path: string, dependencies: Record<string, unknown>, env = {}) {
@@ -610,12 +611,13 @@ test('actual save routine distinguishes persisted, queued, failed and empty save
       user: { id: 'a' }, effectiveTier: 'team', setSaving: noop, setSaveMessage: noop,
       savedMeta: { ids: {} }, ALL_SLOTS: mode === 'empty' ? [] : ['base'], deletedSessionSlots: {},
       isRealSession: () => true, tabHasData: () => true, setups: { base: {} }, activeTab: 'base',
-      buildPayload: () => ({}), dbInsert: async () => {
+      buildPayload: () => ({ user_id: 'a' }), dbInsert: async (payload: Record<string, unknown>) => {
         if (mode === 'queued' || mode === 'failed') throw Error(mode);
-        return { id: 'saved-row' };
+        return payload;
       },
       isNetworkError: (error: Error) => error.message === 'queued',
       enqueuePending: (item: object) => { const operation = { ...item, id: 'pending-row' }; queued.push(operation); return operation; },
+      confirmPendingSave, setupSyncError, saveAdContext: { current: { userId: 'a' } },
       removePending: () => { queued.splice(0, 1); },
       setSavedMeta: noop, lastOpenedSetupKey: () => 'last', localStorage: { setItem: noop },
       setSetups: noop, setRefreshTrigger: noop, setPendingCount: noop, readPendingQueue: () => queued,
