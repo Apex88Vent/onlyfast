@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { nativePlatform } from '@/lib/nativeEnvironment';
+import { isMedianUserAgent, nativePlatform } from '@/lib/nativeEnvironment';
 import { supabase } from '@/lib/supabase';
 
 const api = '/api/personal-beta';
@@ -19,7 +19,7 @@ export default function PersonalBetaSwitch({ ownerId }: { ownerId: string }) {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (nativePlatform(navigator.userAgent, navigator.maxTouchPoints) !== 'android') return;
+    if (!isMedianUserAgent(navigator.userAgent) || nativePlatform(navigator.userAgent, navigator.maxTouchPoints) !== 'android') return;
     const abort = new AbortController();
     void (async () => {
       const { data: { session } } = await supabase.auth.getSession();

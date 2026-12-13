@@ -76,6 +76,7 @@ export async function verifyDatabaseSubscriptionUI(db, role, userId, normalId, p
       if (name === '@/lib/setupLibrary') return { setupClassLabel: value => value };
       if (name === '@/lib/testAccount') return { resetTestAccountData: async () => false };
       if (name === '@/contexts/NativeUpgradeContext') return { NativeUpgradeContext: React.createContext(null) };
+      if (name === './PersonalBetaSwitch') return { ...component(() => null), finishPersonalBetaReturn() {} };
       if (['./SettingsModal', './AppMenu', '@/components/NativeSubscriptionControls'].includes(name)) return component(() => null);
       if (name === 'react-router-dom') return { useNavigate: () => () => {}, Link: ({ to, children, ...props }) => React.createElement('a', { href: to, ...props }, children) };
       if (name === 'lucide-react') return { Check: () => null, ChevronDown: () => null, Lock: () => null, ArrowUpRight: () => null };

@@ -5,6 +5,7 @@ import { lstat, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build, loadEnv } from 'vite';
+import { fetchPersonalBetaPreview, personalBetaEntry } from '../server/personalBetaPreview.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const forbiddenModules = /\/(?:qa|native)\/|\/src\/(?:lib\/(?:releaseNativeBilling|releaseNativeTransport|nativeCatalogDiagnostic)|pages\/(?:NativeSubscriptionTest|OnboardingPreview|RookieAdSlotPreview))\.[cm]?[jt]sx?$/;
@@ -84,6 +85,20 @@ async function inspectStaticFiles(directory, base = directory) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   verifyReleaseEnvironment({ ...loadEnv('production', root, ''), ...process.env });
+  if (process.env.VERCEL_ENV === 'production' && process.env.ONLYFAST_PERSONAL_BETA_ENABLED === 'true') {
+    const oidc = process.env.VERCEL_OIDC_TOKEN;
+    assert.ok(oidc, 'Production beta gateway requires Vercel OIDC');
+    const preview = await fetchPersonalBetaPreview(fetch, oidc);
+    assert.ok(preview.ok && preview.headers.get('content-type')?.startsWith('text/html'),
+      `Protected beta Preview authorization failed (HTTP ${preview.status})`);
+    const entry = personalBetaEntry.exec(await preview.text())?.[1];
+    assert.ok(entry, 'Protected beta Preview did not return the app entry');
+    const asset = await fetchPersonalBetaPreview(fetch, oidc, entry);
+    assert.ok(asset.ok && /javascript/.test(asset.headers.get('content-type') || ''),
+      `Protected beta Preview asset check failed (HTTP ${asset.status})`);
+    await asset.body?.cancel();
+    console.log('Verified Production OIDC access to the protected beta Preview and its app entry.');
+  }
   const retained = JSON.parse(await readFile(path.join(root, 'scripts/retained-web-assets.json'), 'utf8'));
   await verifyRetainedWebAssets(path.join(root, 'public'), retained);
   await build({ root, mode: 'production', plugins: [{

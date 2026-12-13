@@ -20,25 +20,36 @@ exit.style.cssText = 'border:1px solid currentColor;border-radius:6px;padding:6p
 bar.append(exit);
 document.body.prepend(bar);
 
-const locationBridge = window.median?.android?.geoLocation;
-if (/Android/i.test(navigator.userAgent) && typeof locationBridge?.promptLocationServices === 'function') {
+if (/Android/i.test(navigator.userAgent) && /Median|GoNative/i.test(navigator.userAgent)) {
   const enable = document.createElement('button');
   enable.type = 'button';
   enable.textContent = 'Enable GPS';
   enable.style.cssText = 'border:1px solid currentColor;border-radius:6px;padding:6px 10px';
-  enable.addEventListener('click', () => locationBridge.promptLocationServices());
+  const locationStatus = document.createElement('span');
+  locationStatus.setAttribute('role', 'status');
+  enable.addEventListener('click', () => {
+    const locationBridge = window.median?.android?.geoLocation;
+    if (typeof locationBridge?.promptLocationServices !== 'function') {
+      locationStatus.textContent = 'Location controls are unavailable. Try reopening OnlyFast.';
+      return;
+    }
+    locationBridge.promptLocationServices();
+    locationStatus.textContent = 'Allow precise location, then start GPS in Track Trace.';
+  });
   bar.append(enable);
+  bar.append(locationStatus);
 }
 
 async function bootBeta() {
   try {
-    const response = await fetch('${api}?action=session', { cache: 'no-store', redirect: 'error' });
+    const response = await fetch('${api}?action=session', { method: 'POST', cache: 'no-store', redirect: 'error' });
     if (!response.ok) throw new Error('Beta access unavailable');
     const { session } = await response.json();
     const key = ${JSON.stringify(storageKey)};
     // Supabase may have rotated the testing refresh token since entry.
-    const current = JSON.parse(localStorage.getItem(key) || 'null');
-    if (current?.user?.id !== session.user.id || Number(current.expires_at) <= Number(session.expires_at)) {
+    let current;
+    try { current = JSON.parse(localStorage.getItem(key) || 'null'); } catch {}
+    if (current?.user?.id !== session.user.id || (Number(current.expires_at) || 0) <= Number(session.expires_at)) {
       localStorage.setItem(key, JSON.stringify(session));
     }
     if (!/^\\/assets\\/[\\w-]+\\.js$/.test(entry)) throw new Error('Beta entry unavailable');
@@ -53,7 +64,7 @@ async function bootBeta() {
 window.addEventListener('pageshow', async event => {
   if (!event.persisted) return;
   try {
-    const response = await fetch('${api}?action=active', { cache: 'no-store', redirect: 'error' });
+    const response = await fetch('${api}?action=active', { method: 'POST', cache: 'no-store', redirect: 'error' });
     if (response.ok) return;
   } catch {}
   location.replace(${JSON.stringify(production)});

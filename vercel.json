@@ -8,6 +8,14 @@
   "buildCommand": "npm run release:check",
   "installCommand": "npm ci",
   "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "beta.onlyfast.app" }],
+      "destination": "/app",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/:path(app|account|login|upgrade|pricing|checkout|reset-password)",

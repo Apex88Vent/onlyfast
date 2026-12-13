@@ -1,11 +1,11 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { betaBootScript, betaExitScript } from '../server/personalBetaPresentation.js';
+import { fetchPersonalBetaPreview, personalBetaEntry, personalBetaPreview } from '../server/personalBetaPreview.js';
 
 const production = 'https://onlyfast.app';
 const beta = 'https://beta.onlyfast.app';
 const productionOrigins = new Set([production, 'https://www.onlyfast.app']);
 const testing = 'https://mfzajhnfonrfuiwxgvhe.supabase.co';
-const preview = 'https://onlyfast-geylve9sy-apex88vents-projects.vercel.app';
 const owner = '05d41970-fc36-406a-a5ca-8ff92fd3ed8f';
 const cookieName = '__Host-onlyfast-beta';
 const cookieOptions = 'Path=/; Secure; HttpOnly; SameSite=Strict';
@@ -13,13 +13,15 @@ const api = '/api/personal-beta';
 const app = `${production}/app?nativeApp=true`;
 const noStore = {
   'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow',
-  'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', Vary: 'Cookie, Origin',
+  'X-Content-Type-Options': 'nosniff', 'Cross-Origin-Resource-Policy': 'same-origin',
+  'Referrer-Policy': 'no-referrer', Vary: 'Cookie, Origin',
 };
 const htmlPolicy = `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' https://fonts.gstatic.com data:; connect-src 'self' ${testing} wss://${new URL(testing).hostname}; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`;
 
 function html(body, status = 200, headers = {}) {
   return new Response(body, { status, headers: { ...noStore, ...headers, 'Content-Type': 'text/html; charset=utf-8',
-    'Content-Security-Policy': htmlPolicy, 'Permissions-Policy': 'geolocation=(self), accelerometer=(self), gyroscope=(self)' } });
+    'Referrer-Policy': 'same-origin', 'Content-Security-Policy': htmlPolicy,
+    'Permissions-Policy': 'geolocation=(self), accelerometer=(self), gyroscope=(self)' } });
 }
 
 function unavailable(status = 404) {
@@ -109,11 +111,10 @@ export function createPersonalBeta({ fetcher = fetch, env = process.env, now = (
         // are sent only between servers and only to the pinned deployment.
         const oidc = request.headers.get('x-vercel-oidc-token') || env.VERCEL_OIDC_TOKEN;
         if (!oidc) return json({ allowed: false }, 503, cors);
-        const upstream = await fetcher(`${preview}/`, { headers: { 'x-vercel-trusted-oidc-idp-token': oidc },
-          redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(8000) });
+        const upstream = await fetchPersonalBetaPreview(fetcher, oidc);
         if (!upstream.ok || !upstream.headers.get('content-type')?.startsWith('text/html')) return json({ allowed: false }, 503, cors);
-        await upstream.body?.cancel();
-        const result = await rpc('/functions/v1/onlyfast-2027-account-bridge', authorization, { Origin: preview });
+        if (!personalBetaEntry.test(await upstream.text())) return json({ allowed: false }, 503, cors);
+        const result = await rpc('/functions/v1/onlyfast-2027-account-bridge', authorization, { Origin: personalBetaPreview });
         if (!result.ok) return json({ allowed: false }, result.status === 401 || result.status === 403 ? 403 : 503, cors);
         const grant = await result.json();
         const granted = grant.session;
@@ -127,19 +128,20 @@ export function createPersonalBeta({ fetcher = fetch, env = process.env, now = (
         if (cookie.length > 3800) return json({ allowed: false }, 503, cors);
         return json({ allowed: true }, 200, { ...cors, 'Set-Cookie': `${cookieName}=${cookie}; Max-Age=${session.expires_in}; ${cookieOptions}` });
       }
-      if (!isBetaHost || request.method !== 'GET') return unavailable();
-      if (url.searchParams.get('script') === 'exit') {
+      if (!isBetaHost) return unavailable();
+      if (request.method === 'GET' && url.searchParams.get('script') === 'exit') {
         return new Response(betaExitScript, { headers: { ...noStore, 'Content-Type': 'text/javascript; charset=utf-8' } });
       }
       const session = openCookie(request, key, now());
       if (!session) return unavailable();
-      if (url.searchParams.get('script') === 'boot') {
-        return new Response(betaBootScript, { headers: { ...noStore, 'Content-Type': 'text/javascript; charset=utf-8' } });
-      }
       if (action === 'session' || action === 'active') {
         // This endpoint supplies testing credentials only to a same-origin fetch.
-        if (request.headers.get('sec-fetch-site') !== 'same-origin' || !await leaseCurrent(session)) return json({ allowed: false }, 403);
+        if (request.method !== 'POST' || origin !== beta || !await leaseCurrent(session)) return json({ allowed: false }, 403);
         return json(action === 'session' ? { session } : { allowed: true }, 200);
+      }
+      if (request.method !== 'GET') return unavailable();
+      if (url.searchParams.get('script') === 'boot') {
+        return new Response(betaBootScript, { headers: { ...noStore, 'Content-Type': 'text/javascript; charset=utf-8' } });
       }
       const path = url.searchParams.get('page');
       if (!path) return unavailable();
@@ -147,9 +149,7 @@ export function createPersonalBeta({ fetcher = fetch, env = process.env, now = (
       if (!asset && !/^\/(?:[\w-]+\/)*[\w-]*$/.test(path)) return unavailable();
       const oidc = request.headers.get('x-vercel-oidc-token') || env.VERCEL_OIDC_TOKEN;
       if (!oidc || !asset && !await leaseCurrent(session)) return unavailable(403);
-      const upstream = await fetcher(`${preview}${asset ? path : '/'}`, {
-        headers: { 'x-vercel-trusted-oidc-idp-token': oidc }, redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(10000),
-      });
+      const upstream = await fetchPersonalBetaPreview(fetcher, oidc, asset ? path : '/');
       const contentType = upstream.headers.get('content-type') ?? '';
       if (!upstream.ok) return unavailable(upstream.status === 404 ? 404 : 503);
       if (asset) {
@@ -158,9 +158,8 @@ export function createPersonalBeta({ fetcher = fetch, env = process.env, now = (
       }
       if (!contentType.startsWith('text/html')) return unavailable(503);
       const body = await upstream.text();
-      const entry = /<script type="module" crossorigin src="(\/assets\/[\w-]+\.js)"><\/script>/;
-      if (!entry.test(body) || !body.includes('<div id="root"></div>')) return unavailable(503);
-      return html(body.replace(entry, `<script defer src="${api}?script=boot" data-entry="$1"></script>`)
+      if (!personalBetaEntry.test(body) || !body.includes('<div id="root"></div>')) return unavailable(503);
+      return html(body.replace(personalBetaEntry, `<script defer src="${api}?script=boot" data-entry="$1"></script>`)
         .replace('<div id="root"></div>', '<div id="root"></div><noscript><a href="https://onlyfast.app/app?nativeApp=true">Return to OnlyFast</a></noscript>'));
     } catch {
       return unavailable(503);
