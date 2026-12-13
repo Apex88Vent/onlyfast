@@ -1,57 +1,23 @@
-import React, { useEffect, useRef, useState, type ReactNode } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, type LinkProps } from 'react-router-dom';
 import {
   ArrowDown,
   ArrowRight,
   BookOpen,
   CalendarDays,
-  Check,
-  ChevronRight,
   Gauge,
   Menu,
   Smartphone,
   Sparkles,
   X,
 } from 'lucide-react';
-import { PLANS } from '@/lib/membership';
-import MembershipPlanCard from '@/components/MembershipPlanCard';
-import { DecemberPromotion, MarketingFeatures, MarketingMemberships } from './Marketing2027';
+import { ProPromotion, SocialLinks, MarketingFeatures, MarketingMemberships } from './Marketing2027';
 import './public-home.css';
 
 const storeLinks = {
   apple: 'https://apps.apple.com/us/app/onlyfast/id6792149373',
   google: 'https://play.google.com/store/apps/details?id=app.onlyfast',
 };
-const features = [
-  {
-    number: '01',
-    icon: BookOpen,
-    title: 'Setup Notebook',
-    text: 'Record, organize, and compare race car setups across sessions and race weekends.',
-    detail: 'Your baseline. Every adjustment. All in one place.',
-  },
-  {
-    number: '02',
-    icon: Sparkles,
-    title: 'Setup Assist',
-    text: 'Get intelligent setup recommendations based on vehicle settings, driver feedback, and available performance information.',
-    detail: 'Turn what the car is telling you into your next change.',
-  },
-  {
-    number: '03',
-    icon: CalendarDays,
-    title: 'Race Weekend Management',
-    text: 'Manage race schedules, sessions, results, and your performance history.',
-    detail: 'Stay organized from Hot Laps through the Main Event.',
-  },
-  {
-    number: '04',
-    icon: Gauge,
-    title: 'Timing & Telemetry',
-    text: 'Track lap times, upload timing results, and connect supported OnlyLaps session information.',
-    detail: 'OnlyLaps access depends on supported sessions and availability.',
-  },
-];
 const sections = ['Features', 'Pricing', 'Download'];
 
 function StoreBadges() {
@@ -94,9 +60,9 @@ function LiveSiteLink({ to, ...props }: LinkProps) {
   return <a href={new URL(String(to), 'https://onlyfast.app').href} {...props} />;
 }
 
-export default function PublicHome({ review = false, promotion }: { review?: boolean; promotion?: ReactNode }) {
+export default function PublicHome({ review = false }: { review?: boolean }) {
   const launchCampaign = import.meta.env.VITE_ONLYFAST_2027_MARKETING === 'true';
-  const campaign = review || launchCampaign;
+  const showPromotion = review || (launchCampaign && import.meta.env.VITE_ONLYFAST_2027_PROMOTION === "verified");
   const SiteLink = review ? LiveSiteLink : Link;
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -112,7 +78,7 @@ export default function PublicHome({ review = false, promotion }: { review?: boo
     return () => window.removeEventListener('keydown', close);
   }, [menuOpen]);
   return (
-    <div className={campaign ? "of-public of-campaign" : "of-public"}>
+    <div className="of-public of-campaign">
       <a className="of-skip" href="#main-content">
         Skip to content
       </a>
@@ -166,15 +132,12 @@ export default function PublicHome({ review = false, promotion }: { review?: boo
           <div className="of-container of-hero-grid">
             <div className="of-hero-copy">
               <div className="of-hero-intro">
-                <h1 id="of-hero-title">
-                  {campaign ? "Race Smarter." : "RACE SMARTER."}
-                  <br />
-                  <span>{campaign ? "Finish Faster." : "FINISH FASTER."}</span>
-                </h1>
+                <p className="of-eyebrow"><span /> COMING IN 2027</p>
+                <h1 id="of-hero-title">The Next Generation <span>of OnlyFast</span></h1>
               </div>
               <div className="of-hero-details">
                 <p className="of-hero-description">
-                  {campaign ? "Your setups. Your telemetry. Your competitive advantage." : "The race setup and performance management platform built for racers."}
+                  More tools. More data. More speed.
                 </p>
                 <div className="of-actions">
                   <SiteLink to="/app" className="of-button of-button-primary">
@@ -185,7 +148,7 @@ export default function PublicHome({ review = false, promotion }: { review?: boo
                   </a>
                 </div>
                 <p className="of-hero-note">
-                  {campaign ? "Track Trace beta arrives with OnlyFast 1.2 at the Tulsa Shootout." : "Start free with Rookie. Available on web, iOS & Android."}
+                  The 2027 release brings new subscription plans, expanded Setup Assist and integrated Track Trace telemetry in beta.
                 </p>
               </div>
             </div>
@@ -202,12 +165,7 @@ export default function PublicHome({ review = false, promotion }: { review?: boo
               />
             </div>
           </div>
-          {!campaign && <div className="of-hero-bottom of-container">
-            <span>YOUR RACE WEEKEND, CONNECTED.</span>
-            <a href="#features">
-              MEET YOUR NEW PIT TOOL <ArrowDown size={14} aria-hidden="true" />
-            </a>
-          </div>}
+
         </section>
 
         <div className="of-discipline-strip" aria-label="Racing disciplines">
@@ -217,86 +175,13 @@ export default function PublicHome({ review = false, promotion }: { review?: boo
             <i aria-hidden="true">/</i>
             <strong>PAVEMENT OVAL</strong>
             <i aria-hidden="true">/</i>
-            <strong>{campaign ? 'ROAD RACING' : 'ROAD COURSE'}</strong>
-            {!campaign && <><i aria-hidden="true">/</i><strong>AND MORE</strong></>}
+            <strong>ROAD RACING</strong>
           </div>
         </div>
 
-        {promotion ?? (launchCampaign && import.meta.env.VITE_ONLYFAST_2027_PROMOTION === 'verified' && <DecemberPromotion review={false} />)}
-        {campaign ? <MarketingFeatures /> : <section
-          id="features"
-          className="of-section of-features"
-          aria-labelledby="of-features-title"
-        >
-          <div className="of-container">
-            <div className="of-section-heading">
-              <div>
-                <p className="of-eyebrow">01 / THE TOOLKIT</p>
-                <h2 id="of-features-title">
-                  LESS GUESSWORK.
-                  <br />
-                  MORE GOOD LAPS.
-                </h2>
-              </div>
-              <p>
-                From the shop to the checkered flag, keep the details that matter together. Build on
-                what worked. Understand what changed.
-              </p>
-            </div>
-            <div className="of-feature-grid">
-              {features.map(({ number, icon: Icon, title, text, detail }) => (
-                <article className="of-feature" key={number}>
-                  <div className="of-feature-top">
-                    <Icon size={27} strokeWidth={1.6} aria-hidden="true" />
-                    <span>{number}</span>
-                  </div>
-                  <h3>{title}</h3>
-                  <p>{text}</p>
-                  <div className="of-feature-detail">{detail}</div>
-                </article>
-              ))}
-            </div>
-            <div className="of-workflow">
-              <span className="of-workflow-label">A BETTER RACE WEEKEND</span>
-              <div>
-                <span>Build your baseline</span>
-                <ChevronRight aria-hidden="true" size={16} />
-                <span>Record each session</span>
-                <ChevronRight aria-hidden="true" size={16} />
-                <span>Review & improve</span>
-              </div>
-              <SiteLink to="/app">
-                Get started <ArrowRight size={16} aria-hidden="true" />
-              </SiteLink>
-            </div>
-          </div>
-        </section>}
-
-        {campaign ? <MarketingMemberships /> : <section id="pricing" className="of-section of-pricing" aria-labelledby="of-pricing-title">
-          <div className="of-container">
-            <div className="of-section-heading">
-              <div>
-                <p className="of-eyebrow">MEMBERSHIP</p>
-                <h2 id="of-pricing-title">
-                  CHOOSE YOUR PLAN.
-                </h2>
-              </div>
-              <p>
-                Start with the essentials. Get more room for your race car, or manage every car and
-                class with Teams.
-              </p>
-            </div>
-            <div className="membership-plans">
-              {PLANS.map(plan => <MembershipPlanCard key={plan.tier} plan={plan}>
-                <SiteLink data-plan-action to={plan.tier === 'rookie' ? '/app' : '/upgrade'}>{plan.buttonText}</SiteLink>
-              </MembershipPlanCard>)}
-            </div>
-            <p className="of-pricing-note">
-              Monthly membership pricing in USD. Store prices and available offers are shown in the
-              app before purchase. Membership limits apply.
-            </p>
-          </div>
-        </section>}
+        {showPromotion && <ProPromotion review={review}><StoreBadges /></ProPromotion>}
+        <MarketingFeatures />
+        <MarketingMemberships />
 
         <section
           id="download"
@@ -305,7 +190,7 @@ export default function PublicHome({ review = false, promotion }: { review?: boo
         >
           <div className="of-container of-download-grid">
             <div>
-              <p className="of-eyebrow">{campaign ? "DOWNLOAD ONLYFAST" : "03 / TAKE IT TO THE TRACK"}</p>
+              <p className="of-eyebrow">DOWNLOAD ONLYFAST</p>
               <h2 id="of-download-title">
                 IN THE SHOP.
                 <br />
@@ -360,6 +245,13 @@ export default function PublicHome({ review = false, promotion }: { review?: boo
             </div>
           </div>
         </section>
+        <section className="of-container of-social" aria-labelledby="of-social-title">
+          <div>
+            <h2 id="of-social-title">Follow the Fast.</h2>
+            <p>Stay connected with OnlyFast for feature updates, racing content, setup tips and behind-the-scenes development.</p>
+          </div>
+          <SocialLinks />
+        </section>
       </main>
 
       <footer id="site-footer" className="of-footer">
@@ -370,6 +262,7 @@ export default function PublicHome({ review = false, promotion }: { review?: boo
                 <img src="/onlyfast-logo.png" alt="OnlyFast" width="170" height="62" />
               </SiteLink>
               <p>Race Smarter, Finish Faster.</p>
+              <SocialLinks compact />
             </div>
             <nav aria-label="Footer navigation">
               {sections.map((section) => (
