@@ -29,6 +29,11 @@
   ],
   "rewrites": [
     {
+      "source": "/:betaPage((?!api/).*)",
+      "has": [{ "type": "host", "value": "beta.onlyfast.app" }],
+      "destination": "/api/personal-beta?page=/:betaPage"
+    },
+    {
       "source": "/((?!api/|assets/).*)",
       "destination": "/index.html"
     }

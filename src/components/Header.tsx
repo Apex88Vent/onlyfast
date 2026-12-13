@@ -12,6 +12,7 @@ import { useBetaFeatures } from '@/hooks/useBetaFeatures';
 import { useMembershipRevision } from '@/hooks/useMembershipRevision';
 import { BETA_FEATURES } from '@/lib/betaFeatures';
 import { NativeUpgradeContext } from '@/contexts/NativeUpgradeContext';
+import PersonalBetaSwitch, { finishPersonalBetaReturn } from './PersonalBetaSwitch';
 
 interface HeaderProps {
   user: User | null;
@@ -61,6 +62,7 @@ const Header: React.FC<HeaderProps> = ({ user, onSignInClick, selectedCar, onBac
 
   const handleSignOut = async () => {
     setShowDropdown(false);
+    finishPersonalBetaReturn();
 
     // Only the stored experimental account role plus its explicit reset flag
     // may trigger this. The Edge Function repeats the same check server-side.
@@ -80,6 +82,12 @@ const Header: React.FC<HeaderProps> = ({ user, onSignInClick, selectedCar, onBac
 
     await supabase.auth.signOut();
   };
+
+  useEffect(() => {
+    finishPersonalBetaReturn();
+    window.addEventListener('pageshow', finishPersonalBetaReturn);
+    return () => window.removeEventListener('pageshow', finishPersonalBetaReturn);
+  }, []);
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -258,6 +266,7 @@ const Header: React.FC<HeaderProps> = ({ user, onSignInClick, selectedCar, onBac
                               </button>
                             </div>
                           )}
+                          <PersonalBetaSwitch key={user.id} ownerId={user.id} />
                           <button
                             onClick={() => { setShowDropdown(false); setSettingsOpen(true); }}
                             role="menuitem"
