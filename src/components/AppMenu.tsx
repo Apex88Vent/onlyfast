@@ -184,10 +184,6 @@ const AppMenu: React.FC<AppMenuProps> = ({ isOpen, onClose, onSelect, activeView
             );
           })}
         </nav>
-
-        <div className="px-4 py-3 border-t border-[#E5E7EB] text-[10px] text-[#9CA3AF]">
-          OnlyFast Setup Assist
-        </div>
       </div>
     </>
   );
