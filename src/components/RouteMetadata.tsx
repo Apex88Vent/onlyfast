@@ -24,7 +24,7 @@ export default function RouteMetadata() {
       );
     document.title =
       pathname === '/' && !isNativeApp
-        ? 'OnlyFast | Race Smarter. Finish Faster.'
+        ? 'OnlyFast | Race Car Setup, AI Setup Assist & Track Trace'
         : 'OnlyFast | Racing Setup & Performance';
   }, [pathname]);
   return null;

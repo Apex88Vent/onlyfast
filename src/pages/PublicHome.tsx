@@ -5,52 +5,19 @@ import {
   ArrowRight,
   BookOpen,
   CalendarDays,
-  Check,
-  ChevronRight,
   Gauge,
   Menu,
   Smartphone,
   Sparkles,
   X,
 } from 'lucide-react';
-import { PLANS } from '@/lib/membership';
-import MembershipPlanCard from '@/components/MembershipPlanCard';
+import { ProPromotion, SocialLinks, MarketingFeatures, MarketingMemberships } from './Marketing2027';
 import './public-home.css';
 
 const storeLinks = {
   apple: 'https://apps.apple.com/us/app/onlyfast/id6792149373',
   google: 'https://play.google.com/store/apps/details?id=app.onlyfast',
 };
-const features = [
-  {
-    number: '01',
-    icon: BookOpen,
-    title: 'Setup Notebook',
-    text: 'Record, organize, and compare race car setups across sessions and race weekends.',
-    detail: 'Your baseline. Every adjustment. All in one place.',
-  },
-  {
-    number: '02',
-    icon: Sparkles,
-    title: 'Setup Assist',
-    text: 'Get intelligent setup recommendations based on vehicle settings, driver feedback, and available performance information.',
-    detail: 'Turn what the car is telling you into your next change.',
-  },
-  {
-    number: '03',
-    icon: CalendarDays,
-    title: 'Race Weekend Management',
-    text: 'Manage race schedules, sessions, results, and your performance history.',
-    detail: 'Stay organized from Hot Laps through the Main Event.',
-  },
-  {
-    number: '04',
-    icon: Gauge,
-    title: 'Timing & Telemetry',
-    text: 'Track lap times, upload timing results, and connect supported OnlyLaps session information.',
-    detail: 'OnlyLaps access depends on supported sessions and availability.',
-  },
-];
 const sections = ['Features', 'Pricing', 'Download'];
 
 function StoreBadges() {
@@ -90,6 +57,8 @@ function StoreBadges() {
 }
 
 export default function PublicHome() {
+  const showPromotion = import.meta.env.VITE_ONLYFAST_2027_MARKETING === 'true' &&
+    import.meta.env.VITE_ONLYFAST_2027_PROMOTION === 'verified';
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -104,7 +73,7 @@ export default function PublicHome() {
     return () => window.removeEventListener('keydown', close);
   }, [menuOpen]);
   return (
-    <div className="of-public">
+    <div className="of-public of-campaign">
       <a className="of-skip" href="#main-content">
         Skip to content
       </a>
@@ -158,15 +127,12 @@ export default function PublicHome() {
           <div className="of-container of-hero-grid">
             <div className="of-hero-copy">
               <div className="of-hero-intro">
-                <h1 id="of-hero-title">
-                  RACE SMARTER.
-                  <br />
-                  <span>FINISH FASTER.</span>
-                </h1>
+                <p className="of-eyebrow"><span /> COMING IN 2027</p>
+                <h1 id="of-hero-title">The Next Generation <span>of OnlyFast</span></h1>
               </div>
               <div className="of-hero-details">
                 <p className="of-hero-description">
-                  The race setup and performance management platform built for racers.
+                  More tools. More data. More speed.
                 </p>
                 <div className="of-actions">
                   <Link to="/app" className="of-button of-button-primary">
@@ -177,7 +143,7 @@ export default function PublicHome() {
                   </a>
                 </div>
                 <p className="of-hero-note">
-                  Start free with Rookie. Available on web, iOS & Android.
+                  The 2027 release brings new subscription plans, expanded Setup Assist and integrated Track Trace telemetry in beta.
                 </p>
               </div>
             </div>
@@ -194,12 +160,7 @@ export default function PublicHome() {
               />
             </div>
           </div>
-          <div className="of-hero-bottom of-container">
-            <span>YOUR RACE WEEKEND, CONNECTED.</span>
-            <a href="#features">
-              MEET YOUR NEW PIT TOOL <ArrowDown size={14} aria-hidden="true" />
-            </a>
-          </div>
+
         </section>
 
         <div className="of-discipline-strip" aria-label="Racing disciplines">
@@ -209,86 +170,13 @@ export default function PublicHome() {
             <i aria-hidden="true">/</i>
             <strong>PAVEMENT OVAL</strong>
             <i aria-hidden="true">/</i>
-            <strong>ROAD COURSE</strong>
-            <i aria-hidden="true">/</i>
-            <strong>AND MORE</strong>
+            <strong>ROAD RACING</strong>
           </div>
         </div>
 
-        <section
-          id="features"
-          className="of-section of-features"
-          aria-labelledby="of-features-title"
-        >
-          <div className="of-container">
-            <div className="of-section-heading">
-              <div>
-                <p className="of-eyebrow">01 / THE TOOLKIT</p>
-                <h2 id="of-features-title">
-                  LESS GUESSWORK.
-                  <br />
-                  MORE GOOD LAPS.
-                </h2>
-              </div>
-              <p>
-                From the shop to the checkered flag, keep the details that matter together. Build on
-                what worked. Understand what changed.
-              </p>
-            </div>
-            <div className="of-feature-grid">
-              {features.map(({ number, icon: Icon, title, text, detail }) => (
-                <article className="of-feature" key={number}>
-                  <div className="of-feature-top">
-                    <Icon size={27} strokeWidth={1.6} aria-hidden="true" />
-                    <span>{number}</span>
-                  </div>
-                  <h3>{title}</h3>
-                  <p>{text}</p>
-                  <div className="of-feature-detail">{detail}</div>
-                </article>
-              ))}
-            </div>
-            <div className="of-workflow">
-              <span className="of-workflow-label">A BETTER RACE WEEKEND</span>
-              <div>
-                <span>Build your baseline</span>
-                <ChevronRight aria-hidden="true" size={16} />
-                <span>Record each session</span>
-                <ChevronRight aria-hidden="true" size={16} />
-                <span>Review & improve</span>
-              </div>
-              <Link to="/app">
-                Get started <ArrowRight size={16} aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        <section id="pricing" className="of-section of-pricing" aria-labelledby="of-pricing-title">
-          <div className="of-container">
-            <div className="of-section-heading">
-              <div>
-                <p className="of-eyebrow">MEMBERSHIP</p>
-                <h2 id="of-pricing-title">
-                  CHOOSE YOUR PLAN.
-                </h2>
-              </div>
-              <p>
-                Start with the essentials. Get more room for your race car, or manage every car and
-                class with Teams.
-              </p>
-            </div>
-            <div className="membership-plans">
-              {PLANS.map(plan => <MembershipPlanCard key={plan.tier} plan={plan}>
-                <Link data-plan-action to={plan.tier === 'rookie' ? '/app' : '/upgrade'}>{plan.buttonText}</Link>
-              </MembershipPlanCard>)}
-            </div>
-            <p className="of-pricing-note">
-              Monthly membership pricing in USD. Store prices and available offers are shown in the
-              app before purchase. Membership limits apply.
-            </p>
-          </div>
-        </section>
+        {showPromotion && <ProPromotion><StoreBadges /></ProPromotion>}
+        <MarketingFeatures />
+        <MarketingMemberships />
 
         <section
           id="download"
@@ -297,7 +185,7 @@ export default function PublicHome() {
         >
           <div className="of-container of-download-grid">
             <div>
-              <p className="of-eyebrow">03 / TAKE IT TO THE TRACK</p>
+              <p className="of-eyebrow">DOWNLOAD ONLYFAST</p>
               <h2 id="of-download-title">
                 IN THE SHOP.
                 <br />
@@ -352,6 +240,13 @@ export default function PublicHome() {
             </div>
           </div>
         </section>
+        <section className="of-container of-social" aria-labelledby="of-social-title">
+          <div>
+            <h2 id="of-social-title">Follow the Fast.</h2>
+            <p>Stay connected with OnlyFast for feature updates, racing content, setup tips and behind-the-scenes development.</p>
+          </div>
+          <SocialLinks />
+        </section>
       </main>
 
       <footer id="site-footer" className="of-footer">
@@ -362,6 +257,7 @@ export default function PublicHome() {
                 <img src="/onlyfast-logo.png" alt="OnlyFast" width="170" height="62" />
               </Link>
               <p>Race Smarter, Finish Faster.</p>
+              <SocialLinks compact />
             </div>
             <nav aria-label="Footer navigation">
               {sections.map((section) => (
