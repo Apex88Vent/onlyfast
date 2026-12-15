@@ -1,27 +1,40 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowRight, BarChart3, BookOpen, CalendarDays, Route, ScanLine, Sparkles, Check,
-  ClipboardCheck, Wrench, Share2, Facebook, Instagram, Youtube, Smartphone, Infinity as Unlimited,
+  ClipboardCheck, Wrench, Share2, Facebook, Instagram, Youtube, Smartphone, Play, Infinity as Unlimited,
 } from 'lucide-react';
-import { channelUrl, marketing, type ProOffer } from './marketingConfig';
+import { channelUrl, marketing, storeLinks, videoId, type ProOffer } from './marketingConfig';
 import GForcePreview from './GForcePreview';
+
+function enrollmentDestination() {
+  if (typeof navigator === 'undefined') return '#promo-mobile-stores';
+  if (/Android/i.test(navigator.userAgent)) return storeLinks.google;
+  if (/iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) return storeLinks.apple;
+  return '#promo-mobile-stores';
+}
 
 export function Promotion({ festive, offer, accepting, existingOnly, children }: {
   festive: boolean; offer: ProOffer; accepting: boolean; existingOnly: boolean; children: ReactNode;
 }) {
   const { christmas, pro } = marketing;
-  const copy = festive ? christmas : { label: pro.label, headline: offer.headline };
+  const enrolling = accepting && offer === pro;
+  const destination = enrolling ? enrollmentDestination() : null;
+  const store = destination?.startsWith('https:');
   return <aside id="pro-offer" className="of-container of-promo" aria-labelledby="of-promo-title">
     <div>
-      <p className="of-eyebrow">{copy.label}</p>
-      <h2 id="of-promo-title">{copy.headline}</h2>
-      {festive && <p>{christmas.intro}</p>}
-      <p className="of-lock">{offer.price}</p>
+      <p className="of-eyebrow">{festive ? christmas.label : pro.label}</p>
+      <h2 id="of-promo-title" className={enrolling ? 'of-lock' : undefined}>{enrolling ? offer.price : offer.headline}</h2>
+      {!enrolling && <p className="of-lock">{offer.price}</p>}
       <p>{offer.description}</p>
+      {enrolling && <p className="of-promo-benefit">{pro.benefit}<br />{pro.trackTrace}</p>}
     </div>
     <div className="of-promo-action" role="group" aria-labelledby="of-lock-title">
-      <strong id="of-lock-title"><Smartphone size={20} aria-hidden="true" />{existingOnly ? 'Already on Pro?' : offer.action}</strong>
-      {children}
+      {destination ? <a id="lock-in-your-price" href={destination} target={store ? '_blank' : undefined}
+        rel={store ? 'noopener noreferrer' : undefined} className="of-button of-button-primary">
+        <span id="of-lock-title">{offer.action}</span><ArrowRight size={17} aria-hidden="true" />
+      </a> : <strong id="of-lock-title"><Smartphone size={20} aria-hidden="true" />{existingOnly ? 'Already on Pro?' : offer.action}</strong>}
+      {!store && <div id="promo-mobile-stores">{children}</div>}
       {accepting && <p>{pro.storePrices.map(price => <span key={price}>{price}</span>)}</p>}
       {offer.terms && <small>{offer.terms}</small>}
     </div>
@@ -29,11 +42,26 @@ export function Promotion({ festive, offer, accepting, existingOnly, children }:
 }
 
 export function PromoVideo({ id }: { id: string }) {
-  return <section className="of-container of-video" aria-label={marketing.video.title}>
-    <iframe src={`https://www.youtube-nocookie.com/embed/${id}`} title={marketing.video.title}
-      loading="lazy" referrerPolicy="strict-origin-when-cross-origin"
-      allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
-    <a className="of-button of-button-primary" href="#download">Download OnlyFast <ArrowRight aria-hidden="true" size={18} /></a>
+  const [playing, setPlaying] = useState(false);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const { video } = marketing;
+  const thumbnail = id === videoId(video.urlOrId) ? video.thumbnail : `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+  useEffect(() => { if (playing) frame.current?.focus(); }, [playing]);
+
+  return <section className="of-container of-video" aria-labelledby="of-video-title">
+    <h2 id="of-video-title">{video.heading}</h2>
+    <div className="of-video-frame">
+      {playing ? <iframe ref={frame} src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1`}
+        title={video.title} loading="lazy" referrerPolicy="strict-origin-when-cross-origin"
+        allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen width="1280" height="720" /> :
+        <button type="button" onClick={() => setPlaying(true)} aria-label={`Play ${video.title}`}>
+          <img src={thumbnail} alt="" loading="lazy" width="640" height="480" />
+          <span className="of-video-play" aria-hidden="true"><Play size={32} fill="currentColor" /></span>
+        </button>}
+    </div>
+    <a href={`https://www.youtube.com/watch?v=${id}`} target="_blank" rel="noopener noreferrer">
+      Watch on YouTube <ArrowRight size={14} aria-hidden="true" />
+    </a>
   </section>;
 }
 
@@ -98,18 +126,18 @@ export function MarketingFeatures() {
 
 // Display only. Matches subscription2027Catalog and tierLimits on develop/onlyfast-2027.
 const plans = [
-  { name: 'Sportsman', monthly: '4.99' },
-  { name: 'Pro', monthly: '7.99', annual: '60' },
   { name: 'Factory', monthly: '14.99' },
+  { name: 'Pro', monthly: '7.99', annual: '60' },
+  { name: 'Sportsman', monthly: '4.99' },
 ];
 const comparison = [
-  ['Car classes', '1', '1', 'Unlimited'],
-  ['Active base setups', '2', 'Unlimited', 'Unlimited'],
-  ['Active race-weekend saves', '5', 'Unlimited', 'Unlimited'],
-  ['Editing window', '48 hours', 'Unlimited', 'Unlimited'],
-  ['Timing scans per race weekend', '2', 'Unlimited', 'Unlimited'],
-  ['Setup Assist per race weekend', '1', 'Unlimited', 'Unlimited'],
-  ['Track Trace (beta)', false, true, true],
+  ['Car classes', 'Unlimited', '1', '1'],
+  ['Active base setups', 'Unlimited', 'Unlimited', '2'],
+  ['Active race setups', 'Unlimited', 'Unlimited', '5'],
+  ['Editing window', 'Unlimited', 'Unlimited', '48 hours'],
+  ['Timing scans', 'Unlimited', 'Unlimited', '2'],
+  ['Setup Assist', 'Unlimited', 'Unlimited', '1'],
+  ['Track Trace (beta)', true, true, false],
   ['Ad-free', true, true, true],
 ] as const;
 
@@ -120,11 +148,12 @@ function Benefit({ value }: { value: string | boolean }) {
 }
 
 function Price({ plan }: { plan: typeof plans[number] }) {
-  return <>
+  return <div className="of-matrix-plan">
+    <span className="of-plan-recommendation">{plan.annual && 'Recommended'}</span>
     <strong>{plan.name}</strong>
     <span className="of-rate">${plan.monthly}<small>/month</small></span>
-    {plan.annual && <span className="of-plan-annual">or ${plan.annual}/year · Save ≈37%</span>}
-  </>;
+    <span className="of-plan-annual">{plan.annual && <>or ${plan.annual}/year<small>Save ≈37%</small></>}</span>
+  </div>;
 }
 
 export function MarketingMemberships({ offer }: { offer: ProOffer | null }) {
@@ -134,7 +163,8 @@ export function MarketingMemberships({ offer }: { offer: ProOffer | null }) {
       <div className="of-section-heading">
         <h2 id="of-pricing-title">Built for every level of racing.</h2>
       </div>
-      <table className="of-matrix" aria-label="Upcoming 2027 membership comparison">
+      <table className="of-matrix" aria-label="Upcoming 2027 membership comparison" aria-describedby="of-pricing-terms">
+        <colgroup><col className="of-feature-column" /><col span={3} /></colgroup>
         <thead><tr>
           <th scope="col"><span className="of-legend"><Unlimited size={22} aria-hidden="true" /> Unlimited</span></th>
           {plans.map(plan => <th key={plan.name} scope="col"><Price plan={plan} /></th>)}
@@ -146,26 +176,13 @@ export function MarketingMemberships({ offer }: { offer: ProOffer | null }) {
           </tr>
         ))}</tbody>
       </table>
-      <div className="of-mobile-plans">
-        {plans.map((plan, i) => (
-          <article key={plan.name} className={plan.annual ? 'of-plan of-plan-featured' : 'of-plan'}>
-            <h3><Price plan={plan} /></h3>
-            {i === 0 ? (
-              <dl>{comparison.map(([label, value]) => (
-                <div key={label}><dt>{label}</dt><dd><Benefit value={value} /></dd></div>
-              ))}</dl>
-            ) : (
-              <ul>{(plan.annual
-                ? ['1 car class', 'Unlimited base setups, race-weekend saves and editing',
-                  'Unlimited timing scans and Setup Assist', 'Track Trace (beta)', 'Ad-free']
-                : ['Unlimited car classes', 'Everything in Pro', 'Ad-free']
-              ).map(item => <li key={item}><Check size={18} aria-hidden="true" />{item}</li>)}</ul>
-            )}
-          </article>
-        ))}
-      </div>
-      <p className="of-pricing-note">USD. Savings vs. 12 monthly payments. Store prices and offers vary.</p>
-      {offer && <a className="of-reminder" href="#pro-offer">{offer.reminder} <ArrowRight size={18} aria-hidden="true" /></a>}
+      <p id="of-pricing-terms" className="of-pricing-note">
+        Sportsman timing scans and Setup Assist allowances are per race weekend.<br />
+        USD. Savings vs. 12 monthly payments. Store prices and offers vary.
+      </p>
+      {offer && <a className="of-reminder" href={offer === marketing.pro ? '#lock-in-your-price' : '#pro-offer'}>
+        {offer.reminder} <ArrowRight size={18} aria-hidden="true" />
+      </a>}
     </div>
   </section>;
 }

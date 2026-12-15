@@ -1,14 +1,25 @@
 import { useEffect, useState } from 'react';
-import { campaignAt, verifiedProtection } from './marketingConfig';
+import { campaignAt, marketing, verifiedProtection } from './marketingConfig';
 
 const verified = verifiedProtection(
   import.meta.env.VITE_ONLYFAST_2027_MARKETING,
   import.meta.env.VITE_ONLYFAST_2027_PROMOTION,
 );
+const config = {
+  ...marketing,
+  christmas: {
+    ...marketing.christmas,
+    enabled: marketing.christmas.enabled && import.meta.env.VITE_ONLYFAST_CHRISTMAS_THEME !== 'false',
+  },
+  video: {
+    ...marketing.video,
+    urlOrId: import.meta.env.VITE_ONLYFAST_PROMO_VIDEO ?? marketing.video.urlOrId,
+  },
+};
 
 export function useCampaign() {
   const [now, setNow] = useState(Date.now);
-  const campaign = campaignAt(now, verified);
+  const campaign = campaignAt(now, verified, config);
   const { nextChange } = campaign;
   useEffect(() => {
     let timer: number;

@@ -43,17 +43,26 @@ export const marketing = {
     headline: 'More Speed. Same Price.',
     price: '$5/month. Forever.',
     description: 'Join Pro before January 1 and keep your rate.',
+    benefit: 'All new Pro features. Same monthly price.',
+    trackTrace: 'Includes Track Trace when released.',
     action: 'Lock In Your Price',
     terms: 'US monthly rates. Enroll before midnight Pacific on January 1, 2027. Maintain your qualifying subscription to retain your rate.',
     reminder: 'Why wait? Lock in Pro for $5 forever.',
   },
   video: {
     enabled: true,
-    urlOrId: '',
+    urlOrId: '0cSKM5S743g',
     expiresAt: holidayEnd as string | null, // Use null for an evergreen video.
-    title: 'OnlyFast racing preview',
+    title: 'OnlyFast Christmas promotional video',
+    heading: 'Unwrap More Speed.',
+    thumbnail: '/marketing/christmas-video-thumbnail.jpg',
   },
   youtubeChannel: '',
+};
+
+export const storeLinks = {
+  apple: 'https://apps.apple.com/us/app/onlyfast/id6792149373',
+  google: 'https://play.google.com/store/apps/details?id=app.onlyfast',
 };
 
 function youtubeUrl(input: string) {

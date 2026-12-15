@@ -21,6 +21,7 @@ test('only the verified flag combination permits a future price promise', () => 
   assert.equal(offer, marketing.pro);
   assert.equal(offer?.price, '$5/month. Forever.');
   assert.equal(offer?.description, 'Join Pro before January 1 and keep your rate.');
+  assert.equal(offer && 'trackTrace' in offer ? offer.trackTrace : '', 'Includes Track Trace when released.');
   assert.match(offer?.terms ?? '', /Pacific.*qualifying subscription/);
 });
 
@@ -56,6 +57,7 @@ test('seasonal visuals, promo and video have independent switches', () => {
 });
 
 test('only valid YouTube IDs and trusted URLs can make a player or channel link', () => {
+  assert.equal(campaignAt(eligibilityEnd - 1, false).video, '0cSKM5S743g');
   for (const input of [id, 'https://www.youtube.com/watch?v=' + id + '&t=5',
     'https://youtu.be/' + id + '?si=x', 'https://youtube.com/shorts/' + id,
     'https://www.youtube-nocookie.com/embed/' + id]) assert.equal(videoId(input), id);

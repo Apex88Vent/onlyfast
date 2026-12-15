@@ -14,13 +14,10 @@ import {
 } from 'lucide-react';
 import { Promotion, PromoVideo, SocialLinks, MarketingFeatures, MarketingMemberships } from './Marketing2027';
 import { useCampaign } from './useCampaign';
+import { storeLinks } from './marketingConfig';
 import './public-home.css';
 import './christmas.css';
 
-const storeLinks = {
-  apple: 'https://apps.apple.com/us/app/onlyfast/id6792149373',
-  google: 'https://play.google.com/store/apps/details?id=app.onlyfast',
-};
 const sections = ['Features', 'Pricing', 'Download'];
 
 function StoreBadges() {
@@ -76,7 +73,7 @@ export default function PublicHome() {
   }, [menuOpen]);
   return (
     <div className={festive ? 'of-public of-campaign of-christmas' : 'of-public of-campaign'}>
-      {festive && <div className="of-snowfall" aria-hidden="true" />}
+      {festive && <div className="of-snowfall" aria-hidden="true"><span /></div>}
       <a className="of-skip" href="#main-content">
         Skip to content
       </a>
@@ -179,10 +176,12 @@ export default function PublicHome() {
           </div>
         </div>
 
-        {offer && <Promotion festive={festive} offer={offer} accepting={accepting} existingOnly={existingOnly}>
-          {existingOnly ? <Link className="of-button of-button-primary" to="/app">{offer.action}</Link> : <StoreBadges />}
-        </Promotion>}
-        {video && <PromoVideo id={video} />}
+        {(offer || video) && <div className={`of-container of-campaign-media${offer && video ? ' of-campaign-pair' : ''}`}>
+          {offer && <Promotion festive={festive} offer={offer} accepting={accepting} existingOnly={existingOnly}>
+            {existingOnly ? <Link className="of-button of-button-primary" to="/app">{offer.action}</Link> : <StoreBadges />}
+          </Promotion>}
+          {video && <PromoVideo id={video} key={video} />}
+        </div>}
         <MarketingFeatures />
         <MarketingMemberships offer={offer} />
 

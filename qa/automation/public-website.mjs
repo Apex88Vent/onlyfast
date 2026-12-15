@@ -65,6 +65,7 @@ async function fixture({
       else if (url.pathname.includes('/auth/v1/user')) data = user;
       else if (url.pathname.includes('/auth/v1/logout')) data = {};
       else if (url.pathname.includes('/auth/v1/recover')) data = {};
+      else if (url.pathname.endsWith('/rpc/get_onlyfast_test_tier')) data = null;
       else if (url.pathname.includes('/rpc/get_active_race_class_state'))
         data = {
           active_class: 'Winged Sprint Cars',
@@ -123,22 +124,23 @@ try {
     const { page, context, errors, requests } = await fixture();
     await go(page);
     await hero(page).waitFor();
-    assert.equal(await page.title(), 'OnlyFast | Race Smarter. Finish Faster.');
+    assert.equal(await page.title(), 'OnlyFast | Race Car Setup, AI Setup Assist & Track Trace');
     assert.equal(
       await page.locator('link[rel=canonical]').getAttribute('href'),
       'https://onlyfast.app/',
     );
     assert.equal(await page.locator('meta[name=robots]').getAttribute('content'), 'index, follow');
-    assert.equal(await page.locator('.of-feature').count(), 4);
-    assert.equal(await page.locator('.of-plan').count(), 3);
+    assert.equal(await page.locator('.of-highlight').count(), 3);
+    assert.equal(await page.locator('.of-campaign-toolkit .of-feature').count(), 6);
+    assert.equal(await page.getByRole('table', { name: 'Upcoming 2027 membership comparison' }).getByRole('columnheader').count(), 4);
     assert.equal(
-      await page
+      await page.locator('#download')
         .getByRole('link', { name: 'Download OnlyFast on the Apple App Store' })
         .getAttribute('href'),
       'https://apps.apple.com/us/app/onlyfast/id6792149373',
     );
     assert.equal(
-      await page.getByRole('link', { name: 'Get OnlyFast on Google Play' }).getAttribute('href'),
+      await page.locator('#download').getByRole('link', { name: 'Get OnlyFast on Google Play' }).getAttribute('href'),
       'https://play.google.com/store/apps/details?id=app.onlyfast',
     );
     await page.locator('#download').scrollIntoViewIfNeeded();
@@ -208,7 +210,7 @@ try {
     assert.equal(new URL(page.url()).pathname, '/login');
     await page.goBack();
     await hero(page).waitFor();
-    await page.getByRole('link', { name: 'Launch Web App', exact: true }).click();
+    await page.locator('.of-hero').getByRole('link', { name: 'Launch Web App', exact: true }).click();
     await dialog(page).waitFor();
     assert.equal(new URL(page.url()).pathname, '/app');
     await page.keyboard.press('Escape');
@@ -240,7 +242,7 @@ try {
     await page.addInitScript(() => {
       window.__marketingSeen = false;
       new MutationObserver(() => {
-        if (document.querySelector('#of-hero-title')) window.__marketingSeen = true;
+        if (document.querySelector('#of-hero-title, .of-christmas')) window.__marketingSeen = true;
       }).observe(document, { childList: true, subtree: true });
     });
     await go(page, '/?shared=keep#details');
@@ -264,6 +266,7 @@ try {
       await go(page, '/?nativeApp=true');
       await page.getByRole('heading', { name: 'Welcome to OnlyFast', exact: true }).waitFor();
       assert.equal(await hero(page).count(), 0);
+      assert.equal(await page.locator('.of-christmas').count(), 0);
       assert.equal(
         await page.evaluate(() => localStorage.getItem('onlyfast_hide_external_payments')),
         'true',
@@ -280,6 +283,7 @@ try {
       await page.reload({ waitUntil: 'domcontentloaded' });
       await page.getByRole('button', { name: 'Open menu' }).waitFor();
       assert.equal(await hero(page).count(), 0);
+      assert.equal(await page.locator('.of-christmas').count(), 0);
       await context.close();
     }
   });
