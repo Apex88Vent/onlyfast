@@ -6,13 +6,16 @@ import {
   BookOpen,
   CalendarDays,
   Gauge,
+  Gift,
   Menu,
   Smartphone,
   Sparkles,
   X,
 } from 'lucide-react';
-import { ProPromotion, SocialLinks, MarketingFeatures, MarketingMemberships } from './Marketing2027';
+import { Promotion, PromoVideo, SocialLinks, MarketingFeatures, MarketingMemberships } from './Marketing2027';
+import { useCampaign } from './useCampaign';
 import './public-home.css';
+import './christmas.css';
 
 const storeLinks = {
   apple: 'https://apps.apple.com/us/app/onlyfast/id6792149373',
@@ -57,8 +60,7 @@ function StoreBadges() {
 }
 
 export default function PublicHome() {
-  const showPromotion = import.meta.env.VITE_ONLYFAST_2027_MARKETING === 'true' &&
-    import.meta.env.VITE_ONLYFAST_2027_PROMOTION === 'verified';
+  const { festive, offer, accepting, existingOnly, video } = useCampaign();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -73,7 +75,8 @@ export default function PublicHome() {
     return () => window.removeEventListener('keydown', close);
   }, [menuOpen]);
   return (
-    <div className="of-public of-campaign">
+    <div className={festive ? 'of-public of-campaign of-christmas' : 'of-public of-campaign'}>
+      {festive && <div className="of-snowfall" aria-hidden="true" />}
       <a className="of-skip" href="#main-content">
         Skip to content
       </a>
@@ -127,8 +130,8 @@ export default function PublicHome() {
           <div className="of-container of-hero-grid">
             <div className="of-hero-copy">
               <div className="of-hero-intro">
-                <p className="of-eyebrow"><span /> COMING IN 2027</p>
-                <h1 id="of-hero-title">The Next Generation <span>of OnlyFast</span></h1>
+                <p className="of-eyebrow"><span /> NEW FOR 2027</p>
+                <h1 id="of-hero-title">The Next Generation <span>of OnlyFast.</span></h1>
               </div>
               <div className="of-hero-details">
                 <p className="of-hero-description">
@@ -143,8 +146,11 @@ export default function PublicHome() {
                   </a>
                 </div>
                 <p className="of-hero-note">
-                  The 2027 release brings new subscription plans, expanded Setup Assist and integrated Track Trace telemetry in beta.
+                  Setups. AI assistance. GPS telemetry. One app.
                 </p>
+                {offer && <a className="of-offer-link" href="#pro-offer">
+                  <Gift size={19} aria-hidden="true" /> {accepting ? <>{offer.price} · {offer.action}</> : offer.reminder} <ArrowRight size={16} aria-hidden="true" />
+                </a>}
               </div>
             </div>
             <div className="of-hero-visual">
@@ -165,7 +171,6 @@ export default function PublicHome() {
 
         <div className="of-discipline-strip" aria-label="Racing disciplines">
           <div className="of-container">
-            <span>BUILT AROUND YOUR RACING</span>
             <strong>DIRT OVAL</strong>
             <i aria-hidden="true">/</i>
             <strong>PAVEMENT OVAL</strong>
@@ -174,9 +179,12 @@ export default function PublicHome() {
           </div>
         </div>
 
-        {showPromotion && <ProPromotion><StoreBadges /></ProPromotion>}
+        {offer && <Promotion festive={festive} offer={offer} accepting={accepting} existingOnly={existingOnly}>
+          {existingOnly ? <Link className="of-button of-button-primary" to="/app">{offer.action}</Link> : <StoreBadges />}
+        </Promotion>}
+        {video && <PromoVideo id={video} />}
         <MarketingFeatures />
-        <MarketingMemberships />
+        <MarketingMemberships offer={offer} />
 
         <section
           id="download"
@@ -185,7 +193,6 @@ export default function PublicHome() {
         >
           <div className="of-container of-download-grid">
             <div>
-              <p className="of-eyebrow">DOWNLOAD ONLYFAST</p>
               <h2 id="of-download-title">
                 IN THE SHOP.
                 <br />
@@ -194,12 +201,11 @@ export default function PublicHome() {
                 <span>IN YOUR POCKET.</span>
               </h2>
               <p>
-                Your setups and race weekend tools, wherever racing takes you. Download OnlyFast for
-                iOS or Android, or open the web app in your browser.
+                Your entire race weekend. Wherever you go.
               </p>
               <StoreBadges />
               <Link className="of-download-web" to="/app">
-                Prefer a bigger screen? Launch the Web App{' '}
+                Launch Web App{' '}
                 <ArrowRight size={16} aria-hidden="true" />
               </Link>
             </div>
@@ -236,14 +242,13 @@ export default function PublicHome() {
                 </div>
                 <small>WEB · iOS · ANDROID</small>
               </div>
-              <span className="of-art-caption">ONE PLATFORM. EVERY RACE WEEKEND.</span>
             </div>
           </div>
         </section>
         <section className="of-container of-social" aria-labelledby="of-social-title">
           <div>
             <h2 id="of-social-title">Follow the Fast.</h2>
-            <p>Stay connected with OnlyFast for feature updates, racing content, setup tips and behind-the-scenes development.</p>
+            <p>Racing. Updates. Behind the scenes.</p>
           </div>
           <SocialLinks />
         </section>
@@ -256,7 +261,6 @@ export default function PublicHome() {
               <Link to="/" aria-label="OnlyFast homepage">
                 <img src="/onlyfast-logo.png" alt="OnlyFast" width="170" height="62" />
               </Link>
-              <p>Race Smarter, Finish Faster.</p>
               <SocialLinks compact />
             </div>
             <nav aria-label="Footer navigation">

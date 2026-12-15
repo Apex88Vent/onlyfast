@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 180 180" width="180" height="180">
+<defs>
+<radialGradient id="red" cx=".3" cy=".2" r=".8"><stop stop-color="#ffb6a0"/><stop offset=".25" stop-color="#f64746"/><stop offset=".76" stop-color="#b61835"/><stop offset="1" stop-color="#73051a"/></radialGradient>
+<radialGradient id="gold" cx=".3" cy=".2" r=".8"><stop stop-color="white"/><stop offset=".38" stop-color="#ffe590"/><stop offset=".8" stop-color="#ca862d"/><stop offset="1" stop-color="#925120"/></radialGradient>
+<radialGradient id="light"><stop stop-color="#fff"/><stop offset=".2" stop-color="#ffedb4"/><stop offset=".28" stop-color="#ffd277" stop-opacity=".65"/><stop offset="1" stop-color="#ffca66" stop-opacity="0"/></radialGradient>
+<g id="fir" stroke-linecap="round" fill="none">
+<path d="M0 0L37 0" stroke="#275245" stroke-width="2"/><path stroke="#0d493e" stroke-width="2.5" d="M0.0 0l5 -9M0.0 0l5 9M2.1 0l5 -9M2.1 0l5 9M4.2 0l6 -8M4.2 0l6 8M6.3 0l6 -8M6.3 0l6 8M8.4 0l6 -7M8.4 0l6 7M10.5 0l7 -7M10.5 0l7 7M12.6 0l7 -7M12.6 0l7 7M14.7 0l7 -6M14.7 0l7 6M16.8 0l8 -6M16.8 0l8 6M18.9 0l8 -5M18.9 0l8 5M21.0 0l8 -5M21.0 0l8 5M23.1 0l9 -5M23.1 0l9 5M25.2 0l9 -4M25.2 0l9 4M27.3 0l9 -4M27.3 0l9 4"/>
+<path stroke="#22705b" stroke-width="1.9" d="M0.8 0l6 -7M0.8 0l6 7M2.9 0l6 -6M2.9 0l6 6M5.0 0l7 -6M5.0 0l7 6M7.1 0l7 -6M7.1 0l7 6M9.2 0l7 -6M9.2 0l7 6M11.3 0l8 -5M11.3 0l8 5M13.4 0l8 -5M13.4 0l8 5M15.5 0l8 -5M15.5 0l8 5M17.6 0l9 -4M17.6 0l9 4M19.7 0l9 -4M19.7 0l9 4M21.8 0l9 -4M21.8 0l9 4M23.9 0l10 -3M23.9 0l10 3M26.0 0l10 -3M26.0 0l10 3M28.1 0l10 -3M28.1 0l10 3"/>
+<path stroke="#539572" stroke-width="1.2" d="M1.6 0l7 -4M1.6 0l7 4M3.7 0l7 -4M3.7 0l7 4M5.8 0l8 -4M5.8 0l8 4M7.9 0l8 -4M7.9 0l8 4M10.0 0l8 -4M10.0 0l8 4M12.1 0l9 -3M12.1 0l9 3M14.2 0l9 -3M14.2 0l9 3M16.3 0l9 -3M16.3 0l9 3M18.4 0l10 -3M18.4 0l10 3M20.5 0l10 -3M20.5 0l10 3M22.6 0l10 -2M22.6 0l10 2M24.7 0l11 -2M24.7 0l11 2M26.8 0l11 -2M26.8 0l11 2M28.9 0l11 -2M28.9 0l11 2"/>
+<path d="M11 -5l6 -3m3 5 6 -3m-14 9 5 3m11 -7 9 -2" stroke="#c4e0ca" opacity=".7"/></g>
+<g id="sprig"><use xlink:href="#fir" transform="rotate(-35)"/><use xlink:href="#fir" transform="rotate(28)"/><use xlink:href="#fir" transform="translate(6) rotate(-14)"/><use xlink:href="#fir" transform="translate(11) rotate(8)"/></g>
+<g id="berries" fill="url(#red)"><circle r="4"/><circle cx="7" cy="-3" r="3.5"/><circle cx="5" cy="4" r="3"/></g>
+</defs><circle cx="90" cy="90" r="61" fill="none" stroke="#114537" stroke-width="31"/><use xlink:href="#sprig" transform="rotate(0 90 90) translate(90 29) rotate(14) scale(.87)"/>
+<use xlink:href="#sprig" transform="rotate(15 90 90) translate(90 29) rotate(14) scale(.87)"/>
+<use xlink:href="#sprig" transform="rotate(30 90 90) translate(90 29) rotate(14) scale(.87)"/>
+<use xlink:href="#sprig" transform="rotate(45 90 90) translate(90 29) rotate(14) scale(.87)"/>
+<use xlink:href="#sprig" transform="rotate(60 90 90) translate(90 29) rotate(14) scale(.87)"/>
+<use xlink:href="#sprig" transform="rotate(75 90 90) translate(90 29) rotate(14) scale(.87)"/>
+<use xlink:href="#sprig" transform="rotate(90 90 90) translate(90 29) rotate(14) scale(.87)"/>
+<use xlink:href="#sprig" transform="rotate(105 90 90) translate(90 29) rotate(14) scale(.87)"/>
+<use xlink:href="#sprig" transform="rotate(120 90 90) translate(90 29) rotate(14) scale(.87)"/>
+<use xlink:href="#sprig" transform="rotate(135 90 90) translate(90 29) rotate(14) scale(.87)"/>
+<use xlink:href="#sprig" transform="rotate(150 90 90) translate(90 29) rotate(14) scale(.87)"/>
+<use xlink:href="#sprig" transform="rotate(165 90 90) translate(90 29) rotate(14) scale(.87)"/>
+<use xlink:href="#sprig" transform="rotate(180 90 90) translate(90 29) rotate(14) scale(.87)"/>
+<use xlink:href="#sprig" transform="rotate(195 90 90) translate(90 29) rotate(14) scale(.87)"/>
+<use xlink:href="#sprig" transform="rotate(210 90 90) translate(90 29) rotate(14) scale(.87)"/>
+<use xlink:href="#sprig" transform="rotate(225 90 90) translate(90 29) rotate(14) scale(.87)"/>
+<use xlink:href="#sprig" transform="rotate(240 90 90) translate(90 29) rotate(14) scale(.87)"/>
+<use xlink:href="#sprig" transform="rotate(255 90 90) translate(90 29) rotate(14) scale(.87)"/>
+<use xlink:href="#sprig" transform="rotate(270 90 90) translate(90 29) rotate(14) scale(.87)"/>
+<use xlink:href="#sprig" transform="rotate(285 90 90) translate(90 29) rotate(14) scale(.87)"/>
+<use xlink:href="#sprig" transform="rotate(300 90 90) translate(90 29) rotate(14) scale(.87)"/>
+<use xlink:href="#sprig" transform="rotate(315 90 90) translate(90 29) rotate(14) scale(.87)"/>
+<use xlink:href="#sprig" transform="rotate(330 90 90) translate(90 29) rotate(14) scale(.87)"/>
+<use xlink:href="#sprig" transform="rotate(345 90 90) translate(90 29) rotate(14) scale(.87)"/>
+<g transform="rotate(0 90 90)"><use xlink:href="#berries" transform="translate(93 24)"/><circle cx="76" cy="36" r="5" fill="url(#gold)"/><circle cx="101" cy="38" r="11" fill="url(#light)"/></g>
+<g transform="rotate(30 90 90)"><use xlink:href="#berries" transform="translate(93 24)"/><circle cx="76" cy="36" r="6" fill="url(#gold)"/><circle cx="101" cy="38" r="11" fill="url(#light)"/></g>
+<g transform="rotate(60 90 90)"><use xlink:href="#berries" transform="translate(93 24)"/><circle cx="76" cy="36" r="5" fill="url(#gold)"/><circle cx="101" cy="38" r="11" fill="url(#light)"/></g>
+<g transform="rotate(90 90 90)"><use xlink:href="#berries" transform="translate(93 24)"/><circle cx="76" cy="36" r="6" fill="url(#gold)"/><circle cx="101" cy="38" r="11" fill="url(#light)"/></g>
+<g transform="rotate(120 90 90)"><use xlink:href="#berries" transform="translate(93 24)"/><circle cx="76" cy="36" r="5" fill="url(#gold)"/><circle cx="101" cy="38" r="11" fill="url(#light)"/></g>
+<g transform="rotate(150 90 90)"><use xlink:href="#berries" transform="translate(93 24)"/><circle cx="76" cy="36" r="6" fill="url(#gold)"/><circle cx="101" cy="38" r="11" fill="url(#light)"/></g>
+<g transform="rotate(180 90 90)"><use xlink:href="#berries" transform="translate(93 24)"/><circle cx="76" cy="36" r="5" fill="url(#gold)"/><circle cx="101" cy="38" r="11" fill="url(#light)"/></g>
+<g transform="rotate(210 90 90)"><use xlink:href="#berries" transform="translate(93 24)"/><circle cx="76" cy="36" r="6" fill="url(#gold)"/><circle cx="101" cy="38" r="11" fill="url(#light)"/></g>
+<g transform="rotate(240 90 90)"><use xlink:href="#berries" transform="translate(93 24)"/><circle cx="76" cy="36" r="5" fill="url(#gold)"/><circle cx="101" cy="38" r="11" fill="url(#light)"/></g>
+<g transform="rotate(270 90 90)"><use xlink:href="#berries" transform="translate(93 24)"/><circle cx="76" cy="36" r="6" fill="url(#gold)"/><circle cx="101" cy="38" r="11" fill="url(#light)"/></g>
+<g transform="rotate(300 90 90)"><use xlink:href="#berries" transform="translate(93 24)"/><circle cx="76" cy="36" r="5" fill="url(#gold)"/><circle cx="101" cy="38" r="11" fill="url(#light)"/></g>
+<g transform="rotate(330 90 90)"><use xlink:href="#berries" transform="translate(93 24)"/><circle cx="76" cy="36" r="6" fill="url(#gold)"/><circle cx="101" cy="38" r="11" fill="url(#light)"/></g>
+<g fill="url(#red)" stroke="#921b30" stroke-width=".6">
+<path d="M86 137Q75 158 50 163L63 166L60 179Q91 162 91 139Z"/>
+<path d="M94 137Q105 158 130 163L117 166L120 179Q89 162 89 139Z"/>
+<path d="M90 139Q45 104 54 147Q55 160 90 145Z"/><path d="M90 139Q135 104 126 147Q125 160 90 145Z"/>
+<rect x="81" y="133" width="18" height="18" rx="5"/></g>
+</svg>

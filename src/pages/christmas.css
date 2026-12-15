@@ -1,0 +1,153 @@
+/* Only PublicHome owns this class. Decorations occupy no layout space. */
+.of-christmas {
+  --fir: url('/marketing/christmas/garland.svg');
+  --drift: url('/marketing/christmas/drift.svg');
+  --wreath: url('/marketing/christmas/wreath.svg');
+}
+.of-christmas :is(.of-logo,.of-hero-grid,.of-promo,.of-highlight,.of-matrix,.of-plan,.of-pricing .of-container,.of-footer) {
+  position: relative;
+}
+.of-christmas ::before, .of-christmas ::after, .of-snowfall {
+  pointer-events: none;
+}
+.of-christmas .of-logo::before {
+  content: '';
+  position: absolute;
+  width: 30%;
+  aspect-ratio: 90/68;
+  top: -16%;
+  left: -9%;
+  transform: rotate(-8deg);
+  background: url('/marketing/christmas/hat.svg') center / contain no-repeat;
+  filter: drop-shadow(0 2px 2px #0c2b4730);
+}
+.of-christmas :is(.of-header,.of-footer)::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -47px;
+  height: 60px;
+  background: var(--fir) center top / auto 60px repeat-x;
+  filter: drop-shadow(0 3px 3px #082c4736);
+}
+.of-christmas .of-footer::after { inset: -10px 0 auto; }
+.of-christmas .of-footer { padding-top: 64px; }
+.of-christmas .of-hero {
+  background: radial-gradient(ellipse at 25% 45%, #f5fbff 6%, transparent 60%), linear-gradient(130deg,#b6dbf1,#e9f0f7 58%,#94c7e5);
+}
+.of-christmas .of-hero-grid::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  width: clamp(110px,12vw,172px);
+  height: clamp(182px,18vw,245px);
+  top: 0;
+  left: 35%;
+  background: var(--wreath) center bottom / contain no-repeat,
+              linear-gradient(90deg, #9e1930, #f34e54, #bf1834) center top / 9px 45% no-repeat;
+  filter: drop-shadow(0 6px 7px #183b5540);
+}
+.of-christmas .of-hero::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -15px;
+  height: 42px;
+  background: var(--drift) center bottom / auto 42px repeat-x;
+  filter: drop-shadow(0 -4px 9px #ffffff99);
+}
+.of-christmas .of-offer-link {
+  background: linear-gradient(110deg,#113857,#006c98);
+  box-shadow: 0 6px 20px #00669526, inset 0 0 0 1px #ffebc463;
+}
+.of-christmas .of-offer-link svg:first-child { color: #ffe09b; }
+.of-christmas .of-promo {
+  background: radial-gradient(ellipse at top right,#0c668b,transparent 72%),
+              linear-gradient(115deg,#12273f,#103657);
+  box-shadow: 0 14px 32px #053b6130, inset 0 0 35px #4cc5ff24;
+  padding-top: 54px;
+}
+.of-christmas .of-promo::before {
+  content: '';
+  position: absolute;
+  inset: -9px -1px auto;
+  height: 50px;
+  background: var(--fir) center top / auto 46px repeat-x;
+  border-radius: 12px;
+}
+.of-christmas .of-promo .of-lock {
+  color: #ffdf95;
+  text-shadow: 0 1px 22px #ffd38436;
+}
+.of-christmas :is(.of-promo,.of-highlight,.of-plan)::after,
+.of-christmas .of-pricing .of-container::after {
+  content: '';
+  position: absolute;
+  inset: -11px -1px auto;
+  height: 20px;
+  border-radius: 12px;
+  background: var(--drift) center / auto 20px repeat-x;
+  filter: drop-shadow(0 2px 2px #32689528);
+}
+.of-christmas .of-promo::after { top: -18px; }
+.of-christmas .of-pricing .of-container::after {
+  top: -20px;
+  right: 0;
+  left: auto;
+  width: 90px;
+  height: 90px;
+  background: var(--wreath) center / contain no-repeat;
+}
+.of-snowfall {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: 15;
+  contain: strict;
+}
+.of-snowfall::before,.of-snowfall::after {
+  content: '';
+  position: absolute;
+  inset: -400px -45px 0;
+  background: url('/marketing/christmas/snow.svg') repeat;
+  animation: of-flurries 10s linear infinite;
+  opacity: .78;
+}
+.of-snowfall::after {
+  background-size: 226px 266px;
+  inset: -266px -45px 0;
+  animation: of-distant-snow 12s linear infinite;
+  opacity: .56;
+}
+@keyframes of-flurries {
+  0% { transform: translate(0,0); }
+  50% { transform: translate(-34px,200px); }
+  100% { transform: translate(0,400px); }
+}
+@keyframes of-distant-snow {
+  0% { transform: translate(0,0); }
+  50% { transform: translate(16px,133px); }
+  100% { transform: translate(0,266px); }
+}
+@media (max-width: 980px) {
+  .of-christmas .of-hero-grid::before { z-index: 3; left: 44%; width: 80px; height: 124px; }
+  .of-christmas .of-hero-copy { padding-top: 86px; }
+  .of-christmas .of-pricing .of-container::after { width: 64px; height: 64px; }
+}
+@media (max-width: 760px) {
+  .of-christmas .of-hero-grid::before { left: auto; right: 0; width: 80px; height: 124px; }
+  .of-christmas .of-hero-copy { padding-top: 54px; }
+  .of-christmas .of-logo::before { top: -15%; left: -8%; }
+  .of-christmas :is(.of-header,.of-footer)::after {
+    height: 44px;
+    background-size: auto 44px;
+    bottom: -34px;
+  }
+  .of-christmas .of-pricing .of-container::after { width: 48px; height: 48px; top: -28px; }
+  .of-christmas .of-footer::after { bottom: auto; }
+}
+@media (max-width: 400px) {
+  .of-christmas .of-hero-grid::before { width: 64px; height: 102px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .of-snowfall { display: none; }
+  .of-snowfall::before,.of-snowfall::after { animation: none; }
+}
