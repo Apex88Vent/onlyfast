@@ -17,8 +17,9 @@ export async function prepareNativeSandbox(workspace, apiUrl = 'http://127.0.0.1
   const sequence = await stagingSequence();
   assert.deepEqual(manifest.entries, sequence.entries.map(({ sql, ...e }) => e));
   for (const entry of sequence.entries) {
-    assert.deepEqual(await readFile(path.join(root, 'supabase/migrations', entry.file)), entry.sql,
-      `Staging migration drift: ${entry.file}`);
+    // Compare exact bytes without constructing a full diff of a corrupt SQL file.
+    const actual = await readFile(path.join(root, 'supabase/migrations', entry.file));
+    assert.ok(actual.equals(entry.sql), `Staging migration drift: ${entry.file}`);
   }
   const status = JSON.parse(await readFile(path.join(root, 'local-status.json'), 'utf8'));
   assert.equal(new URL(status.API_URL).origin, 'http://127.0.0.1:54321');
