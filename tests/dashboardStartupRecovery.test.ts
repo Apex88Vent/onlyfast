@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { StartupTimeout, startupRead, restoreStartupSession } from '../src/lib/startupRecovery.ts';
+import { retainWebAssets } from '../scripts/retain-web-assets.mjs';
 
 test('startup reads abort a stalled request and recover once, without leaking error payloads', async context => {
   const logs = context.mock.method(console, 'warn', () => {});
@@ -37,4 +41,32 @@ test('concurrent startup consumers share one SDK session restoration and refresh
   assert.equal(calls, 1);
   await restoreStartupSession(auth);
   assert.equal(calls, 2);
+});
+
+test('a candidate retains the previous entry’s dashboard and dependencies across deployment', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'onlyfast-asset-test-'));
+  try {
+    const previous = join(root, 'previous');
+    const candidate = join(root, 'candidate');
+    await mkdir(join(previous, 'assets'), { recursive: true });
+    await mkdir(candidate);
+    const assets = {
+      'main-oldABCDE.js': 'import("./SetupDashboard-oldBCDEF.js");',
+      'SetupDashboard-oldBCDEF.js': 'import "./shared-oldCDEFG.js"; export default function Dashboard() {}',
+      'shared-oldCDEFG.js': 'export const value = 1;',
+      'main-oldDEFGH.css': 'html { color: black; }',
+    };
+    await Promise.all(Object.entries(assets).map(([name, contents]) => writeFile(join(previous, 'assets', name), contents)));
+    await writeFile(join(candidate, 'index.html'), 'candidate html');
+    assert.equal((await retainWebAssets(candidate, [previous])).length, 4);
+    assert.deepEqual(await retainWebAssets(candidate, [previous]), []);
+    for (const [name, contents] of Object.entries(assets)) {
+      assert.equal(await readFile(join(candidate, 'assets', name), 'utf8'), contents);
+    }
+    assert.equal(await readFile(join(candidate, 'index.html'), 'utf8'), 'candidate html');
+    await writeFile(join(previous, 'assets', 'shared-oldCDEFG.js'), 'different bytes');
+    await assert.rejects(retainWebAssets(candidate, [previous]), { code: 'EEXIST' });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });

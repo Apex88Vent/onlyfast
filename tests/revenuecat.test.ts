@@ -26,6 +26,32 @@ test('Pro and Team map to the existing plan vocabulary', () => {
   assert.equal(mapRevenueCatSnapshot(subscriber(), config, now).plan, 'pro');
   assert.equal(mapRevenueCatSnapshot(subscriber('team'), config, now).plan, 'teams');
 });
+
+test('2027 products on shared entitlements are excluded from legacy projection', () => {
+  for (const [plan, product, store] of [
+    ['pro', 'app.onlyfast.2027.pro_monthly', 'app_store'],
+    ['team', 'onlyfast2027factory:monthly', 'play_store'],
+  ]) {
+    const body = subscriber(plan, { store });
+    body.subscriber.subscriptions[product] = body.subscriber.subscriptions[plan + '_monthly'];
+    body.subscriber.entitlements[plan].product_identifier = product;
+    assert.equal(mapRevenueCatSnapshot(body, config, now).plan, 'free');
+  }
+});
+
+test('an active verified legacy subscription survives a 2027 SKU on its shared entitlement', () => {
+  const body = subscriber();
+  const current = 'app.onlyfast.2027.pro_monthly';
+  body.subscriber.entitlements.pro.product_identifier = current;
+  body.subscriber.subscriptions[current] = body.subscriber.subscriptions.pro_monthly;
+  body.subscriber.subscriptions['pro:pro'] = {
+    store: 'play_store', is_sandbox: false, expires_date: '2026-10-02T12:00:00Z',
+  };
+  const legacy = mapRevenueCatSnapshot(body, config, now);
+  assert.equal(legacy.plan, 'pro');
+  assert.equal(legacy.product_id, 'pro:pro');
+  assert.equal(legacy.expires_at, '2026-10-02T12:00:00.000Z');
+});
 test('cancellation and billing issue preserve access until expiration or grace ends', () => {
   for (const changes of [{ unsubscribe_detected_at: '2026-09-23' }, { billing_issues_detected_at: '2026-09-23' }]) {
     assert.equal(mapRevenueCatSnapshot(subscriber('pro', changes), config, now).status, 'active');

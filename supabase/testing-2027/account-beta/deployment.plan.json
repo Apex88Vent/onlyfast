@@ -1,0 +1,37 @@
+{
+  "state": "preview_deployed_owner_login_pending",
+  "team_id": "team_smopqnOs6cFIL3nxEZ7O9O7Z",
+  "project_id": "prj_yPHsgwfcKm4LfEmpzkop9XwHVRmR",
+  "repository": "Apex88Vent/onlyfast",
+  "branch": "develop/onlyfast-2027",
+  "target": "preview",
+  "production_domain_assignment": false,
+  "beta_owner_uuid": "05d41970-fc36-406a-a5ca-8ff92fd3ed8f",
+  "production_auth_changes_authorized": false,
+  "personal_data_copy_authorized": true,
+  "testing_identity_representation_approved": true,
+  "identity_exchange_implemented": true,
+  "production_baseline": {
+    "deployment": "dpl_FSafXdWrtH8kWP5BVLy8uKR6tFAF",
+    "branch": "main",
+    "commit": "647a99d380415c2272299773d6645febb874c8a4"
+  },
+  "testing_project": "mfzajhnfonrfuiwxgvhe",
+  "purchases": "disabled",
+  "deployment_method": "reviewed_local_source_preferred_no_git_push",
+  "deployment_protection": "retain_existing_vercel_sso_plus_server_uuid_authorization",
+  "blockers": [],
+  "testing_login_broker_approved": true,
+  "preview_url": "https://onlyfast-geylve9sy-apex88vents-projects.vercel.app",
+  "preview_deployment": "dpl_9BA8tMibZ9DPuPBDSqJf8TcN9A61",
+  "data_copy_records": 790,
+  "regression": {
+    "passed": 966,
+    "failed": 0,
+    "skipped": 0
+  },
+  "remaining_verification": [
+    "Owner normal login on the new Preview",
+    "Physical-device GPS and motion checks"
+  ]
+}

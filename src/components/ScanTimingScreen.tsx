@@ -1,3 +1,4 @@
+import { trackEvent, enterAnalyticsScreen } from '@/lib/analytics';
 import { deferredFeatureExport } from './DeferredFeature';
 import React, { useState, useRef, useCallback, useEffect, useId } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -215,6 +216,12 @@ const ScanTimingScreen: React.FC<Props> = ({
   onSaved,
 }) => {
 
+  const analyticsOpened = useRef(false);
+  useEffect(() => {
+    const restore = enterAnalyticsScreen('Timing Scan');
+    if (!analyticsOpened.current) { analyticsOpened.current = true; trackEvent('timing_scan_opened'); }
+    return restore;
+  }, []);
   const [step, setStep] = useState<Step>('idle');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [scan, setScan] = useState<ScanResult | null>(null);
@@ -402,7 +409,9 @@ const ScanTimingScreen: React.FC<Props> = ({
         `Got function_version=${JSON.stringify(data.function_version)}.\n\n` +
         `This means your Supabase project is still running an OLD copy of ` +
         `scan-timing-screen. You must redeploy:\n\n` +
-        `1. Open https://supabase.com/dashboard/project/thpyjvwtfvfxiufchrxn/functions\n` +
+        (import.meta.env.ONLYFAST_2027_PREVIEW
+          ? `Testing OCR is not configured. Contact the testing environment operator.\n`
+          : `1. Open https://supabase.com/dashboard/project/thpyjvwtfvfxiufchrxn/functions\n`) +
         `2. Click the function named "scan-timing-screen"\n` +
         `3. Delete everything in the editor\n` +
         `4. Paste the contents of docs/edge-functions/scan-timing-screen.ts\n` +
@@ -541,6 +550,8 @@ const ScanTimingScreen: React.FC<Props> = ({
 
   const processBatchImage = async (item: BatchImageItem): Promise<ScanResult | null> => {
     const { file } = item;
+    const analyticsParams = { number_of_images: 1, scan_session_type: currentSetupType || 'unknown' };
+    trackEvent('timing_scan_started', analyticsParams);
     try {
       if (!fileHasSupportedImageType(file)) {
         throw new Error('Unsupported file type. Choose a PNG, JPG, WEBP, HEIC, or HEIF image.');
@@ -569,8 +580,10 @@ const ScanTimingScreen: React.FC<Props> = ({
         lap_times: mapped.lap_times.map(lap => ({ ...lap, session_id: item.sessionId })),
       };
       updateBatchImage(item.id, { status: 'success', result: sessionResult, error: undefined });
+      trackEvent('timing_scan_completed', analyticsParams);
       return sessionResult;
     } catch (err: any) {
+      trackEvent('timing_scan_failed', analyticsParams);
       devError('[ScanTimingScreen] Screenshot processing failed:', err);
       const message = err?.message === 'FRONTEND_TIMEOUT'
         ? 'Scan timed out. Try a smaller or clearer screenshot.'

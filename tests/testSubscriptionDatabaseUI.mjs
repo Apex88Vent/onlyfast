@@ -64,7 +64,7 @@ export async function verifyDatabaseSubscriptionUI(db, role, userId, normalId, p
   function load(file) {
     if (cache.has(file)) return cache.get(file);
     const module = { exports: {} }; cache.set(file, module.exports);
-    const js = ts.transpileModule(readFileSync(new URL('../src/' + file, import.meta.url), 'utf8'), {
+    const js = ts.transpileModule(readFileSync(new URL('../src/' + file, import.meta.url), 'utf8').replaceAll('import.meta.env', '({})'), {
       compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
     }).outputText;
     new Function('require', 'module', 'exports', js)(name => {
@@ -73,16 +73,20 @@ export async function verifyDatabaseSubscriptionUI(db, role, userId, normalId, p
       if (name === '@/lib/nativeAds') return { nativeAds: { suspend: () => () => {}, canViewDiagnostics: () => false }, NATIVE_ADS_ROLLOUT_USER_ID: 'different-user' };
       if (name === '@/lib/paymentVisibility') return { hideExternalPayments: platform !== 'web', isMedianIOSApp: platform === 'ios' };
       if (name === '@/hooks/useBetaFeatures') return { useBetaFeatures: () => ({ hasBetaFeature: () => true, testerKind: 'experimental', loading: false }) };
+      if (name === '@/hooks/useRelease2027Controls') return { useRelease2027Controls: () => ({}) };
       if (name === '@/lib/setupLibrary') return { setupClassLabel: value => value };
       if (name === '@/lib/testAccount') return { resetTestAccountData: async () => false };
       if (name === '@/contexts/NativeUpgradeContext') return { NativeUpgradeContext: React.createContext(null) };
       if (name === './PersonalBetaSwitch') return { ...component(() => null), finishPersonalBetaReturn() {} };
+      if (name === '@/features/track-trace/api') return { trackTraceEnabled: false, useTrackTraceEnabled: () => false };
+      if (name === '@/features/track-trace/useTrackTrace') return { useTrackTracePermission: () => ({ allowed: false }) };
+      if (name === '@/features/track-trace/SharedTelemetryDialog') return component(() => null);
       if (['./SettingsModal', './AppMenu', '@/components/NativeSubscriptionControls'].includes(name)) return component(() => null);
       if (name === 'react-router-dom') return { useNavigate: () => () => {}, Link: ({ to, children, ...props }) => React.createElement('a', { href: to, ...props }, children) };
       if (name === 'lucide-react') return { Check: () => null, ChevronDown: () => null, Lock: () => null, ArrowUpRight: () => null };
-      if (name.startsWith('@/lib/')) return load('lib/' + name.slice(6) + '.ts');
-      if (name.startsWith('@/hooks/')) return load('hooks/' + name.slice(8) + '.ts');
-      if (name.startsWith('./')) return load((file.startsWith('lib/') ? 'lib/' : 'components/') + name.slice(2) + (file.startsWith('lib/') ? '.ts' : '.tsx'));
+      if (name.startsWith('@/lib/')) return load('lib/' + name.slice(6).replace(/\.ts$/, '') + '.ts');
+      if (name.startsWith('@/hooks/')) return load('hooks/' + name.slice(8).replace(/\.ts$/, '') + '.ts');
+      if (name.startsWith('./')) return load((file.startsWith('lib/') ? 'lib/' : 'components/') + name.slice(2).replace(/\.tsx?$/, '') + (file.startsWith('lib/') ? '.ts' : '.tsx'));
       return require(name);
     }, module, module.exports);
     return module.exports;

@@ -39,7 +39,7 @@ export function setupAssistHandler(options: { beta?: boolean; linked?: boolean; 
     },
   };
   const source = readFileSync(new URL('../supabase/functions/get-suggestions/index.ts', import.meta.url), 'utf8');
-  const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const js = ts.transpileModule(source.replace('import.meta.main', 'true'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   new Function('require', 'exports', 'Deno', 'fetch', 'console', js)(name => {
     if (!modules[name]) throw new Error(`Unmocked dependency: ${name}`);
     return modules[name];

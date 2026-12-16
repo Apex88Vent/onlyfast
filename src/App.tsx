@@ -18,11 +18,23 @@ import TermsOfService from "./pages/TermsOfService";
 import DeleteAccount from "./pages/DeleteAccount";
 import Support from "./pages/Support";
 import SafeBackHandler from "./components/SafeBackHandler";
+import AnalyticsLifecycle from './components/AnalyticsLifecycle';
 import BetaRoute from "./components/BetaRoute";
 import { BetaFeaturesProvider } from "./contexts/BetaFeaturesContext";
 import { AppProvider } from "./contexts/AppContext";
 import { BETA_FEATURES } from "./lib/betaFeatures";
 import NativeUpgradeProvider from "./components/NativeUpgradeProvider";
+import TestingAccountAccess from './components/TestingAccountAccess';
+import { useTrackTraceEnabled } from './features/track-trace/api';
+import { Release2027ControlsProvider } from './hooks/useRelease2027Controls';
+
+const TrackTracePage = lazy(() => import('./features/track-trace/TrackTracePage'));
+const ReleaseControls = import.meta.env.ONLYFAST_2027_RELEASE ? Release2027ControlsProvider : ({ children }: { children: React.ReactNode }) => <>{children}</>;
+
+function AuthorizedTrackTracePage() {
+  const enabled = useTrackTraceEnabled();
+  return enabled ? <Suspense fallback={<p role="status">Loading OnlyFast Track Trace…</p>}><TrackTracePage /></Suspense> : <NotFound />;
+}
 
 const queryClient = new QueryClient();
 const OnboardingPreview = import.meta.env.DEV ? lazy(() => import("./pages/OnboardingPreview")) : null;
@@ -39,10 +51,15 @@ const App = () => (
         <BrowserRouter>
           <BetaFeaturesProvider>
             <AppProvider>
+            <ReleaseControls>
             <NativeUpgradeProvider>
             <SafeBackHandler />
+            <AnalyticsLifecycle />
+            <TestingAccountAccess />
             <RouteMetadata />
             <Routes>
+              {OnboardingPreview && <Route path="/onboarding-showcase" element={<Suspense fallback={<div aria-busy="true" />}><OnboardingPreview /></Suspense>} />}
+              {(import.meta.env.ONLYFAST_2027_PREVIEW || import.meta.env.ONLYFAST_2027_RELEASE) && <Route path="/track-trace" element={<AuthorizedTrackTracePage />} />}
               <Route path="/" element={<AppEntry />} />
               <Route path="/app" element={<AppEntry />} />
               <Route path="/login" element={<AppEntry />} />
@@ -82,6 +99,7 @@ const App = () => (
               <Route path="*" element={<NotFound />} />
             </Routes>
             </NativeUpgradeProvider>
+            </ReleaseControls>
             </AppProvider>
           </BetaFeaturesProvider>
         </BrowserRouter>

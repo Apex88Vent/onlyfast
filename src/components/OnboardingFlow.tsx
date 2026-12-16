@@ -1,4 +1,5 @@
-import { getClassIcon } from '@/lib/classIcons';
+import { trackEvent, trackScreen } from '@/lib/analytics';
+import ClassArtwork from './ClassArtwork';
 import { CUSTOM_CAR, CUSTOM_CAR_DISCIPLINES } from '@/lib/customCar';
 import React, { useState, useRef, useEffect } from 'react';
 import { CLASS_CONFIGS } from '@/lib/classConfigs';
@@ -113,6 +114,24 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onComplete, error, user
   const [saving, setSaving] = useState(false);
   const [progressError, setProgressError] = useState('');
   const pending = useRef(false);
+  const analyticsAttempt = useRef('');
+  const analyticsStep = useRef(step);
+  const analyticsMount = useRef(0);
+  analyticsStep.current = step;
+  useEffect(() => {
+    const mountState = analyticsMount;
+    const mount = ++mountState.current;
+    // A local dedupe token only; analytics must not require Web Crypto support.
+    analyticsAttempt.current ||= Date.now().toString(36) + Math.random().toString(36).slice(2);
+    trackScreen('Onboarding');
+    trackEvent('onboarding_started', {}, 'onboarding-start:' + analyticsAttempt.current);
+    const abandoned = () => trackEvent('onboarding_abandoned', { step: String(analyticsStep.current) }, 'onboarding-abandon:' + analyticsAttempt.current);
+    window.addEventListener('pagehide', abandoned);
+    return () => {
+      window.removeEventListener('pagehide', abandoned);
+      queueMicrotask(() => { if (mountState.current === mount) abandoned(); });
+    };
+  }, []);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -134,6 +153,11 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onComplete, error, user
     setProgressError('');
     try {
       await onProgress?.(next === 2 ? 'discipline' : next === 3 ? 'vehicle' : 'plan', disciplines.find(d => d.name === discipline)?.key, next === 4 ? car : undefined);
+      if (next > step) {
+        const fields = { racing_discipline: disciplines.find(d => d.name === discipline)?.key || '', ...(next === 4 ? { car_class: car } : {}) };
+        trackEvent('onboarding_step_completed', { ...fields, step: String(step) }, 'onboarding-step:' + analyticsAttempt.current + ':' + step);
+        trackEvent(next === 3 ? 'racing_discipline_selected' : 'car_class_selected', fields);
+      }
       setSelectedDiscipline(discipline);
       setSelectedClass(next === 4 ? car : '');
       setStep(next);
@@ -295,16 +319,12 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onComplete, error, user
                       className="bg-white rounded-2xl border-2 border-[#E5E7EB] hover:border-[#00A8E8] p-6 transition-all group shadow-sm hover:shadow-lg hover:shadow-[#00A8E8]/10 text-left focus:outline-none focus:ring-2 focus:ring-[#00A8E8] focus:ring-offset-2"
                       aria-label={`${config?.name || className} - ${config?.description || ''}`}
                     >
-                      {/* Match the baked-in blue at rest; only the surround darkens on highlight. */}
-                      <div className={`w-16 h-16 ${hasBakedBlueTile ? 'bg-[#DDEFFE]' : 'bg-[#00A8E8]/10'} rounded-xl overflow-hidden flex items-center justify-center mb-4 group-hover:bg-[#00A8E8]/20 transition-colors`} aria-hidden="true">
-                        <img
-                          src={getClassIcon(className, 'blue') || getClassIcon('Dwarf Cars', 'blue')}
-                          alt=""
-                          width={40}
-                          height={40}
-                          className="h-10 w-10 rounded-xl object-contain"
-                        />
-                      </div>
+                      <ClassArtwork
+                        raceClass={className}
+                        variant="blue"
+                        className={`class-artwork--choice ${hasBakedBlueTile ? 'bg-[#DDEFFE]' : 'bg-[#00A8E8]/10'} rounded-xl overflow-hidden p-3 mb-4 group-hover:bg-[#00A8E8]/20 transition-colors [&>img]:rounded-3xl`}
+                        fallbackClass="Dwarf Cars"
+                      />
                       <h3 className="text-lg font-bold text-[#1A1B23] group-hover:text-[#00A8E8] transition-colors">
                         {config?.name || className}
                       </h3>
@@ -332,15 +352,7 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onComplete, error, user
                         Coming Soon
                       </div>
                     </div>
-                    <div className="w-16 h-16 bg-gray-200 rounded-xl flex items-center justify-center mb-4 text-gray-400" aria-hidden="true">
-                      <img
-                        src={getClassIcon(className, 'white') || getClassIcon('Dwarf Cars', 'white')}
-                        alt=""
-                        width={40}
-                        height={40}
-                        className="h-10 w-10 object-contain"
-                      />
-                    </div>
+                    <ClassArtwork raceClass={className} variant="white" className="class-artwork--choice bg-gray-200 rounded-xl p-3 mb-4" fallbackClass="Dwarf Cars" />
                     <h3 className="text-lg font-bold text-gray-400">
                       {className}
                     </h3>

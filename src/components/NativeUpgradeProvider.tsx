@@ -11,6 +11,7 @@ import { nativeAds } from '@/lib/nativeAds';
 import { supabase } from '@/lib/supabase';
 
 import { NativeUpgradeContext } from '@/contexts/NativeUpgradeContext';
+import { useRelease2027Controls } from '@/hooks/useRelease2027Controls';
 
 type Feedback = {
   message: string;
@@ -20,6 +21,7 @@ type Feedback = {
 
 export default function NativeUpgradeProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
+  const release = useRelease2027Controls();
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -49,6 +51,7 @@ export default function NativeUpgradeProvider({ children }: { children: ReactNod
   }, []);
 
   const launch = useCallback(async function launchPaywall(tapTime?: number) {
+    if (release.offering_selection) { navigate('/pricing'); return; }
     if (pending.current) return;
     const timing = startNativePaywallTiming(tapTime);
     pending.current = true;
@@ -107,7 +110,7 @@ export default function NativeUpgradeProvider({ children }: { children: ReactNod
       pending.current = false;
       setBusy(false);
     }
-  }, [confirm, navigate]);
+  }, [confirm, navigate, release.offering_selection]);
 
   return <NativeUpgradeContext.Provider value={isNativeApp ? launch : null}>
     {children}

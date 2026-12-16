@@ -25,6 +25,32 @@ const appleProducts: Record<string, string> = {
   pro: 'app.onlyfast.pro.monthly', teams: 'app.onlyfast.teams.monthly',
 };
 
+const playProducts: Record<string, string> = { pro: 'pro:pro', teams: 'teams:teams' };
+const releaseProducts = new Set([
+  'app.onlyfast.2027.sportsman', 'app.onlyfast.2027.pro_monthly',
+  'app.onlyfast.2027.pro_annual', 'app.onlyfast.2027.factory',
+  'onlyfast2027sportsman:monthly', 'onlyfast2027promonthly:monthly',
+  'onlyfast2027proannual:annual', 'onlyfast2027factory:monthly',
+]);
+
+export function isReleaseRevenueCatProduct(value: unknown): boolean {
+  return typeof value === 'string' && releaseProducts.has(value);
+}
+
+function legacyEntitlementSources(entitlement: Entitlement, plan: string, subscriptions: Record<string, StoreSubscription>): Entitlement[] {
+  if (!isReleaseRevenueCatProduct(entitlement.product_identifier)) return [entitlement];
+
+  // Shared RevenueCat entitlements can point at a newer SKU while a legacy
+  // subscription is still active. Preserve only exact verified legacy products.
+  return ([['app_store', appleProducts[plan]], ['play_store', playProducts[plan]]] as const)
+    .flatMap(([store, product]) => {
+      const subscription = subscriptions[product];
+      return subscription?.store === store
+        ? [{ product_identifier: product, expires_date: subscription.expires_date }]
+        : [];
+    });
+}
+
 function isVerifiedAppleSandboxProduct(product: string, plan: string, subscription: StoreSubscription): boolean {
   const transaction = subscription.store_transaction_id;
   const matchesPlan = appleProducts[plan] === product || (plan === 'pro' && product === appleProducts.teams);
@@ -49,36 +75,39 @@ export function mapRevenueCatSnapshot(body: SubscriberResponse, config: RevenueC
     if (!isRecord(entitlement) || typeof entitlement.product_identifier !== 'string') {
       throw new Error('Invalid RevenueCat entitlement');
     }
-    const subscription = body.subscriber.subscriptions[entitlement.product_identifier];
-    if (!subscription || !['app_store', 'play_store'].includes(subscription.store)) continue;
-    if (typeof subscription.is_sandbox !== 'boolean') throw new Error('Invalid RevenueCat store environment');
-    if (subscription.is_sandbox && !config.allowSandbox &&
-        !(config.allowAppleSandbox && isVerifiedAppleSandboxProduct(entitlement.product_identifier, candidate.plan, subscription))) continue;
-    if (subscription.refunded_at) continue;
-    // Only recurring store subscriptions are supported. Missing/null expiration
-    // never becomes a lifetime grant. Grace keeps access until its actual end.
-    const dates = [entitlement.expires_date, entitlement.grace_period_expires_date,
-      subscription.grace_period_expires_date].filter((v): v is string => !!v);
-    if (!dates.length || dates.some(date => !Number.isFinite(Date.parse(date)))) {
-      throw new Error('Invalid subscription expiration');
+    for (const source of legacyEntitlementSources(entitlement, candidate.plan, body.subscriber.subscriptions)) {
+      const subscription = body.subscriber.subscriptions[source.product_identifier];
+      if (!subscription || !['app_store', 'play_store'].includes(subscription.store)) continue;
+      if (typeof subscription.is_sandbox !== 'boolean') throw new Error('Invalid RevenueCat store environment');
+      if (subscription.is_sandbox && !config.allowSandbox &&
+          !(config.allowAppleSandbox && isVerifiedAppleSandboxProduct(source.product_identifier, candidate.plan, subscription))) continue;
+      if (subscription.refunded_at) continue;
+      // Only recurring store subscriptions grant access, including confirmed grace.
+      const dates = [source.expires_date, source.grace_period_expires_date,
+        subscription.grace_period_expires_date].filter((v): v is string => !!v);
+      if (!dates.length || dates.some(date => !Number.isFinite(Date.parse(date)))) {
+        throw new Error('Invalid subscription expiration');
+      }
+      const expires = Math.max(...dates.map(Date.parse));
+      if (expires <= now) continue;
+      active.push({
+        id: candidate.id, sandbox: subscription.is_sandbox,
+        plan: candidate.plan, status: 'active', product_id: source.product_identifier,
+        store: subscription.store,
+        expires_at: new Date(expires).toISOString(),
+        observed_at: new Date(body.request_date_ms).toISOString(),
+      });
     }
-    const expires = Math.max(...dates.map(Date.parse));
-    if (expires <= now) continue;
-    active.push({
-      id: candidate.id, sandbox: subscription.is_sandbox,
-      plan: candidate.plan, status: 'active', product_id: entitlement.product_identifier,
-      store: subscription.store,
-      expires_at: new Date(expires).toISOString(),
-      observed_at: new Date(body.request_date_ms).toISOString(),
-    });
   }
   // An existing live subscription always takes precedence over sandbox access.
   // Within either environment, Teams retains its existing precedence over Pro.
   const production = active.filter(item => !item.sandbox);
   const grants = production.length ? production : active;
   if (grants.length) {
-    const { id: _id, sandbox: _sandbox, ...selected } = grants[0];
-    return { ...selected, entitlement_ids: grants.map(item => item.id) };
+    const preferredId = grants[0].id;
+    const preferred = grants.filter(item => item.id === preferredId).sort((a, b) => b.expires_at.localeCompare(a.expires_at));
+    const { id: _id, sandbox: _sandbox, ...selected } = preferred[0];
+    return { ...selected, entitlement_ids: [...new Set(grants.map(item => item.id))] };
   }
   return { plan: 'free', status: 'expired', product_id: null, entitlement_ids: [],
     store: null, expires_at: null, observed_at: new Date(body.request_date_ms).toISOString() };

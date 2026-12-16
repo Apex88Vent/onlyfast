@@ -1,0 +1,31 @@
+.class-artwork {
+  display: block;
+  min-width: 0;
+  flex: none;
+}
+
+.class-artwork > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+.class-artwork--current {
+  width: 3rem;
+  max-width: max(1.5rem, calc(100% - 4.5rem));
+}
+
+@media (min-width: 640px) {
+  .class-artwork--current {
+    width: 4rem;
+  }
+}
+
+.class-artwork--choice {
+  width: fit-content;
+}
+
+.class-artwork--choice > img {
+  width: 5rem;
+}

@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.108.2';
-import { authorizationMatches, fetchRevenueCatSnapshot, revenueCatConfig, webhookUserIds } from '../_shared/revenuecat.ts';
+import { authorizationMatches, fetchRevenueCatSnapshot, isReleaseRevenueCatProduct, revenueCatConfig, webhookUserIds } from '../_shared/revenuecat.ts';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { 'Content-Type': 'application/json' },
@@ -35,6 +35,7 @@ Deno.serve(async (req: Request) => {
         !(event.environment === 'SANDBOX' && (config.allowSandbox || appleSandbox))) {
       return json({ received: true, ignored: 'environment' });
     }
+    if (isReleaseRevenueCatProduct(event.product_id)) return json({ received: true, ignored: '2027-product' });
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
       auth: { persistSession: false, autoRefreshToken: false },
     });

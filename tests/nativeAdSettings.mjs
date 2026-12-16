@@ -21,6 +21,16 @@ function compile(file, modules) {
   } }).outputText;
   const module = { exports: {} };
   new Function('require', 'module', 'exports', code)(name => {
+    if (name === '@/hooks/useRelease2027Controls') return { useRelease2027Controls: () => ({}) };
+    if (name === '@/features/track-trace/api') return { useTrackTraceEnabled: () => false };
+    if (name === '@/features/track-trace/useTrackTrace') return { useTrackTracePermission: () => ({}) };
+    if (name === '@/features/track-trace/SharedTelemetryDialog' || name === '@/features/track-trace/TrackTraceEntry' || name === '@/features/track-trace/TrackTraceSessionLink') return { __esModule: true, default: () => null };
+    if (name === '@/hooks/useTestingAccountAccess') return { useTestingAccountAccess: () => null, testingClassReadOnly: () => false };
+    if (name === '@/lib/analytics') return { trackEvent() {}, trackScreen() {}, setAnalyticsRacingContext() {}, enterAnalyticsScreen: () => () => {} };
+    if (name === '@/hooks/useAnalyticsVisibility') return { useAnalyticsVisibility: () => () => {} };
+    if (name === './Subscription2027Plans') return { __esModule: true, default: () => null };
+    if (name === './AnalyticsPrivacyControl') return { __esModule: true, default: () => null };
+    if (name === './ClassArtwork') return { __esModule: true, default: () => null };
     if (name in modules) return modules[name];
     if (name === 'react' || name.startsWith('react/')) return qaRequire(name);
     throw Error(`Unstubbed Settings dependency: ${name}`);

@@ -13,6 +13,9 @@ import { useMembershipRevision } from '@/hooks/useMembershipRevision';
 import { BETA_FEATURES } from '@/lib/betaFeatures';
 import { NativeUpgradeContext } from '@/contexts/NativeUpgradeContext';
 import PersonalBetaSwitch, { finishPersonalBetaReturn } from './PersonalBetaSwitch';
+import { useTrackTraceEnabled } from '@/features/track-trace/api';
+import { useTrackTracePermission } from '@/features/track-trace/useTrackTrace';
+import SharedTelemetryDialog from '@/features/track-trace/SharedTelemetryDialog';
 
 interface HeaderProps {
   user: User | null;
@@ -29,8 +32,8 @@ const getNickname = (user: User | null, override?: string): string => {
     const local = localStorage.getItem(`nickname_override_${user.id}`);
     if (local && local.trim()) return local;
   } catch {/* ignore */}
-  const meta: any = user.user_metadata || {};
-  return meta.nickname || (user.email?.split('@')[0] || 'Racer');
+  const meta: Record<string, unknown> = user.user_metadata || {};
+  return (typeof meta.nickname === 'string' && meta.nickname) || (user.email?.split('@')[0] || 'Racer');
 };
 
 const Header: React.FC<HeaderProps> = ({ user, onSignInClick, selectedCar, onBackToCarSelect, onOpenHowOnlyFastWorks }) => {
@@ -40,12 +43,18 @@ const Header: React.FC<HeaderProps> = ({ user, onSignInClick, selectedCar, onBac
   const [showDropdown, setShowDropdown] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [sharedTelemetryOpen, setSharedTelemetryOpen] = useState(false);
+  const telemetryPermission = useTrackTracePermission(user?.id ?? null);
+  const trackTraceEnabled = useTrackTraceEnabled(user?.id ?? null);
   const [activeView, setActiveView] = useState<string>('home');
   const [nicknameOverride, setNicknameOverride] = useState<string>('');
   useMembershipRevision();
   const membership = user ? getTrustedMembership(user.id) : null;
   const planLabel = !membership ? null
+    : membership.membership_tier === 'unsubscribed' ? 'Read-only'
     : membership.has_admin_full_access ? 'Admin'
+    : membership.membership_tier === 'sportsman' ? 'Sportsman'
+    : membership.membership_tier === 'factory' ? 'Factory'
     : membership.membership_tier === 'team' ? 'Team'
     : membership.membership_tier === 'pro' ? 'Pro'
     : 'Rookie';
@@ -123,6 +132,12 @@ const Header: React.FC<HeaderProps> = ({ user, onSignInClick, selectedCar, onBac
   }, [showDropdown]);
 
   const handleMenuSelect = (action: MenuAction) => {
+    if (action === 'view-shared-telemetry') {
+      if (!trackTraceEnabled) return;
+      if (telemetryPermission.fullAccess) setSharedTelemetryOpen(true);
+      else if (telemetryPermission.navigationLocked) navigate('/upgrade');
+      return;
+    }
     if (action === 'how-it-works') {
       onOpenHowOnlyFastWorks?.();
       return;
@@ -248,7 +263,7 @@ const Header: React.FC<HeaderProps> = ({ user, onSignInClick, selectedCar, onBac
                           <div className="px-4 py-2 border-b border-[#E5E7EB]" role="none">
                             <p className="text-xs text-[#9CA3AF]">Signed in as</p>
                             <p className="text-sm font-medium text-[#1A1B23] truncate">{nickname}</p>
-                            <p className="text-[10px] text-[#9CA3AF] truncate">{user.email}</p>
+                            <p className="text-[10px] text-[#9CA3AF] truncate">{import.meta.env.ONLYFAST_2027_ACCOUNT_BETA ? user.user_metadata?.onlyfast_original_email || user.email : user.email}</p>
                             {planLabel && planLabel !== 'Rookie' && (
                               <p className="mt-1 text-xs font-semibold text-[#4B5563]">Current plan · {planLabel}</p>
                             )}
@@ -314,7 +329,9 @@ const Header: React.FC<HeaderProps> = ({ user, onSignInClick, selectedCar, onBac
         onClose={() => setMenuOpen(false)}
         onSelect={handleMenuSelect}
         activeView={activeView}
+        telemetryAccess={trackTraceEnabled ? telemetryPermission.fullAccess ? 'allowed' : telemetryPermission.navigationLocked ? 'locked' : 'pending' : undefined}
       />
+      {sharedTelemetryOpen && trackTraceEnabled && <SharedTelemetryDialog userId={user?.id ?? null} onClose={() => setSharedTelemetryOpen(false)} />}
 
       {user && <SettingsModal isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} user={user} />}
     </>

@@ -8,24 +8,37 @@ import { build, loadEnv } from 'vite';
 import { fetchPersonalBetaPreview, personalBetaEntry } from '../server/personalBetaPreview.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const forbiddenModules = /\/(?:qa|native)\/|\/src\/(?:lib\/(?:releaseNativeBilling|releaseNativeTransport|nativeCatalogDiagnostic)|pages\/(?:NativeSubscriptionTest|OnboardingPreview|RookieAdSlotPreview))\.[cm]?[jt]sx?$/;
-const qaContent = /(?:127\.0\.0\.1|localhost):(?:54321|54322|8086)|ngrok-free\.dev|trycloudflare\.com|ONLYFAST_QA_|5ea2a2af-876a-42bb-84cc-4e4319a90a7e|998ee471-0dab-412c-b196-4731c0c46278/;
+const forbiddenModules = /\/(?:qa|native)\/|\/src\/(?:lib\/(?:releaseNativeBilling|releaseNativeTransport|nativeCatalogDiagnostic|testingEnvironment)|pages\/(?:Marketing2027Review|PublicHomeReview|NativeSubscriptionTest|OnboardingPreview|RookieAdSlotPreview)|testingEntry|agencyBetaEntry|accountBetaEntry)\.[cm]?[jt]sx?$/;
+const qaContent = /(?:127\.0\.0\.1|localhost):(?:54321|54322|8086)|ngrok-free\.dev|trycloudflare\.com|ONLYFAST_QA_|OnlyFast2027QA|5ea2a2af-876a-42bb-84cc-4e4319a90a7e|998ee471-0dab-412c-b196-4731c0c46278/;
 const experimentalAdBridge = /onlyfastAdmob|onlyfastAdOpportunity|onlyfast-admob-v1-android-release/;
-const testing2027 = /mfzajhnfonrfuiwxgvhe|onlyfast-2027\.invalid|get_onlyfast_2027_/;
+const testing2027 = /onlyfast-2027\.invalid|get_onlyfast_2027_environment|onlyfast-2027-account-bridge|claim-2027-sportsman-trial/;
+const production2027Rpcs = /get_onlyfast_2027_(?:release_controls|billing_status|account_access|setup_edit_state)\b/g;
+const allow2027 = () => process.env.ONLYFAST_2027_RELEASE_CANDIDATE === 'true';
 
-export function verifyReleaseOutput(output) {
+function verifyNoTestingData(text, file, release2027) {
+  assert.ok(!testing2027.test(text), `2027 preview code in ${file}`);
+  // Some pre-existing components compare the fixed testing hostname. It must
+  // never be used in an HTTP request, auth configuration, or bundled credential.
+  for (const hit of text.matchAll(/.{0,8}https:\/\/mfzajhnfonrfuiwxgvhe\.supabase\.co.{0,8}/g)) {
+    assert.match(hit[0], /(?:===|!==|==|!=)["']https:|\.co["'](?:===|!==|==|!=)/, `Testing backend in ${file}`);
+  }
+  if (!release2027) assert.ok(!/get_onlyfast_2027_/.test(text.replace(production2027Rpcs, '')), `Unexpected 2027 RPC in ${file}`);
+}
+
+export function verifyReleaseOutput(output, release2027 = false) {
   const files = [];
   for (const entry of output) {
     if (entry.type === 'chunk') {
       for (const id of Object.keys(entry.modules)) {
         assert.ok(!forbiddenModules.test(id.replaceAll('\\', '/')), `Non-release module: ${path.basename(id)}`);
+        assert.ok(release2027 || !/\/native2027Billing\.[jt]s$/.test(id.replaceAll('\\', '/')), `Non-release module: ${path.basename(id)}`);
       }
     }
     const bytes = entry.type === 'chunk' ? entry.code : entry.source;
     const text = typeof bytes === 'string' ? bytes : Buffer.from(bytes).toString('utf8');
     assert.ok(!qaContent.test(text), `QA endpoint or identity in ${entry.fileName}`);
     assert.ok(!experimentalAdBridge.test(text), `Experimental AdMob bridge in ${entry.fileName}`);
-    assert.ok(!testing2027.test(text), `2027 preview code in ${entry.fileName}`);
+    verifyNoTestingData(text, entry.fileName, release2027);
     assert.ok(!entry.fileName.endsWith('.map'), 'Do not publish release source maps');
     files.push({ file: entry.fileName, sha256: createHash('sha256').update(bytes).digest('hex') });
   }
@@ -76,7 +89,7 @@ async function inspectStaticFiles(directory, base = directory) {
       const text = bytes.toString('utf8');
       assert.ok(!qaContent.test(text), `QA content in ${file}`);
       assert.ok(!experimentalAdBridge.test(text), `Experimental AdMob bridge in ${file}`);
-      assert.ok(!testing2027.test(text), `2027 preview code in ${file}`);
+      verifyNoTestingData(text, file, allow2027());
     }
     files.push({ file, sha256: createHash('sha256').update(bytes).digest('hex') });
   }
@@ -105,7 +118,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     name: 'onlyfast-production-release-check',
     generateBundle(_options, bundle) {
       const output = Object.values(bundle);
-      verifyReleaseOutput(output);
+      verifyReleaseOutput(output, allow2027());
       const entry = output.find(file => file.type === 'chunk' && file.isEntry);
       assert.ok(entry && Object.keys(entry.modules).some(id => id.endsWith('/src/components/SetupDashboard.tsx')),
         'The core dashboard must ship in the production entry');

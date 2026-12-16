@@ -1,3 +1,4 @@
+import { trackEvent } from '@/lib/analytics';
 import { useMembershipRevision } from '@/hooks/useMembershipRevision';
 import { CustomCarGate } from './CustomCarSheet';
 import React, { useState, useEffect, useLayoutEffect, useCallback, useRef, useSyncExternalStore } from 'react';
@@ -485,6 +486,8 @@ const AppLayout: React.FC<{ signInAfterSignOut?: boolean }> = ({ signInAfterSign
       if (authUserIdRef.current !== user.id) return;
       setOnboardingState(state);
       setUnlimitedClasses(state.unlimited);
+      trackEvent('onboarding_step_completed', { step: '4' }, 'onboarding-plan:' + user.id);
+      trackEvent('onboarding_complete', { car_class: state.active_class || car }, 'onboarding-complete:' + user.id);
       completeClassSelection(state.active_class || car);
     } catch {
       setClassSelectionError('Onboarding could not be completed. Please try again.');
@@ -611,7 +614,7 @@ const AppLayout: React.FC<{ signInAfterSignOut?: boolean }> = ({ signInAfterSign
             landingRequest={landingRequest}
             onSignInClick={() => setAuthModalOpen(true)}
             onChangeClass={openClassChange}
-            classLocksEnabled={!(unlimitedClasses ?? (effectiveTier === 'team'))}
+            classLocksEnabled={!(unlimitedClasses ?? ((effectiveTier === 'team' || effectiveTier === 'factory')))}
             onUpgrade={openTeamsUpgrade}
           />
           </DashboardRenderBoundary>

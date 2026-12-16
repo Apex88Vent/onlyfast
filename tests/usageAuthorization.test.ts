@@ -51,7 +51,7 @@ function edge(feature: 'assist' | 'timing') {
   };
   const name=feature==='assist'?'get-suggestions':'scan-timing-screen';
   const source=readFileSync(new URL('../supabase/functions/'+name+'/index.ts',import.meta.url),'utf8');
-  const compiled=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
+  const compiled=ts.transpileModule(source.replace('import.meta.main', 'true'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
   new Function('require','exports','Deno','fetch','console',compiled)(
     (name:string)=>modules[name],{},
     {env:{get:()=> 'fixture'},serve:(fn:typeof handler)=>{handler=fn;}},

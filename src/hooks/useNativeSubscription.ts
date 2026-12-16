@@ -1,3 +1,4 @@
+import { trackEvent } from '@/lib/analytics';
 import { useEffect, useRef, useState } from 'react';
 import { fetchUserSubscription, deriveAccountStatus, syncMembershipFromSubscription, type AccountStatus } from '@/lib/subscription';
 import { nativePurchases, nativePurchasesEnabled, syncNativeSubscription } from '@/lib/nativePurchases';
@@ -18,7 +19,14 @@ export async function runNativeStoreAction(userId: string, action: 'purchase' | 
   await nativePurchases.setUser(userId, observe);
   const { data } = await supabase.auth.getSession();
   if (!isCurrent() || data.session?.user.id !== userId) throw new Error('Your account changed. Please try again.');
-  await nativePurchases.run(userId, action, packageIdentifier, observe);
+  const offering = import.meta.env.ONLYFAST_2027_RELEASE && action === 'purchase' ? {
+    packages: Object.values(NATIVE_MONTHLY_PACKAGES),
+    beforeStoreAction: async () => {
+      const current = await supabase.auth.getSession();
+      if (!isCurrent() || current.data.session?.user.id !== userId) throw new Error('Your account changed. Please try again.');
+    },
+  } : packageIdentifier;
+  await nativePurchases.run(userId, action, offering, observe);
 }
 
 export function useNativeSubscription(userId: string, { onVerified, onboardingTier, planTier }: {
@@ -116,6 +124,10 @@ export function useNativeSubscription(userId: string, { onVerified, onboardingTi
           setMessage('Your paid membership is already active. Manage changes through your current subscription provider.');
           return;
         }
+        if (action === 'purchase') {
+          trackEvent('subscription_plan_selected', selectedTier ? { subscription_tier: selectedTier } : {});
+          trackEvent('upgrade_started', selectedTier ? { subscription_tier: selectedTier } : {});
+        }
         await runNativeStoreAction(userId, action, action === 'purchase' && selectedTier ? NATIVE_MONTHLY_PACKAGES[selectedTier] : undefined,
           observe, () => generation.current === revision);
       }
@@ -131,6 +143,7 @@ export function useNativeSubscription(userId: string, { onVerified, onboardingTi
       if (generation.current === revision && selectedTier && error instanceof NativeOfferingError) {
         setOffering('unavailable'); setOfferingError(error.message);
       }
+      if (generation.current === revision && action === 'purchase' && error instanceof NativePurchaseError && error.cancelled) trackEvent('upgrade_cancelled');
       if (generation.current === revision) setMessage(error instanceof NativePurchaseError && error.cancelled ?
         'Purchase cancelled.' : error instanceof Error ? error.message : 'Unable to complete the request. Please try again.');
     } finally { pending.current = false; if (generation.current === revision) setBusy(false); }

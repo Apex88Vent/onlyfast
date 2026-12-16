@@ -27,7 +27,7 @@ const text = node => typeof node === 'string' ? node : (node.children || []).map
 const experiment = buildBetaAccessSnapshot({ user_id: 'test-id', is_test_account: true, beta_features_enabled: true, tester_kind: 'experimental' }, [{ feature_key: 'test_account_full_access', enabled: true }]);
 let fixture;
 function compile(file, modules = {}) {
-  const source = readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8');
+  const source = readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8').replaceAll('import.meta.env', '({})');
   const code = ts.transpileModule(source, { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2021, esModuleInterop: true } }).outputText;
   const output = { exports: {} };
   new Function('require', 'module', 'exports', code)(name => {
@@ -53,6 +53,15 @@ function compile(file, modules = {}) {
     if (name === '@/lib/setupLibraryAccess') return access;
     if (name === '@/lib/customCar') return custom;
     if (name === '@/lib/pavementSetupValues') return pavementValues;
+    if (name === '@/hooks/useRelease2027Controls') return { useRelease2027Controls: () => ({}) };
+    if (name === '@/features/track-trace/api') return { useTrackTraceEnabled: () => false };
+    if (name === '@/features/track-trace/useTrackTrace') return { useTrackTracePermission: () => ({}) };
+    if (name.startsWith('@/features/track-trace/')) return { __esModule: true, default: empty };
+    if (name === '@/hooks/useTestingAccountAccess') return { useTestingAccountAccess: () => null, testingClassReadOnly: () => false };
+    if (name === '@/lib/analytics') return { trackEvent() {}, trackScreen() {}, setAnalyticsRacingContext() {}, enterAnalyticsScreen: () => () => {} };
+    if (name === '@/hooks/useAnalyticsVisibility') return { useAnalyticsVisibility: () => () => {} };
+    if (name === './Subscription2027Plans' || name === './ClassArtwork') return { __esModule: true, default: empty };
+    if (name === './homeActionStyles') return {};
     if (name in modules) return { __esModule: true, ...modules[name] };
     throw new Error(`Unstubbed dependency ${name}`);
   }, output, output.exports);

@@ -1,0 +1,97 @@
+{
+  "state": "copied_and_repeat_verified",
+  "source_project": "thpyjvwtfvfxiufchrxn",
+  "target_project": "mfzajhnfonrfuiwxgvhe",
+  "verified_production_owner_uuid": "05d41970-fc36-406a-a5ca-8ff92fd3ed8f",
+  "authorization": "explicit_owner_copy_and_testing_broker_approved",
+  "source_access": "Read-only production SQL with the verified immutable owner UUID on every query. No production writes.",
+  "ownership": "same immutable UUID after an explicitly approved testing identity representation; no ownership reassignment to existing synthetic testers",
+  "tables": [
+    {
+      "table": "race_setups",
+      "owner": "user_id"
+    },
+    {
+      "table": "race_schedule",
+      "owner": "user_id"
+    },
+    {
+      "table": "onlylaps_track_maps",
+      "owner": "user_id"
+    },
+    {
+      "table": "onlylaps_timing_sessions",
+      "owner": "user_id"
+    },
+    {
+      "table": "onlylaps_lap_times",
+      "owner": "user_id"
+    },
+    {
+      "table": "onlylaps_lap_sector_times",
+      "owner": "user_id"
+    },
+    {
+      "table": "onlylaps_telemetry_samples",
+      "owner": "user_id"
+    },
+    {
+      "table": "onlylaps_session_analysis",
+      "owner": "user_id"
+    },
+    {
+      "table": "onlyfast_onlylaps_session_links",
+      "owner": "user_id"
+    },
+    {
+      "table": "onlylaps_my_tracks",
+      "owner": "user_id"
+    },
+    {
+      "table": "onlylaps_user_track_sectors",
+      "owner": "user_id"
+    },
+    {
+      "table": "onlylaps_track_sector_defaults",
+      "owner": "owner_id"
+    },
+    {
+      "table": "onlylaps_sensor_calibrations",
+      "owner": "user_id"
+    },
+    {
+      "table": "onlyfast_private.setup_weekends",
+      "owner": "user_id",
+      "scope": "11 original containers referenced by copied setups"
+    }
+  ],
+  "racing_preferences": "Separate allowlisted racing/onboarding fields only; never copy the billing subscription row wholesale",
+  "excluded": [
+    "passwords",
+    "auth identities and secrets",
+    "production refresh tokens",
+    "billing provider records",
+    "subscription prices and renewal dates",
+    "RevenueCat events",
+    "share codes and public sharing rows",
+    "other users' private rows",
+    "Gumball and open routes"
+  ],
+  "integrity_requirements": [
+    "Paginate every authorized table; compare full counts and hashes, not a default 1000-row page.",
+    "Preserve record IDs, session/setup links, track versions, geometry, timing lines, sectors, corners, original telemetry units and analysis metadata.",
+    "Apply existing circuit eligibility rules; never relabel open-road telemetry as circuit data.",
+    "Fail on foreign private dependencies or ID collisions; do not copy another owner's Auth identity or private track.",
+    "Reuse an existing authorized shared track only after exact identity/version/geometry verification.",
+    "Identical prior imports are skipped. Changed beta rows or conflicting source snapshots require review; no blind upsert overwrites.",
+    "No production write method or reverse sync; all new recording and session links remain in testing."
+  ],
+  "records": 790,
+  "import": "Private postgres-only invoker function, atomic and owner-pinned; no public import endpoint; existing maintenance triggers retained. Client authentication uses genuine testing Auth sessions and existing RLS.",
+  "excluded_session_types": {
+    "gumball_closed": 2,
+    "demo": 10
+  },
+  "eligible_sessions": 12,
+  "eligible_telemetry_samples": 690
+}

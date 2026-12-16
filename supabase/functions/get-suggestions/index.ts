@@ -43,10 +43,12 @@ export const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-type MembershipTier = 'rookie' | 'pro' | 'team';
+interface SetupShape { [key: string]: unknown }
+type MembershipTier = 'rookie' | 'pro' | 'team' | 'sportsman' | 'factory';
 interface AuthContext {
   user: any;
   admin: any;
+  contextReader: any;
 }
 
 function buildCommunityContext(communityData: any[] | undefined, raceClass: string): string {
@@ -72,7 +74,7 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
-async function requireUser(req: Request): Promise<AuthContext | Response> {
+async function requireUser(req: Request, releaseOnly: boolean): Promise<AuthContext | Response> {
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
   const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY');
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
@@ -94,7 +96,7 @@ async function requireUser(req: Request): Promise<AuthContext | Response> {
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  return { user: data.user, admin };
+  return { user: data.user, admin, contextReader: releaseOnly || supabaseUrl === 'https://mfzajhnfonrfuiwxgvhe.supabase.co' ? authClient : admin };
 }
 
 function isResponse(value: AuthContext | Response): value is Response {
@@ -105,15 +107,23 @@ async function resolveEffectiveTier(admin: any, user: any): Promise<MembershipTi
   return resolveServerMembership(admin, user);
 }
 
-Deno.serve(async (req) => {
+export async function handleSetupAssist(req: Request, releaseOnly = false) {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
+  }
+  if (req.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
+  if (releaseOnly && Deno.env.get('SUPABASE_URL') !== 'https://thpyjvwtfvfxiufchrxn.supabase.co') {
+    return json({ error: 'Production environment required.' }, 503);
   }
 
   let reservation: UsageReservation | null = null;
   try {
-    const auth = await requireUser(req);
+    const auth = await requireUser(req, releaseOnly);
     if (isResponse(auth)) return auth;
+    if (releaseOnly) {
+      const controls = await auth.contextReader.rpc('get_onlyfast_2027_release_controls');
+      if (controls.error || controls.data?.track_trace !== true) return json({ error: 'OnlyFast 2027 Setup Assist is on hold.' }, 403);
+    }
 
     const openaiKey = Deno.env.get('OPENAI_API_KEY');
     if (!openaiKey) {
@@ -158,12 +168,17 @@ Deno.serve(async (req) => {
       return json({ error: 'Save your race weekend first to use Setup Assist.' }, 400);
     }
 
-    const hasTelemetryBetaAccess = await hasBetaFeatureForUser(
-      auth.admin,
-      auth.user.id,
-      'test_account_full_access',
-      'experimental',
-    );
+    let hasTelemetryBetaAccess = false;
+    if (releaseOnly || Deno.env.get('SUPABASE_URL') === 'https://mfzajhnfonrfuiwxgvhe.supabase.co') {
+      // A telemetry permission outage must not block ordinary Setup Assist.
+      try {
+        const permission = await auth.contextReader.rpc('get_track_trace_permission');
+        hasTelemetryBetaAccess = !permission.error && permission.data?.feature === 'track_trace' &&
+          (permission.data.can_record ?? permission.data.allowed) === true;
+      } catch { hasTelemetryBetaAccess = false; }
+    } else {
+      hasTelemetryBetaAccess = await hasBetaFeatureForUser(auth.admin, auth.user.id, 'test_account_full_access', 'experimental');
+    }
     await resolveEffectiveTier(auth.admin, auth.user);
     const usage = await reserveUsage(auth.admin, auth.user, 'assist', { ...body, onlyfast_session_id: exactOnlyFastSessionId });
     if (usage.status === 'complete') return json(usage.response);
@@ -174,7 +189,7 @@ Deno.serve(async (req) => {
       betaEnabled: hasTelemetryBetaAccess,
       onlyfastSessionId: exactOnlyFastSessionId,
       userId: auth.user.id,
-      store: createOnlyLapsSetupContextStore(auth.admin),
+      store: createOnlyLapsSetupContextStore(auth.contextReader),
     });
     console.log('[get-suggestions] telemetry context', telemetry.debug);
 
@@ -293,4 +308,6 @@ Keep suggestions practical and specific to ${racingDiscipline}${classNote}. Use 
   } finally {
     await releaseUsage(reservation);
   }
-});
+}
+
+if (import.meta.main) Deno.serve(req => handleSetupAssist(req));

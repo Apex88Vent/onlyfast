@@ -30,12 +30,16 @@ const user = { id: 'test-user', email: 'test@example.com', user_metadata: {} };
 // lifecycle effects are isolated; assertions check the resulting user-facing HTML.
 function renderUI(file: string, states: unknown[], environment: typeof environments[number], props = {}) {
   let stateIndex = 0;
-  const source = readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8');
+  const source = readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8').replaceAll('import.meta.env', '({})');
   const { outputText } = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React, esModuleInterop: true },
   });
   const module = { exports: {} as { default: React.ComponentType<Record<string, unknown>> } };
   const localRequire = (id: string) => {
+    if (id === '@/hooks/useRelease2027Controls') return { useRelease2027Controls: () => ({}) };
+    if (id === '@/lib/nativeEnvironment') return { isMedianIOS, isMedianUserAgent, nativePlatform };
+    if (id === '@/lib/analytics') return { trackEvent() {}, trackScreen() {}, enterAnalyticsScreen: () => () => {} };
+    if (id === './AnalyticsPrivacyControl') return { __esModule: true, default: () => null };
     if (id === 'react') return {
       ...React,
       useState: (initial: unknown) => [stateIndex < states.length ? states[stateIndex++] : initial, () => {}],

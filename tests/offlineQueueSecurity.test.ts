@@ -108,7 +108,7 @@ function dashboardWrite(name: 'dbInsert' | 'dbUpdate', supabase: unknown) {
   const visit=(node:ts.Node)=>{if(ts.isVariableDeclaration(node)&&node.name.getText(ast)===name)expression=node.initializer!.getText(ast);ts.forEachChild(node,visit);};visit(ast);
   const helpers = source.slice(source.indexOf('const isPlainObject ='), source.indexOf('const lastOpenedSetupKey ='));
   const js=ts.transpileModule(`${helpers}\nconst save=${expression}`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
-  return new Function('supabase','useCallback','user',js+';return save;')(supabase,(callback:unknown)=>callback,{ id: owner });
+  return new Function('supabase','supabaseUrl','useCallback','user',js+';return save;')(supabase,'https://fixture.invalid',(callback:unknown)=>callback,{ id: owner });
 }
 const auth = { getSession: async () => ({ data: { session: { user: { id: owner } } } }) };
 

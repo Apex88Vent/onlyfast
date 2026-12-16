@@ -1,5 +1,6 @@
 # Source deployments must not upload local QA services, credentials or history.
 .git
+.pnpm-store
 node_modules
 dist
 dist-native-sandbox
@@ -9,6 +10,8 @@ qa
 native
 tests
 docs
+onboarding-preview
+output
 .env*
 *.local
 *.log

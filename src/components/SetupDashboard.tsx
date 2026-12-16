@@ -1,4 +1,6 @@
+import { trackEvent, trackScreen, setAnalyticsRacingContext } from '@/lib/analytics';
 import { useMembershipRevision } from '@/hooks/useMembershipRevision';
+import { useTestingAccountAccess, testingClassReadOnly } from '@/hooks/useTestingAccountAccess';
 import LockedFeatureNotice from './LockedFeatureNotice';
 import { setupClassLabel, EXPANDED_CLASS_CONFIGS } from '@/lib/setupLibrary';
 import { ROAD_TRACK_KEYS, emptyRoadTrackFeedback } from '@/lib/roadTrackFeedback';
@@ -9,7 +11,7 @@ import { canAccessSetupClass } from '@/lib/setupLibraryAccess';
 import { buildLibraryCustomFields, libraryFieldsFromRow, SETUP_LIBRARY_KEY, buildDirtCustomFields, dirtColumnProjection, isLegacyRefinedDirtClass } from '@/lib/setupLibraryStorage';
 import React, { useState, useEffect, useLayoutEffect, useCallback, useId, useRef } from 'react';
 import { isMedianIOSApp } from '@/lib/paymentVisibility';
-import { supabase } from '@/lib/supabase';
+import { supabase, supabaseUrl } from '@/lib/supabase';
 import { User } from '@supabase/supabase-js';
 import TrackInfoSection from './TrackInfoSection';
 import ChassisSetupForm from './ChassisSetupForm';
@@ -28,6 +30,8 @@ import BaseTemplatePicker from './BaseTemplatePicker';
 import TodoList from './TodoList';
 import TimingDataDisplay from './TimingDataDisplay';
 import ActiveOnlyLapsSessionLinkSlot from './ActiveOnlyLapsSessionLinkSlot';
+import TrackTraceEntry from '@/features/track-trace/TrackTraceEntry';
+import { useTrackTraceEnabled } from '@/features/track-trace/api';
 import { attachTimingDataToSession, type TimingData } from '@/lib/timingData';
 import { buildPerformanceSummary, parsePerformancePosition } from '@/lib/performanceSummary';
 import {
@@ -40,6 +44,7 @@ import RaceSchedule from './RaceSchedule';
 
 const HandlingFeedback = deferredFeature(() => import('./HandlingFeedback'), 'Setup Assist').Component;
 const ScanTimingScreen = deferredFeature(() => import('./ScanTimingScreen'), 'timing scanner').Component;
+const TrackTraceSessionLink = deferredFeature(() => import('@/features/track-trace/TrackTraceSessionLink'), 'OnlyFast Track Trace telemetry linking').Component;
 import {
   getRaceRolloverSelection,
   getRaceFinalScheduledDate,
@@ -71,6 +76,7 @@ import {
   readMembership,
   checkSavePermission,
   isRaceWeekendEditLocked,
+  getSetupPermissions,
 } from '@/lib/membership';
 import RookieHouseAdPage from './RookieHouseAdPage';
 import { nativeAds } from '@/lib/nativeAds';
@@ -257,6 +263,7 @@ interface UnifiedSavedMeta {
   ids: Partial<Record<SetupType, string>>;
   raceScheduleId?: string;
   raceWeekendId?: string;
+  createdAt?: string;
 }
 
 interface QueriedWeekendSessions {
@@ -370,7 +377,8 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
   onUpgrade,
   landingRequest = 0,
 }) => {
-  useMembershipRevision();
+  const membershipRevision = useMembershipRevision();
+  const trackTraceEnabled = useTrackTraceEnabled(user?.id ?? null);
   const defaults = getDefaultRaceSessionLabels(selectedCar);
   const TAB_LABELS = {
     ...DEFAULT_TAB_LABELS,
@@ -381,8 +389,13 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
   const { template: customCarTemplate, initialSheet } = useCustomCarTemplate();
   const { hasBetaFeature, testerKind } = useBetaFeatures();
   const onlyLapsLinkingEnabled =
+    // OnlyLaps integration is a later phase of this isolated OnlyFast project.
+    supabaseUrl !== 'https://mfzajhnfonrfuiwxgvhe.supabase.co' &&
     testerKind === 'experimental' &&
     hasBetaFeature(BETA_FEATURES.testAccountFullAccess);
+  useEffect(() => {
+    setAnalyticsRacingContext(selectedCar, EXPANDED_CLASS_CONFIGS[selectedCar]?.category || 'dirt_oval');
+  }, [selectedCar]);
   const [activeTab, setActiveTab] = useState<SetupType>('base');
   // Always keep ALL 6 slot keys present so reads like setups[activeTab] are never
   // undefined (extra slots stay blank until the user adds them).
@@ -507,6 +520,54 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
   const trackCategory = EXPANDED_CLASS_CONFIGS[currentSetup.raceClass || selectedCar]?.category;
   const carNumber = readCarNumber(user, carNumberOverride);
   const effectiveTier = getEffectiveTier(readMembership(user?.user_metadata || {}));
+  const phase2Testing = supabaseUrl === 'https://mfzajhnfonrfuiwxgvhe.supabase.co';
+  const accountAccess2027 = useTestingAccountAccess(user?.id);
+  const accessSetupId = activeView === 'setup' ? savedMeta.ids[activeTab] : undefined;
+  const accessUserId = user?.id;
+  const [verifiedSetupAccess, setVerifiedSetupAccess] = useState<{
+    id: string;
+    userId: string;
+    membershipRevision: number;
+    editable: boolean;
+    readable: boolean;
+    reason?: string;
+  } | null>(null);
+  const serverSetupAccess = verifiedSetupAccess?.id === accessSetupId &&
+    verifiedSetupAccess?.userId === accessUserId &&
+    verifiedSetupAccess?.membershipRevision === membershipRevision ? verifiedSetupAccess : null;
+  useEffect(() => {
+    if (!phase2Testing || !accessSetupId || !accessUserId) {
+      setVerifiedSetupAccess(null);
+      return;
+    }
+    let active = true;
+    let latestRequest = 0;
+    const load = async () => {
+      const request = ++latestRequest;
+      const result = await supabase.rpc('get_onlyfast_2027_setup_edit_state', { p_setup_id: accessSetupId });
+      if (!active || request !== latestRequest) return;
+      setVerifiedSetupAccess({
+        id: accessSetupId,
+        userId: accessUserId,
+        membershipRevision,
+        editable: !result.error && result.data?.editable === true,
+        readable: !result.error && result.data?.readable === true,
+        reason: result.data?.reason || (result.error ? 'verification_unavailable' : undefined),
+      });
+    };
+    void load();
+    const interval = setInterval(() => void load(), 30000);
+    return () => { active = false; clearInterval(interval); };
+    // The ID can be assigned before an insert finishes. Recheck after saves
+    // and after the offline write queue drains, even when that ID is unchanged.
+  }, [phase2Testing, accessSetupId, accessUserId, membershipRevision, refreshTrigger]);
+  const [lockClock, setLockClock] = useState(Date.now());
+  useEffect(() => { if (effectiveTier !== 'sportsman') return; const timer = setInterval(() => setLockClock(Date.now()), 30000); return () => clearInterval(timer); }, [effectiveTier]);
+  const sportsmanReadOnly = effectiveTier === 'unsubscribed' ||
+    (phase2Testing && !!user && testingClassReadOnly(accountAccess2027, currentSetup.raceClass || selectedCar)) ||
+    (phase2Testing && !!accessSetupId && (serverSetupAccess?.id !== accessSetupId || !serverSetupAccess.editable)) ||
+    (effectiveTier === 'sportsman' && !!savedMeta.name &&
+    (!savedMeta.createdAt || !Number.isFinite(Date.parse(savedMeta.createdAt)) || getSetupPermissions(effectiveTier, savedMeta.createdAt, false, lockClock).locked));
   const currentClassSaveRestricted = classLocksEnabled &&
     (currentSetup.raceClass || selectedCar).trim().toLowerCase() !== selectedCar.trim().toLowerCase();
 
@@ -955,6 +1016,9 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
   // Broadcast view changes so Header's menu highlights the right item
   useEffect(() => {
     window.dispatchEvent(new CustomEvent('onlyfast-view-changed', { detail: { view: activeView } }));
+    const screen = { home: 'Dashboard', setup: 'Setup Notebook', saved: 'Setup Notebook', schedule: 'Race Schedule', parts: 'Parts Reference' }[activeView];
+    if (screen) trackScreen(screen);
+    if (activeView === 'schedule') trackEvent('race_schedule_opened');
   }, [activeView]);
 
   useEffect(() => {
@@ -1033,13 +1097,15 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
 
 
   const handleChange = useCallback((field: string, value: string) => {
+    if (sportsmanReadOnly || currentClassSaveRestricted) return;
     setSetups(prev => ({
       ...prev,
       [activeTab]: { ...prev[activeTab], [field]: value },
     }));
-  }, [activeTab]);
+  }, [activeTab, sportsmanReadOnly, currentClassSaveRestricted]);
 
   const handleSharedChange = useCallback((field: string, value: string) => {
+    if (sportsmanReadOnly || currentClassSaveRestricted) return;
     const sharedFields = ['trackName', 'raceDate', 'raceClass', 'trackCondition', 'trackShape', 'trackLength', 'latitude', 'longitude', 'temperature', 'humidity', 'windSpeed', 'windDirection'];
 
     if (sharedFields.includes(field)) {
@@ -1055,7 +1121,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     } else {
       handleChange(field, value);
     }
-  }, [handleChange]);
+  }, [handleChange, sportsmanReadOnly, currentClassSaveRestricted]);
 
 
   const switchTab = useCallback((newTab: SetupType) => {
@@ -1195,6 +1261,10 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     const { data: auth, error: authError } = await supabase.auth.getSession();
     if (authError) throw authError;
     if (!ownerId || auth.session?.user.id !== ownerId) throw new Error('SETUP_SIGN_IN_REQUIRED');
+    if (supabaseUrl === 'https://mfzajhnfonrfuiwxgvhe.supabase.co') {
+      const access = await supabase.rpc('get_onlyfast_2027_account_access');
+      if (access.error || testingClassReadOnly(access.data, payload.race_class || '')) throw new Error('This racing class is read-only.');
+    }
     let p = cleanPayload(payload);
     for (;;) {
       const { data, error } = await supabase.from('race_setups').insert(p).select().single();
@@ -1226,6 +1296,10 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     const { data: auth, error: authError } = await supabase.auth.getSession();
     if (authError) throw authError;
     if (!ownerId || auth.session?.user.id !== ownerId) throw new Error('SETUP_SIGN_IN_REQUIRED');
+    if (supabaseUrl === 'https://mfzajhnfonrfuiwxgvhe.supabase.co') {
+      const access = await supabase.rpc('get_onlyfast_2027_setup_edit_state', { p_setup_id: id });
+      if (access.error || access.data?.editable !== true) throw new Error('This saved setup is read-only.');
+    }
     let p = cleanPayload(payload);
     delete p.user_id;
     delete p.id;
@@ -1345,8 +1419,9 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     // those accounts bypass every check below automatically. Real users keep
     // their normal Rookie/Pro/Team restrictions.
     // -------------------------------------------------------------------
+    if (sportsmanReadOnly || currentClassSaveRestricted) { setSaveMessage('This setup is read-only. Available values, notes and results remain accessible.'); return null; }
     const tier = effectiveTier;
-    if (tier !== 'team') {
+    if (tier !== 'team' && tier !== 'factory') {
       try {
         // Pull a lightweight snapshot of the user's existing race-weekend rows
         // so we can count saves / car types and check the 48h edit lock.
@@ -1361,7 +1436,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
           existingRows = data || [];
         }
 
-        existingRows = existingRows.filter((r: any) => !classLocksEnabled ||
+        existingRows = existingRows.filter((r: any) => !r.archived_at).filter((r: any) => tier === 'sportsman' || !classLocksEnabled ||
           String(r.race_class || '').trim().toLowerCase() === selectedCar.trim().toLowerCase());
         const rows = (existingRows || []).filter(
           (r: any) => (r.setup_type || 'base') !== 'base_template'
@@ -1506,7 +1581,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
         }
       }
 
-      setSavedMeta({ name, ids: { ...savedMeta.ids, ...newIds }, raceScheduleId: savedMeta.raceScheduleId, raceWeekendId });
+      setSavedMeta({ name, ids: { ...savedMeta.ids, ...newIds }, raceScheduleId: savedMeta.raceScheduleId, raceWeekendId, createdAt: savedMeta.createdAt || new Date().toISOString() });
       const rememberedId = newIds[activeTab] || savedMeta.ids[activeTab] || Object.values(newIds)[0] || Object.values(savedMeta.ids)[0];
       if (rememberedId) {
         try { localStorage.setItem(lastOpenedSetupKey(user.id), String(rememberedId)); } catch {}
@@ -1529,6 +1604,10 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
       }
       // Preserve the truthy success result for queued saves and existing callers,
       // while distinguishing a confirmed database save for advertising only.
+      if (persistedAny && !queuedAny) {
+        trackEvent('race_setup_saved');
+        trackEvent(Object.values(savedMeta.ids).some(Boolean) ? 'race_setup_updated' : 'race_setup_created');
+      }
       return { persisted: persistedAny && !queuedAny, queued: queuedAny };
     } catch (err: any) {
       setSaveMessage('Error saving. ' + (err.message === 'SETUP_SIGN_IN_REQUIRED' ? setupSyncError(err) : err.message || 'Unknown error'));
@@ -1545,6 +1624,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
   // Rookie/free) may save; the centralized tier check inside performSave decides
   // whether each save is allowed and surfaces an upgrade prompt if a limit is hit.
   const handleSaveClick = async () => {
+    if (sportsmanReadOnly || currentClassSaveRestricted) { setSaveMessage('This setup is read-only.'); return; }
     if (!user) {
       // First-save by an unregistered user: ask them to sign in before saving.
       try { localStorage.setItem('pending_plan_redirect', '1'); } catch {}
@@ -1720,7 +1800,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
   const handleLoadSetup = async (setup: any) => {
     if (!canAccessSetupClass(setup.race_class)) return;
     if (
-      classLocksEnabled &&
+      !phase2Testing && classLocksEnabled &&
       String(setup?.race_class || '').trim().toLowerCase() !== selectedCar.trim().toLowerCase()
     ) {
       setClassLockNoticeOpen(true);
@@ -1746,9 +1826,11 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     const newLabels: Partial<Record<SetupType, string>> = {};
     const newOrders: Partial<Record<SetupType, number>> = {};
     const loadedSavedSessions: Partial<Record<SetupType, boolean>> = {};
+    let earliestCreatedAt: string | undefined;
 
     const loadSiblingRow = (row: any) => {
       if (!isValidSavedRaceSession(row as RaceWeekendSessionRow)) return;
+      if (row.created_at && (!earliestCreatedAt || row.created_at < earliestCreatedAt)) earliestCreatedAt = row.created_at;
       const t = ALL_SLOTS.includes(row.setup_type as SetupType) ? (row.setup_type as SetupType) : 'base';
       if (!ALL_SLOTS.includes(t)) return;
       if (newIds[t]) return; // prefer clicked/first-loaded row per slot
@@ -1809,8 +1891,15 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
       });
     }
 
+    if (effectiveTier === 'sportsman') {
+      // Use the immutable server clock even when the earliest session was deleted.
+      // An unavailable testing RPC leaves Sportsman read-only, never unlocked.
+      const { data, error } = await supabase.rpc('get_onlyfast_2027_setup_edit_state', { p_setup_id: setup.id });
+      earliestCreatedAt = !error && typeof data?.created_at === 'string' && Number.isFinite(Date.parse(data.created_at))
+        ? data.created_at : undefined;
+    }
     setSetups(newSetups);
-    setSavedMeta({ name, ids: newIds, raceScheduleId, raceWeekendId: setup.race_weekend_id || undefined });
+    setSavedMeta({ name, ids: newIds, raceScheduleId, raceWeekendId: setup.race_weekend_id || undefined, createdAt: earliestCreatedAt });
     setTimingDataBySessionId({});
     setSessionLabels(newLabels);
     setSessionOrders(newOrders);
@@ -1826,6 +1915,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
         )
       )
       .sort((a, b) => (newOrders[a] ?? DEFAULT_ORDER[a]) - (newOrders[b] ?? DEFAULT_ORDER[b]));
+    trackEvent('race_setup_opened', { car_class: setup.race_class || selectedCar });
     setActiveTab(displayable.includes(clickedType) ? clickedType : (displayable[0] || clickedType));
     setActiveView('setup');
   };
@@ -1907,6 +1997,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
 
 
   const handleCopyLastSetup = () => {
+    if (sportsmanReadOnly || currentClassSaveRestricted) return;
     const sourceTab: SetupType = activeTab === 'heat' ? 'base' : activeTab === 'main' ? 'heat' : 'base';
     const source = setups[sourceTab];
     setSetups(prev => ({
@@ -1926,6 +2017,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
   };
 
   const handleCopyFromPastSetup = (setup: any) => {
+    if (sportsmanReadOnly || currentClassSaveRestricted) return;
     if (!canAccessSetupClass(setup.race_class) || !areSetupSheetsCompatible(setup.race_class, setups[activeTab].raceClass || selectedCar)) return;
     const loaded = loadSetupIntoState(setup);
     const current = setups[activeTab];
@@ -1957,6 +2049,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
 
   // Apply a base template to the Hot Laps setup
   const handleApplyBaseTemplate = (template: any) => {
+    if (sportsmanReadOnly || currentClassSaveRestricted) return;
     if (!canAccessSetupClass(template.race_class) || !areSetupSheetsCompatible(template.race_class, setups.base.raceClass || selectedCar)) return;
     const loaded = loadSetupIntoState(template);
     if (template.custom_fields) {
@@ -2050,6 +2143,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
   };
 
   const handleClearSetup = () => {
+    if (sportsmanReadOnly || currentClassSaveRestricted) return;
     const label = labelForTab(activeTab);
     if (!confirm(`Clear the ${label} tab?`)) return;
     setSetups(prev => ({
@@ -2087,6 +2181,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
   };
 
   const submitRenameSession = async () => {
+    if (sportsmanReadOnly || currentClassSaveRestricted) { setRenameError('This session is read-only.'); return; }
     const name = renameValue.trim();
     if (!name) { setRenameError('Session name cannot be empty.'); return; }
     // Prevent duplicate names within this race day (other active tabs).
@@ -2095,16 +2190,15 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     );
     if (dup) { setRenameError('A session with that name already exists for this race day.'); return; }
 
-    // Update label in state (display only — setup data untouched).
-    setSessionLabels(prev => ({ ...prev, [activeTab]: name }));
     // Persist immediately if this session already has a saved DB row.
     const id = savedMeta.ids[activeTab];
     if (id) {
       try {
         await dbUpdate(id, { session_label: name });
         setRefreshTrigger(prev => prev + 1);
-      } catch {}
+      } catch (error) { setRenameError(error instanceof Error ? error.message : 'Could not rename this session.'); return; }
     }
+    setSessionLabels(prev => ({ ...prev, [activeTab]: name }));
     setRenameOpen(false);
   };
 
@@ -2154,6 +2248,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
   };
 
   const submitDeleteSession = async () => {
+    if (sportsmanReadOnly || currentClassSaveRestricted) { setSaveMessage('This session is read-only.'); return; }
     setDeleteBusy(true);
     const deletedTab = activeTab;
     const deletedId = savedMeta.ids[deletedTab];
@@ -2225,6 +2320,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
 
   // Add a new session (plus button in the horizontal selector).
   const openAddSession = () => {
+    if (sportsmanReadOnly || currentClassSaveRestricted) { setSaveMessage('This setup is read-only.'); return; }
     setSessionMenuOpen(false);
     setAddSessionValue('');
     setAddSessionError(null);
@@ -2232,6 +2328,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
   };
 
   const submitAddSession = () => {
+    if (sportsmanReadOnly || currentClassSaveRestricted) { setAddSessionError('This setup is read-only.'); return; }
     const name = addSessionValue.trim();
     if (!name) { setAddSessionError('Session name cannot be empty.'); return; }
     const dup = ALL_SLOTS.some(
@@ -3101,6 +3198,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
             weekendTransitionClass={weekendTransitionClass}
             performanceStats={performanceStats}
             upcomingEvents={upcomingEvents}
+            actionGridSlot={<TrackTraceEntry userId={user?.id ?? null} variant="landing" />}
             onChangeClass={onChangeClass}
             onAction={handleHomeAction}
           />
@@ -3138,6 +3236,8 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
             onTemplatesChange={() => setBaseTemplateRefresh(prev => prev + 1)}
             initialTemplate={baseTemplateToEdit}
           />
+        ) : phase2Testing && !!accessSetupId && (serverSetupAccess?.id !== accessSetupId || !serverSetupAccess.readable) ? (
+          <p role="status" className="rounded-xl border bg-slate-50 p-6">{serverSetupAccess?.reason === 'archived' ? 'This setup is archived. Upgrade to Pro or Factory to view its saved contents.' : 'Checking access to this saved setup…'}</p>
         ) : (
 
 
@@ -3300,6 +3400,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
                 activeSessionSlot={activeTab}
                 sessionIds={savedMeta.ids}
               />
+              {trackTraceEnabled && <TrackTraceSessionLink key={'track-trace-' + user?.id + ':' + selectedSessionId + ':' + membershipRevision} userId={user?.id ?? null} setupId={selectedSessionId} />}
 
               {resumedBanner && (
                 <div className="bg-gradient-to-r from-[#00A8E8]/10 to-[#00A8E8]/5 border border-[#00A8E8]/30 rounded-xl px-4 py-3 flex items-center gap-3 flex-wrap" role="status" aria-live="polite">
@@ -3397,6 +3498,8 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
                 </div>
               )}
 
+              {sportsmanReadOnly && <p role="status" className="rounded-xl bg-blue-50 border p-3 text-sm">Read-only setup{serverSetupAccess?.reason ? ': ' + serverSetupAccess.reason.replace(/_/g, ' ') : ''}. All available saved values, notes and session results remain viewable.</p>}
+              <fieldset disabled={sportsmanReadOnly || currentClassSaveRestricted} className="min-w-0 space-y-6" aria-label="Saved setup information">
               <TrackInfoSection
                 trackName={currentSetup.trackName}
                 raceDate={currentSetup.raceDate}
@@ -3432,7 +3535,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
                 data={currentSetup}
                 customFields={customFields}
                 onChange={handleChange}
-                raceClass={selectedCar}
+                raceClass={currentSetup.raceClass || selectedCar}
                 activeTab={activeTab}
                 baseSetup={baseSetupForDiff}
                 baseLabel={baseLabelForDiff}
@@ -3457,12 +3560,14 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
                 onSaved={handleTimingDataSaved}
               />
 
+              </fieldset>
               <TimingDataDisplay
                 timingData={selectedSessionId ? timingDataBySessionId[selectedSessionId] ?? null : null}
                 setupType={activeTab}
               />
 
 
+              <fieldset disabled={sportsmanReadOnly || currentClassSaveRestricted} className="min-w-0" aria-label="Setup Assist">
               <HandlingFeedback
                 entryHandling={currentSetup.entry_handling}
                 midHandling={currentSetup.mid_handling}
@@ -3474,7 +3579,9 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
                 raceWeekendKey={savedMeta.name || undefined}
                 onlyfastSessionId={selectedSessionId}
                 onlyLapsTelemetryEnabled={onlyLapsLinkingEnabled}
+                trackTraceTelemetryEnabled={trackTraceEnabled}
               />
+              </fieldset>
 
 
             </div>
@@ -3526,7 +3633,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
 
               <button
                 onClick={handleSaveClick}
-                disabled={saving}
+                disabled={saving || sportsmanReadOnly}
                 className="bg-[#00A8E8] hover:bg-[#0090c7] text-white px-6 py-2.5 rounded-lg font-semibold transition-colors disabled:opacity-50 flex items-center gap-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#00A8E8] focus:ring-offset-2"
                 aria-busy={saving}
               >

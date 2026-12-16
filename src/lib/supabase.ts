@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { withSessionFetchDeadline } from './startupRecovery';
 import { assertLocalSandboxConfiguration } from './nativeSandboxPolicy';
+import { testingConnectionInput, testingFetch, validateTestingConnection } from './testingEnvironment';
 
 /* ──────────────────────────────────────────────────────────────────────────
  * SWITCHING TO A DIFFERENT SUPABASE / DATABASE PROJECT
@@ -39,10 +40,12 @@ const FALLBACK_KEY = 'sb_publishable_ybLt4_i5kyRQxjRv4YbRsg_kcEqzTxv';
 // project shipped with, so existing deployments keep working.
 const env = import.meta.env as Record<string, string | undefined>;
 const envUrl =
+  (import.meta.env.ONLYFAST_2027_RELEASE && import.meta.env.VITE_SUPABASE_URL) ||
   env.VITE_SUPABASE_URL ||
   env.VITE_database_URL ||
   undefined;
 const envKey =
+  (import.meta.env.ONLYFAST_2027_RELEASE && import.meta.env.VITE_SUPABASE_ANON_KEY) ||
   env.VITE_SUPABASE_ANON_KEY ||
   env.VITE_database_ANON_KEY ||
   undefined;
@@ -52,14 +55,18 @@ const envKey =
 if (import.meta.env.MODE === 'native-sandbox') {
   assertLocalSandboxConfiguration(import.meta.env.MODE, env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY);
 }
-const supabaseUrl = envUrl || FALLBACK_URL;
-const supabaseKey = envKey || FALLBACK_KEY;
+// Dedicated testing values only; never inherit the legacy or production keys.
+const phase2027 = import.meta.env.ONLYFAST_2027_PREVIEW === true;
+const testing = phase2027 && import.meta.env.ONLYFAST_2027_APP
+  ? validateTestingConnection(testingConnectionInput(import.meta.env)) : null;
+const supabaseUrl = phase2027 ? testing?.url || 'https://onlyfast-2027.invalid' : envUrl || FALLBACK_URL;
+const supabaseKey = phase2027 ? testing?.publishableKey || 'preview-disabled-public-key' : envKey || FALLBACK_KEY;
 
 // Runtime diagnostics — surface a single, friendly notice in the console when
 // env vars aren't set, but only treat it as an *error* when we have no usable
 // credentials at all. Using fallbacks is fine for this project, so we emit an
 // informational message instead of a scary red error.
-if (typeof window !== 'undefined') {
+if (typeof window !== 'undefined' && !phase2027) {
   const w = window as unknown as { __dbDiagLogged?: boolean };
   if (!w.__dbDiagLogged) {
     w.__dbDiagLogged = true;
@@ -112,7 +119,12 @@ if (typeof window !== 'undefined') {
   }
 }
 
-const supabase = createClient(supabaseUrl, supabaseKey, import.meta.env.MODE === 'native-sandbox'
+const supabase = createClient(supabaseUrl, supabaseKey, testing
+  ? { auth: { storageKey: testing.storageKey }, global: { fetch: testingFetch(testing.url, withSessionFetchDeadline(fetch)) } }
+  : phase2027
+  ? { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'onlyfast-2027-disabled' },
+      global: { fetch: async () => { throw new Error('Isolated 2027 backend is not configured. No request was sent.'); } } }
+  : import.meta.env.MODE === 'native-sandbox'
   ? { auth: { storageKey: 'onlyfast-native-sandbox-auth' }, global: { fetch: withSessionFetchDeadline(fetch) } }
   : { global: { fetch: withSessionFetchDeadline(fetch) } });
 

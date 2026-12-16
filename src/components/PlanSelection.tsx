@@ -1,10 +1,13 @@
+import { trackEvent } from '@/lib/analytics';
 import React, { useEffect, useRef, useState } from 'react';
+import { useRelease2027Controls } from '@/hooks/useRelease2027Controls';
 import { PLANS } from '@/lib/membership';
 import MembershipComparison from './MembershipComparison';
 import MembershipPlanCard from './MembershipPlanCard';
 import MembershipPaidAction from './MembershipPaidAction';
 import { hideExternalPayments } from '@/lib/paymentVisibility';
 import TestSubscriptionGate from './TestSubscriptionGate';
+import Subscription2027Plans from './Subscription2027Plans';
 
 interface PlanSelectionProps {
   onComplete: () => void | Promise<void>;
@@ -26,6 +29,7 @@ const PlanSelection: React.FC<PlanSelectionProps> = ({ onComplete, onBack, userI
   const handleContinue = async (paid = false) => {
     if (submitting.current) return;
     submitting.current = true;
+    if (!paid) trackEvent('subscription_plan_selected', { subscription_tier: 'rookie' });
     setSaving(true);
     setSaveError('');
     try { await (paid ? onPaidComplete || onComplete : onComplete)(); }
@@ -52,7 +56,7 @@ const PlanSelection: React.FC<PlanSelectionProps> = ({ onComplete, onBack, userI
             if ((event.target as HTMLElement).closest('button, a, input, select, textarea')) return;
             event.currentTarget.querySelector<HTMLButtonElement | HTMLAnchorElement>('[data-plan-action]')?.click();
           } : undefined}>
-          {plan.tier !== 'rookie' && userId ? <MembershipPaidAction key={`${userId}:${plan.tier}`} userId={userId} tier={plan.tier} onboarding={onboarding} allowWebCheckout={allowWebCheckout} onVerified={() => handleContinue(true)} checkoutSelected={checkoutTier === plan.tier} onSelect={() => setCheckoutTier(plan.tier as 'pro' | 'team')} /> : <button
+          {plan.tier !== 'rookie' && userId ? <MembershipPaidAction key={`${userId}:${plan.tier}`} userId={userId} tier={plan.tier} onboarding={onboarding} allowWebCheckout={allowWebCheckout} onVerified={() => handleContinue(true)} checkoutSelected={checkoutTier === plan.tier} onSelect={() => { trackEvent('subscription_plan_selected', { subscription_tier: plan.tier }); setCheckoutTier(plan.tier as 'pro' | 'team'); }} /> : <button
             data-plan-action onClick={plan.tier === 'rookie' ? () => void handleContinue() : undefined}
             disabled={saving || plan.tier !== 'rookie'} className="membership-cta">
             {saving ? 'Saving…' : plan.tier !== 'rookie' ? 'Sign in to choose this plan' : plan.buttonText}
@@ -77,7 +81,13 @@ const PlanSelection: React.FC<PlanSelectionProps> = ({ onComplete, onBack, userI
 };
 
 export default function AuthorizedPlanSelection(props: PlanSelectionProps) {
-  return <TestSubscriptionGate key={props.userId} userId={props.userId} onContinue={props.onComplete} onBack={props.onBack} showBrand={!props.onboarding}>
+  const release = useRelease2027Controls(props.userId ?? null);
+  if (import.meta.env.ONLYFAST_2027_PREVIEW || (props.onboarding ? release.onboarding : release.offering_selection)) return <section className="membership-selection">
+    {!props.onboarding && <div className="membership-brand"><img src="/onlyfast-logo.png" alt="OnlyFast" width="1250" height="455" /><p>Race Smarter. Finish Faster.</p></div>}
+    <Subscription2027Plans key={props.userId} userId={props.userId} onContinue={props.userId ? props.onComplete : undefined} onBack={props.onBack} />
+  </section>;
+  const selection = <TestSubscriptionGate key={props.userId} userId={props.userId} onContinue={props.onComplete} onBack={props.onBack} showBrand={!props.onboarding}>
     <PlanSelection {...props} />
   </TestSubscriptionGate>;
+  return selection;
 }
