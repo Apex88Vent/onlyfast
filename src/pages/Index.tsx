@@ -2,9 +2,9 @@
 import React from 'react';
 import AppLayout from '@/components/AppLayout';
 
-const Index: React.FC = () => {
+const Index: React.FC<{ signInAfterSignOut?: boolean }> = ({ signInAfterSignOut }) => {
   return (
-    <AppLayout />
+    <AppLayout signInAfterSignOut={signInAfterSignOut} />
   );
 };
 

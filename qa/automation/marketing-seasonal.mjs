@@ -152,9 +152,10 @@ try {
   await off.page.clock.setFixedTime(new Date('2026-12-20T20:00:00Z'));
   await off.page.goto(disabled);
   await off.page.getByRole('heading', { level: 1 }).waitFor();
-  assert.equal(await off.page.locator('.of-christmas, .of-video, #lock-in-your-price').count(), 0);
+  assert.equal(await off.page.locator('.of-christmas, #lock-in-your-price').count(), 0);
+  assert.ok(await off.page.getByRole('button', { name: 'Play OnlyFast Christmas promotional video' }).isVisible());
   await off.context.close();
-  console.log('PASS pre-expiration manual theme off and empty video');
+  console.log('PASS official video remains available with the Christmas theme and promotion off');
 
   const protectedCopy = await open(held, desktop, { reducedMotion: 'reduce' });
   await protectedCopy.page.clock.setFixedTime(new Date('2026-12-20T20:00:00Z'));
@@ -165,6 +166,9 @@ try {
   assert.equal(await protectedCopy.page.locator('.of-snowfall span').evaluate(el => getComputedStyle(el).animationName), 'none');
   assert.equal(await protectedCopy.page.locator('#lock-in-your-price').count(), 0);
   assert.ok(await protectedCopy.page.locator('.of-video').isVisible());
+  const videoFollowsHero = await protectedCopy.page.locator('.of-hero').evaluate(hero =>
+    hero.nextElementSibling?.classList.contains('of-video'));
+  assert.equal(videoFollowsHero, true);
   const staticGauge = protectedCopy.page.locator('.of-track-gauge');
   await staticGauge.scrollIntoViewIfNeeded();
   const staticBefore = await staticGauge.getAttribute('data-simulated-g');

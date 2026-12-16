@@ -119,6 +119,7 @@ async function test(name, run) {
 }
 const hero = (page) => page.locator('#of-hero-title');
 const dialog = (page) => page.getByRole('dialog', { name: 'Sign In', exact: true });
+const intro = (page) => page.getByLabel('Slide 1 of 8', { exact: true });
 try {
   await test('desktop homepage, SEO, store links, features and screenshot', async () => {
     const { page, context, errors, requests } = await fixture();
@@ -201,7 +202,7 @@ try {
     assert.deepEqual(errors, []);
     await context.close();
   });
-  await test('Login and Launch Web App open existing login; browser back and cancel return home', async () => {
+  await test('Login opens sign-in and both Launch Web App links open the new onboarding', async () => {
     const { page, context } = await fixture();
     await go(page);
     await hero(page).waitFor();
@@ -211,15 +212,24 @@ try {
     await page.goBack();
     await hero(page).waitFor();
     await page.locator('.of-hero').getByRole('link', { name: 'Launch Web App', exact: true }).click();
-    await dialog(page).waitFor();
+    await intro(page).waitFor();
     assert.equal(new URL(page.url()).pathname, '/app');
+    assert.equal(await dialog(page).count(), 0);
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await page.getByLabel('Slide 2 of 8', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Already a member? Login here', exact: true }).click();
+    await dialog(page).waitFor();
     await page.keyboard.press('Escape');
+    await intro(page).waitFor();
+    await page.goBack();
     await hero(page).waitFor();
+    await page.locator('#download').getByRole('link', { name: 'Launch Web App', exact: true }).click();
+    await intro(page).waitFor();
     await context.close();
   });
   await test('browser login reaches /app, reload preserves the session, and signout keeps login available', async () => {
     const { page, context, errors } = await fixture();
-    await go(page, '/app');
+    await go(page, '/login');
     await dialog(page).waitFor();
     await page.getByLabel('Email', { exact: true }).fill(user.email);
     await page.getByLabel('Password', { exact: true }).fill('local-preview-password');
@@ -264,7 +274,7 @@ try {
     ]) {
       const { page, context } = await fixture({ viewport: { width: 390, height: 844 }, userAgent });
       await go(page, '/?nativeApp=true');
-      await page.getByRole('heading', { name: 'Welcome to OnlyFast', exact: true }).waitFor();
+      await intro(page).waitFor();
       assert.equal(await hero(page).count(), 0);
       assert.equal(await page.locator('.of-christmas').count(), 0);
       assert.equal(
@@ -272,7 +282,7 @@ try {
         'true',
       );
       await page.reload({ waitUntil: 'domcontentloaded' });
-      await page.getByRole('heading', { name: 'Welcome to OnlyFast', exact: true }).waitFor();
+      await intro(page).waitFor();
       await page.getByRole('button', { name: /log.?in|sign.?in/i }).click();
       await dialog(page).waitFor();
       await page.getByLabel('Email', { exact: true }).fill(user.email);
@@ -290,9 +300,9 @@ try {
   await test('an ordinary browser native test URL does not persistently bypass marketing', async () => {
     const { page, context } = await fixture();
     await go(page, '/?nativeApp=true');
-    await page.getByRole('heading', { name: 'Welcome to OnlyFast', exact: true }).waitFor();
+    await intro(page).waitFor();
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.getByRole('heading', { name: 'Welcome to OnlyFast', exact: true }).waitFor();
+    await intro(page).waitFor();
     await go(page, '/support');
     await go(page);
     await hero(page).waitFor();
@@ -325,10 +335,10 @@ try {
       };
     });
     await go(page, '/?nativeApp=true');
-    await page.getByRole('heading', { name: 'Welcome to OnlyFast', exact: true }).waitFor();
+    await intro(page).waitFor();
     assert.equal(new URL(page.url()).searchParams.get('nativeApp'), 'true');
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.getByRole('heading', { name: 'Welcome to OnlyFast', exact: true }).waitFor();
+    await intro(page).waitFor();
     assert.equal(await hero(page).count(), 0);
     await context.close();
   });
@@ -381,10 +391,10 @@ try {
       assert.equal(await hero(page).count(), 0);
       await page.getByRole('button', { name: 'Account menu for Preview Racer' }).click();
       await page.getByRole('menuitem', { name: 'Sign Out', exact: true }).click();
-      await page.getByRole('heading', { name: 'Welcome to OnlyFast', exact: true }).waitFor();
+      await intro(page).waitFor();
       assert.equal(await hero(page).count(), 0);
       await page.reload({ waitUntil: 'domcontentloaded' });
-      await page.getByRole('heading', { name: 'Welcome to OnlyFast', exact: true }).waitFor();
+      await intro(page).waitFor();
       assert.equal(await hero(page).count(), 0);
       assert.equal(
         await page.evaluate(() => localStorage.getItem('onlyfast_hide_external_payments')),

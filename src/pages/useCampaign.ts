@@ -11,10 +11,6 @@ const config = {
     ...marketing.christmas,
     enabled: marketing.christmas.enabled && import.meta.env.VITE_ONLYFAST_CHRISTMAS_THEME !== 'false',
   },
-  video: {
-    ...marketing.video,
-    urlOrId: import.meta.env.VITE_ONLYFAST_PROMO_VIDEO ?? marketing.video.urlOrId,
-  },
 };
 
 export function useCampaign() {

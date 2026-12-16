@@ -1272,14 +1272,6 @@
 .of-promo-action strong { margin-bottom: 6px; font-size: 23px; }
 .of-promo-action p { margin: 6px 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; }
 .of-promo-action small { font-size: 12px; color: #d5e6f6; }
-.of-campaign-media { margin-top: clamp(24px, 4vw, 44px); }
-.of-campaign-media > .of-container { width: 100%; margin: 0; }
-.of-campaign-pair {
-  display: grid;
-  grid-template-columns: minmax(290px, .72fr) minmax(0, 1fr);
-  gap: 16px;
-}
-.of-campaign-pair .of-promo { grid-template-columns: 1fr; gap: 14px; align-content: center; }
 .of-promo h2.of-lock { font-size: clamp(31px, 4vw, 52px); margin: 0; line-height: 1.05; }
 .of-promo .of-promo-benefit { color: #f5faff; font-weight: 700; }
 #lock-in-your-price, #promo-mobile-stores { scroll-margin-top: 16px; }
@@ -1287,6 +1279,7 @@
 .of-video {
   position: relative;
   z-index: 16;
+  margin-block: clamp(22px, 4vw, 48px);
   display: grid;
   align-content: center;
   justify-items: center;
@@ -1336,9 +1329,6 @@
 .of-video-frame button:hover .of-video-play { background: #006c9f; }
 .of-video > a { color: #00658f; font-size: 13px; font-weight: 650; }
 .of-video > a svg { display: inline-block; margin-left: 3px; vertical-align: middle; }
-@media (max-width: 900px) {
-  .of-campaign-pair { grid-template-columns: 1fr; }
-}
 .of-trace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 30%;

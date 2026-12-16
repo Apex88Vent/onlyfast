@@ -108,6 +108,13 @@
   border-color: #d0c6a7;
   background: linear-gradient(120deg, #f3f8fd, #ecf4e8 69%, #fff3dc);
 }
+.of-christmas .of-video::before {
+  content: '';
+  position: absolute;
+  inset: -11px 0 auto;
+  height: 20px;
+  background: var(--fir) center / auto 24px repeat-x;
+}
 .of-christmas .of-pricing .of-container::after {
   top: -20px;
   right: 0;

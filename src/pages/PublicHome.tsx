@@ -166,6 +166,8 @@ export default function PublicHome() {
 
         </section>
 
+        {video && <PromoVideo id={video} key={video} />}
+
         <div className="of-discipline-strip" aria-label="Racing disciplines">
           <div className="of-container">
             <strong>DIRT OVAL</strong>
@@ -176,12 +178,9 @@ export default function PublicHome() {
           </div>
         </div>
 
-        {(offer || video) && <div className={`of-container of-campaign-media${offer && video ? ' of-campaign-pair' : ''}`}>
-          {offer && <Promotion festive={festive} offer={offer} accepting={accepting} existingOnly={existingOnly}>
-            {existingOnly ? <Link className="of-button of-button-primary" to="/app">{offer.action}</Link> : <StoreBadges />}
-          </Promotion>}
-          {video && <PromoVideo id={video} key={video} />}
-        </div>}
+        {offer && <Promotion festive={festive} offer={offer} accepting={accepting} existingOnly={existingOnly}>
+          {existingOnly ? <Link className="of-button of-button-primary" to="/app">{offer.action}</Link> : <StoreBadges />}
+        </Promotion>}
         <MarketingFeatures />
         <MarketingMemberships offer={offer} />
 

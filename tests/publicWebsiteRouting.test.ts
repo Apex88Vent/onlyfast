@@ -95,9 +95,9 @@ test('browser root shows marketing only when unauthenticated', () => {
   assert.match(html, /\/app\?shared=preserve-me#details/);
   assert.doesNotMatch(html, /marketing/);
 });
-test('browser app and login entries use existing login or app based on the session', () => {
-  for (const path of ['/app', '/login'])
-    assert.match(entry(false, path, { session: null }).html, /Existing Supabase login/);
+test('the browser app opens the onboarding-capable shell and the login route remains direct', () => {
+  assert.match(entry(false, '/app', { session: null }).html, /Existing app, auth and onboarding/);
+  assert.match(entry(false, '/login', { session: null }).html, /Existing Supabase login/);
   assert.match(entry(false, '/app', { session }).html, /Existing app, auth and onboarding/);
   assert.match(entry(false, '/login', { session }).html, /\/app\?shared=preserve-me#details/);
 });

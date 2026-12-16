@@ -53,13 +53,14 @@ export function PromoVideo({ id }: { id: string }) {
     <div className="of-video-frame">
       {playing ? <iframe ref={frame} src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1`}
         title={video.title} loading="lazy" referrerPolicy="strict-origin-when-cross-origin"
+        onError={() => setPlaying(false)}
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen width="1280" height="720" /> :
         <button type="button" onClick={() => setPlaying(true)} aria-label={`Play ${video.title}`}>
           <img src={thumbnail} alt="" loading="lazy" width="640" height="480" />
           <span className="of-video-play" aria-hidden="true"><Play size={32} fill="currentColor" /></span>
         </button>}
     </div>
-    <a href={`https://www.youtube.com/watch?v=${id}`} target="_blank" rel="noopener noreferrer">
+    <a className="of-button of-button-outline" href={`https://www.youtube.com/watch?v=${id}`} target="_blank" rel="noopener noreferrer">
       Watch on YouTube <ArrowRight size={14} aria-hidden="true" />
     </a>
   </section>;

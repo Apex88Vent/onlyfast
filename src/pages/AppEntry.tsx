@@ -32,11 +32,9 @@ function BrowserEntry() {
         </button>
       </main>
     );
-  if (session) {
-    if (location.pathname !== '/app')
-      return <Navigate to={`/app${location.search}${location.hash}`} replace />;
-    return <Index />;
-  }
+  // The app owns first-run onboarding and guest-to-sign-in transitions.
+  if (location.pathname === '/app') return <Index signInAfterSignOut />;
+  if (session) return <Navigate to={`/app${location.search}${location.hash}`} replace />;
   if (location.pathname === '/') return <PublicHome />;
   return (
     <div className="min-h-screen bg-[#f5f5f7] flex flex-col items-center justify-center p-6">

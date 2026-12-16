@@ -90,7 +90,7 @@ function rememberGuestTutorial(seen: boolean) {
   } catch { /* Optional navigation state. */ }
 }
 
-const AppLayout: React.FC = () => {
+const AppLayout: React.FC<{ signInAfterSignOut?: boolean }> = ({ signInAfterSignOut = false }) => {
   useMembershipRevision();
   const navigate = useNavigate();
   const betaAccess = useBetaFeatures();
@@ -357,8 +357,9 @@ const AppLayout: React.FC = () => {
         setUnlimitedClasses(null);
       }
       if (event === 'SIGNED_OUT') {
-        rememberGuestTutorial(false);
-        setGuestTutorialFinished(false);
+        const showSignIn = signInAfterSignOut && authTransition.identityChanged;
+        rememberGuestTutorial(showSignIn);
+        setGuestTutorialFinished(showSignIn);
         setAuthModalOpen(false);
         setIsReplayingHowOnlyFastWorks(false);
       }
@@ -413,7 +414,7 @@ const AppLayout: React.FC = () => {
       restoreSessionRef.current = () => {};
       subscription.unsubscribe();
     };
-  }, []);
+  }, [signInAfterSignOut]);
 
   // Reset-on-login fallback for the disposable experimental account. Waiting
   // for the account-specific flag lookup avoids any email-based authorization
