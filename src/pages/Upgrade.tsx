@@ -11,6 +11,8 @@ import AuthModal from '@/components/AuthModal';
 import TestSubscriptionGate from '@/components/TestSubscriptionGate';
 import NativeSubscriptionControls from '@/components/NativeSubscriptionControls';
 import { NativeUpgradeContext } from '@/contexts/NativeUpgradeContext';
+import { canUseAppleReviewBilling } from '@/lib/appleReviewBilling';
+import AppleReviewSubscriptions from '@/components/AppleReviewSubscriptions';
 import { useRelease2027Controls } from '@/hooks/useRelease2027Controls';
 
 function NativeUpgradeRoute({ goBack, autoOpen }: { goBack: () => void; autoOpen: boolean }) {
@@ -39,10 +41,23 @@ const Upgrade: React.FC = () => {
     trackEvent('upgrade_viewed');
   }, []);
   const [user, setUser] = useState<User | null>(null);
+  const [reviewUser, setReviewUser] = useState<string | null>(null);
+  const reviewRequested = params.get('appleReview') === '1';
   const release = useRelease2027Controls(user?.id ?? null);
   const phase2027 = (import.meta.env.ONLYFAST_2027_PREVIEW && supabaseUrl === 'https://mfzajhnfonrfuiwxgvhe.supabase.co') || release.offering_selection;
   const [loadingAuth, setLoadingAuth] = useState(true);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const userId = user?.id;
+  useEffect(() => {
+    let alive = true;
+    setReviewUser(null);
+    if (reviewRequested && userId) {
+      void canUseAppleReviewBilling(userId).then(granted => {
+        if (alive && granted) setReviewUser(userId);
+      });
+    }
+    return () => { alive = false; };
+  }, [reviewRequested, userId]);
   useEffect(() => {
     let active = true;
     let revision = 0;
@@ -79,6 +94,10 @@ const Upgrade: React.FC = () => {
 
   if (isNativeApp) {
     const goBack = () => safeBack(navigate);
+    if (reviewRequested) return <main className="membership-page min-h-screen bg-[#F5F5F7]">
+      {reviewUser === user.id ? <AppleReviewSubscriptions key={user.id} userId={user.id} onBack={goBack} />
+        : <button className="m-6 text-sm underline" onClick={goBack}>Back to app</button>}
+    </main>;
     return <main className="membership-page min-h-screen bg-[#F5F5F7]">
       {params.get('testPlans') === '1'
         ? <TestSubscriptionGate key={user.id} userId={user.id} onContinue={() => navigate('/', { replace: true })} onBack={goBack}>

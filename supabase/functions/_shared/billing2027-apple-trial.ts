@@ -49,6 +49,16 @@ export async function verifyAppleServerJws<T>(jws: string): Promise<T> {
   return JSON.parse(new TextDecoder().decode(payload)) as T;
 }
 
+export async function appleServerApiToken(env: Env) {
+  const keyId = env('BILLING2027_APPLE_SERVER_KEY_ID');
+  const issuerId = env('BILLING2027_APPLE_SERVER_ISSUER_ID');
+  const signingKey = env('BILLING2027_APPLE_SERVER_PRIVATE_KEY_B64');
+  if (!keyId || !issuerId || !signingKey) throw new Error('APPLE_VERIFIER_UNAVAILABLE');
+  const key = await importPKCS8(Buffer.from(signingKey, 'base64').toString('utf8'), 'ES256');
+  return new SignJWT({ bid: bundle }).setProtectedHeader({ alg: 'ES256', kid: keyId, typ: 'JWT' })
+    .setIssuer(issuerId).setAudience('appstoreconnect-v1').setIssuedAt().setExpirationTime('5m').sign(key);
+}
+
 export async function verifyAppleTrialTerms(env: Env, trial: Enrollment, revenueCatEvent: object,
   fetcher: typeof fetch = fetch) {
   const lineage = trial.lineage_id;
@@ -57,13 +67,7 @@ export async function verifyAppleTrialTerms(env: Env, trial: Enrollment, revenue
   if (!lineage || !/^\d+$/.test(lineage) || lineage !== trial.transaction_id ||
       !Number.isFinite(enrolled) || enrolled >= cutoff || !Number.isFinite(ends) || ends <= enrolled) return null;
 
-  const keyId = env('BILLING2027_APPLE_SERVER_KEY_ID');
-  const issuerId = env('BILLING2027_APPLE_SERVER_ISSUER_ID');
-  const signingKey = env('BILLING2027_APPLE_SERVER_PRIVATE_KEY_B64');
-  if (!keyId || !issuerId || !signingKey) throw new Error('APPLE_VERIFIER_UNAVAILABLE');
-  const key = await importPKCS8(Buffer.from(signingKey, 'base64').toString('utf8'), 'ES256');
-  const token = await new SignJWT({ bid: bundle }).setProtectedHeader({ alg: 'ES256', kid: keyId, typ: 'JWT' })
-    .setIssuer(issuerId).setAudience('appstoreconnect-v1').setIssuedAt().setExpirationTime('5m').sign(key);
+  const token = await appleServerApiToken(env);
   const response = await fetcher('https://api.storekit.apple.com/inApps/v1/subscriptions/' + lineage, {
     headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
     redirect: 'error', signal: AbortSignal.timeout(8_000),

@@ -9,6 +9,7 @@ import { nativePaywallFailure, startNativePaywallTiming } from '@/lib/nativePayw
 import { nativePlatform, nativeSubscriptionManagementUrl } from '@/lib/nativeEnvironment';
 import { nativeAds } from '@/lib/nativeAds';
 import { supabase } from '@/lib/supabase';
+import { APPLE_REVIEW_PATH, canUseAppleReviewBilling } from '@/lib/appleReviewBilling';
 
 import { NativeUpgradeContext } from '@/contexts/NativeUpgradeContext';
 import { useRelease2027Controls } from '@/hooks/useRelease2027Controls';
@@ -63,6 +64,11 @@ export default function NativeUpgradeProvider({ children }: { children: ReactNod
       if (!userId) {
         timing?.finish('blocked');
         navigate('/pricing');
+        return;
+      }
+      if (await canUseAppleReviewBilling(userId)) {
+        timing?.finish('blocked');
+        navigate(APPLE_REVIEW_PATH);
         return;
       }
       const account = await loadNativeSubscriptionStatus(userId);
