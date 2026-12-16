@@ -48,7 +48,7 @@ function StageReview({ recording, stages, stagesUnavailable, busy, onSave, onAss
   return <Card className="space-y-4 rounded-2xl p-4 sm:p-6">
     <h2 className="text-xl font-bold">Stage recording review</h2>
     <p className="text-sm text-muted-foreground">{new Date(recording.started_at).toLocaleString()}</p>
-    <TracePathPreview paths={summary.route.map((points, index) => ({ label: summary.route.length === 1 ? 'Recorded route' : `Route segment ${index + 1}`, points, color: '#007DAE' }))} />
+    <TracePathPreview centered paths={summary.route.map((points, index) => ({ label: summary.route.length === 1 ? 'Recorded route' : `Route segment ${index + 1}`, points, color: '#007DAE' }))} />
     {recording.samples.length === 1 && <p className="text-sm text-muted-foreground">One GPS fix was captured. A route needs two or more fixes.</p>}
     <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">{stats.map(([label, value]) => <div key={label} className="rounded-lg bg-muted p-3">
       <dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-1 font-semibold tabular-nums">{value}</dd>

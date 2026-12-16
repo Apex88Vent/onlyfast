@@ -351,10 +351,15 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
   landingRequest = 0,
 }) => {
   const membershipRevision = useMembershipRevision();
-  const offroad = isOffroadClass(selectedCar);
+  const [activeTab, setActiveTab] = useState<SetupType>('base');
+  // Keep all slot keys present, including the optional empty slots.
+  const [setups, setSetups] = useState<Record<SetupType, SetupState>>(emptyAllSetups);
+  const setupClass = setups[activeTab]?.raceClass || selectedCar;
+  const offroadVehicle = isOffroadClass(selectedCar);
+  const offroad = isOffroadClass(setupClass);
   const sessionNoun = offroad ? 'stage' : 'session';
   const sessionTitle = offroad ? 'Stage' : 'Session';
-  const defaults = getDefaultRaceSessionLabels(selectedCar);
+  const defaults = getDefaultRaceSessionLabels(offroad || offroadVehicle ? setupClass : selectedCar);
   const TAB_LABELS = {
     ...DEFAULT_TAB_LABELS,
     base: { full: `${defaults.base} Setup`, short: defaults.base },
@@ -371,10 +376,6 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
   useEffect(() => {
     setAnalyticsRacingContext(selectedCar, EXPANDED_CLASS_CONFIGS[selectedCar]?.category || 'dirt_oval');
   }, [selectedCar]);
-  const [activeTab, setActiveTab] = useState<SetupType>('base');
-  // Always keep ALL 6 slot keys present so reads like setups[activeTab] are never
-  // undefined (extra slots stay blank until the user adds them).
-  const [setups, setSetups] = useState<Record<SetupType, SetupState>>(emptyAllSetups);
 
   // Unified: one file name covers all three tabs, with DB ids stored per tab
   const [savedMeta, setSavedMeta] = useState<UnifiedSavedMeta>({ name: undefined, ids: {} });
@@ -3166,9 +3167,9 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
             hasPreviousRace={Boolean(displayedRaceNavigation.previous)}
             hasNextRace={Boolean(displayedRaceNavigation.next)}
             weekendTransitionClass={weekendTransitionClass}
-            performanceStats={offroad ? [] : performanceStats}
+            performanceStats={offroadVehicle ? [] : performanceStats}
             upcomingEvents={upcomingEvents}
-            actionGridSlot={<TrackTraceEntry userId={user?.id ?? null} variant="landing" offroad={offroad} />}
+            actionGridSlot={<TrackTraceEntry userId={user?.id ?? null} variant="landing" offroad={offroadVehicle} />}
             onChangeClass={onChangeClass}
             onAction={handleHomeAction}
           />
@@ -3484,7 +3485,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
                 onChange={handleSharedChange}
               />
 
-              {trackCategory === 'road_course' ? <RoadCourseTrack data={currentSetup} onChange={handleChange} /> : trackCategory === 'pavement_oval' ? <PavementOvalTrack
+              {!offroad && (trackCategory === 'road_course' ? <RoadCourseTrack data={currentSetup} onChange={handleChange} /> : trackCategory === 'pavement_oval' ? <PavementOvalTrack
                 entryHandling={currentSetup.entry_handling}
                 midHandling={currentSetup.mid_handling}
                 exitHandling={currentSetup.exit_handling}
@@ -3498,7 +3499,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
                 onEntryChange={(v) => handleChange('entry_handling', v)}
                 onMidChange={(v) => handleChange('mid_handling', v)}
                 onExitChange={(v) => handleChange('exit_handling', v)}
-              />}
+              />)}
 
               {(currentSetup.raceClass || selectedCar) === CUSTOM_CAR ? <CustomCarSetupForm data={currentSetup} onChange={handleChange} /> : (
               <ChassisSetupForm

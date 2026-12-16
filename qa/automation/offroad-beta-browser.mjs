@@ -48,9 +48,9 @@ async function fixture({ beta, onboarding = false }) {
     Object.defineProperty(navigator, 'geolocation', { value: {
       watchPosition(callback) { watch = callback; return 1; }, clearWatch() { watch = null; },
     } });
-    window.feedSimulatedFix = (longitude, speed) => {
+    window.feedSimulatedFix = (longitude, speed, latitude = 34) => {
       last = Math.max(Date.now(), last + 1);
-      watch?.({ timestamp: last, coords: { latitude: 34, longitude, accuracy: 4, heading: 90, speed, altitude: null } });
+      watch?.({ timestamp: last, coords: { latitude, longitude, accuracy: 4, heading: 90, speed, altitude: null } });
     };
   }, session);
   await context.route('**/*', async route => {
@@ -105,6 +105,7 @@ async function fixture({ beta, onboarding = false }) {
 
 const capture = async (page, name, fullPage = false) => {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${name} must fit the mobile viewport`);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await page.screenshot({ path: resolve(output, `${name}.png`), fullPage, timeout: 30000, animations: 'disabled' });
 };
 const button = (page, name) => page.getByRole('button', { name, exact: true });
@@ -168,6 +169,7 @@ try {
   await button(page, 'Add stage').click();
   await button(page, 'Add').click();
   await page.getByLabel('Driver feedback for Stage 4').fill('Simulated Stage 4 driver note');
+  assert.equal(await page.getByText('Corner Handling Diagram', { exact: true }).count(), 0);
   await capture(page, '04-stage-setup', true);
   await button(page, 'Save Setup').click();
   const saveDialog = page.getByRole('dialog');
@@ -194,14 +196,14 @@ try {
     window.dispatchEvent(new DeviceMotionEvent('devicemotion', { acceleration: { x: 2, y: -3, z: 0 } }));
     window.feedSimulatedFix(-115.998, 0);
     await new Promise(resolve => setTimeout(resolve, 600));
-    window.feedSimulatedFix(-115.9979, 20);
+    window.feedSimulatedFix(-115.9979, 20, 34.00004);
     await new Promise(resolve => setTimeout(resolve, 600));
-    window.feedSimulatedFix(-115.99775, 25);
+    window.feedSimulatedFix(-115.99775, 25, 34.00014);
   });
   await page.getByText('56 mph', { exact: true }).waitFor();
   assert.equal(await page.getByText('Completed laps').count(), 0);
   await capture(page, '05-live-stage-recording');
-  await page.evaluate(() => window.feedSimulatedFix(-115.9977, 0));
+  await page.evaluate(() => window.feedSimulatedFix(-115.9977, 0, 34.00018));
   await button(page, 'End recording').click();
   await page.getByRole('heading', { name: 'Stage recording review' }).waitFor();
   await page.getByRole('img', { name: 'Recorded GPS geometry preview' }).waitFor();
