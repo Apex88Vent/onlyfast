@@ -3563,8 +3563,8 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
 
 
               <fieldset disabled={sportsmanReadOnly || currentClassSaveRestricted} className="min-w-0" aria-label="Setup Assist">
-              {offroadNotebook ? <OffroadSetupAssist raceClass={setupClass} stageName={stageName}
-                setupId={selectedSessionId} raceScheduleId={savedMeta.raceScheduleId} state={currentSetup} userId={user?.id} /> : !offroad && <HandlingFeedback
+              {offroadNotebook ? <OffroadSetupAssist key={`${setupClass}-${selectedSessionId ?? activeTab}`} raceClass={setupClass} stageName={stageName}
+                setupId={selectedSessionId} raceScheduleId={savedMeta.raceScheduleId} raceWeekendKey={savedMeta.name} state={currentSetup} user={user} customFields={customFields} /> : !offroad && <HandlingFeedback
                 entryHandling={currentSetup.entry_handling}
                 midHandling={currentSetup.mid_handling}
                 exitHandling={currentSetup.exit_handling}

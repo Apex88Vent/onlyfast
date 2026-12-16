@@ -2,19 +2,21 @@ import { useId, useState } from 'react';
 import { Route } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
+import type { User } from '@supabase/supabase-js';
 import type { OffroadBetaClass } from '@/lib/offroadRally';
-import { buildOffroadSetupAssistInput, type LinkedStageRecording } from '@/lib/offroadSetupAssistInput';
+import { buildOffroadSetupAssistInput, offroadAssistDraft, type LinkedStageRecording } from '@/lib/offroadSetupAssistInput';
 import {
   EMPTY_TERRAIN_ASSESSMENT, ISSUE_CONTEXT_OPTIONS, nextTerrainRating, OFFROAD_TERRAINS, readOffroadTerrainFeedback,
   TERRAIN_RATING_ORDER, writeOffroadTerrainFeedback, type OffroadTerrainId, type TerrainAssessment,
 } from '@/lib/offroadTerrainFeedback';
-import type { StageSample } from '@/features/track-trace/stageRecording';
 import { Textarea } from '@/components/ui/textarea';
+import { deferredFeature } from './DeferredFeature';
 import OffroadTerrainCourse, { TERRAIN_RATING_STYLES } from './OffroadTerrainCourse';
 
 const contextLabels = { area: 'Vehicle area', condition: 'Driving condition', speed: 'Vehicle speed' } as const;
 const selectClass = 'min-h-10 w-full min-w-0 rounded-lg border border-[#E5E7EB] bg-white px-2 py-1.5 text-sm text-[#1A1B23] focus-visible:outline-[#00A8E8]';
 const fieldLabel = 'mb-1 block text-xs font-semibold text-[#4B5563]';
+const HandlingFeedback = deferredFeature(() => import('./HandlingFeedback'), 'Setup Assist').Component;
 
 export default function OffroadDriverFeedback({ stage, terrainValue, onTerrainChange, stageNotes, onStageNotesChange }: {
   stage: string;
@@ -127,32 +129,24 @@ export default function OffroadDriverFeedback({ stage, terrainValue, onTerrainCh
   </section>;
 }
 
-export function OffroadSetupAssist({ raceClass, stageName, setupId, raceScheduleId, state, userId }: {
+export function OffroadSetupAssist({ raceClass, stageName, setupId, raceScheduleId, raceWeekendKey, state, user, customFields }: {
   raceClass: OffroadBetaClass; stageName: string; setupId: string | null;
   raceScheduleId?: string;
-  state: Record<string, string>; userId?: string;
+  raceWeekendKey?: string;
+  state: Record<string, string>;
+  user?: User | null;
+  customFields: readonly { id: string; name: string }[];
 }) {
+  const userId = user?.id;
   const recordings = useQuery({
     queryKey: ['offroad-stage-assist-links', userId, raceClass, setupId],
     enabled: !!userId && !!setupId, retry: false, gcTime: 0,
     queryFn: async () => {
       const { data, error } = await supabase.from('track_trace_stage_recordings')
-        .select('id,setup_id,race_class,started_at,ended_at,samples')
+        .select('id,setup_id,race_class,started_at,ended_at')
         .eq('user_id', userId!).eq('race_class', raceClass).eq('setup_id', setupId!);
       if (error) throw error;
-      const rows = (data ?? []) as Array<LinkedStageRecording & { samples: StageSample[] }>;
-      if (!rows.length) return [];
-      const { summarizeStage } = await import('@/features/track-trace/stageRecording');
-      return rows.map(({ samples, ...row }) => {
-        if (!samples?.length) return row;
-        const elapsedMs = Date.parse(row.ended_at) - Date.parse(row.started_at);
-        const metrics = summarizeStage(samples, elapsedMs);
-        return { ...row, telemetry: {
-          elapsedMs, distanceMeters: metrics.distance, maxSpeedMps: metrics.maxSpeed, averageSpeedMps: metrics.avgSpeed,
-          maxLateralG: metrics.maxLateral, maxAccelerationG: metrics.maxAcceleration, maxBrakingG: metrics.maxBraking,
-          averageGpsAccuracyMeters: metrics.avgAccuracy,
-        } };
-      });
+      return (data ?? []) as LinkedStageRecording[];
     },
   });
   const { terrainAssessments, setupCompletion, linkedTrackTrace } = buildOffroadSetupAssistInput({
@@ -160,8 +154,7 @@ export function OffroadSetupAssist({ raceClass, stageName, setupId, raceSchedule
   }).offroadContext;
   const assessedCount = terrainAssessments.filter(terrain => terrain.assessed).length;
   const complaintCount = terrainAssessments.reduce((count, terrain) => count + terrain.complaints.length, 0);
-  return <section id="offroad-setup-assist" tabIndex={-1} aria-labelledby="offroad-setup-assist-heading" className="scroll-mt-48 space-y-2 rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-sm">
-    <h3 id="offroad-setup-assist-heading" className="text-base font-bold text-[#1A1B23]">OnlyFast Setup Assist <span className="ml-1 text-xs text-[#007DAE]">BETA</span></h3>
+  const summary = <div className="mb-4 space-y-2">
     <dl aria-label="Terrain assessment summary" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       {terrainAssessments.map(({ terrainId, terrain, rating }) => {
         const style = TERRAIN_RATING_STYLES[rating];
@@ -174,12 +167,14 @@ export function OffroadSetupAssist({ raceClass, stageName, setupId, raceSchedule
     <ul className="flex flex-wrap gap-x-4 gap-y-1 py-1 text-xs font-medium text-[#4B5563]">
       <li>{assessedCount} of {terrainAssessments.length} terrain types assessed</li>
       <li>{complaintCount} handling {complaintCount === 1 ? 'complaint' : 'complaints'} reported</li>
-      <li>Setup Sheet {setupCompletion.percentage}% complete</li>
     </ul>
     <p className="text-sm text-muted-foreground">{recordings.isError ? 'Track Trace links are temporarily unavailable.'
       : recordings.isFetching ? 'Checking for linked Track Trace telemetry…'
       : linkedTrackTrace.length ? `${linkedTrackTrace.length} Track Trace ${linkedTrackTrace.length === 1 ? 'recording linked' : 'recordings linked'} to ${stageName}.`
       : `No Track Trace telemetry linked to ${stageName}.`}</p>
-    <p className="text-sm text-muted-foreground">Offroad/Rally recommendations are coming soon.</p>
-  </section>;
+  </div>;
+  return <HandlingFeedback raceClass={raceClass} setupData={state} entryHandling="" midHandling="" exitHandling=""
+    user={user} raceWeekendKey={raceWeekendKey} onlyfastSessionId={setupId ?? undefined}
+    offroad={{ draft: offroadAssistDraft(raceClass, state), customFields: Object.fromEntries(customFields.map(field => [field.name, state[`custom_${field.id}`] ?? ''])),
+      summary, completion: setupCompletion, telemetryAvailable: linkedTrackTrace.length > 0 }} />;
 }

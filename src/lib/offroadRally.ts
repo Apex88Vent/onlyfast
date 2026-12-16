@@ -1,5 +1,4 @@
 import { BETA_FEATURES, getCachedBetaAccess, type BetaAccessSnapshot } from './betaFeatures.ts';
-import type { CustomField } from '../components/CustomFieldManager';
 
 export const OFFROAD_RALLY = 'offroad_rally';
 export const TROPHY_TRUCK = 'Trophy Truck';
@@ -29,7 +28,8 @@ export function canAccessOffroad(access: BetaAccessSnapshot = getCachedBetaAcces
 
 export const OFFROAD_FEEDBACK_KEY = 'offroad_driver_feedback_v1';
 
-export function restoreOffroadCustomFields(saved: Record<string, unknown> | null | undefined, fields: CustomField[], state: Record<string, string>) {
+export function restoreOffroadCustomFields(saved: Record<string, unknown> | null | undefined,
+  fields: Array<{ id: string; name: string; type: 'text' | 'number' }>, state: Record<string, string>) {
   for (const [name, value] of Object.entries(saved ?? {})) {
     if (typeof value !== 'string') continue;
     let field = fields.find(existing => existing.name === name);

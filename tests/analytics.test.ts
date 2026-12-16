@@ -230,6 +230,7 @@ test('actual Setup Assist handlers distinguish success, server quota, empty resp
   for (const handler of ['getSuggestions', 'askWhatIf']) for (const outcome of ['success', 'quota', 'empty', 'network']) {
     const events: string[] = []; const noop = () => {};
     const run = componentFunction('HandlingFeedback.tsx', handler, {
+      offroad: undefined,
       assistAdScope: { current: { userId: 'fixture' } }, gateAssist: async () => ({ allowed: true }),
       whatIfQuestion: 'Private question', setLoading: noop, setSuggestions: noop, setSuggestionsReady: noop,
       setWhatIfLoading: noop, setWhatIfResponse: noop, setWhatIfReady: noop, setTelemetryRequestDebug: noop,

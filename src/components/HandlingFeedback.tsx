@@ -35,6 +35,13 @@ interface HandlingFeedbackProps {
   /** Same experimental test-account gate used by the telemetry link card. */
   onlyLapsTelemetryEnabled?: boolean;
   trackTraceTelemetryEnabled?: boolean;
+  offroad?: {
+    draft: Record<string, string>;
+    customFields: Record<string, string>;
+    summary: React.ReactNode;
+    completion: { filledFields: number; totalFields: number };
+    telemetryAvailable: boolean;
+  };
 }
 
 interface BetaTelemetryDebug {
@@ -111,6 +118,7 @@ const HandlingFeedback: React.FC<HandlingFeedbackProps> = ({
   onlyfastSessionId,
   onlyLapsTelemetryEnabled = false,
   trackTraceTelemetryEnabled = false,
+  offroad,
 }) => {
   useMembershipRevision();
   const [suggestions, setSuggestions] = useState('');
@@ -121,6 +129,7 @@ const HandlingFeedback: React.FC<HandlingFeedbackProps> = ({
   const [whatIfResponse, setWhatIfResponse] = useState('');
   const [whatIfLoading, setWhatIfLoading] = useState(false);
   const [whatIfReady, setWhatIfReady] = useState(false);
+  const previousOffroadSuggestion = useRef('');
   const assistAdScope = useRef({ userId: user?.id, raceWeekendKey, onlyfastSessionId });
   const completedAssistAds = useRef<{ suggestions?: string; whatIf?: string }>({});
   const pendingAssistAd = useRef<ReturnType<typeof nativeAds.beginSetupAssistDismissal>>(null);
@@ -167,9 +176,9 @@ const HandlingFeedback: React.FC<HandlingFeedbackProps> = ({
   const handlingSummary = discipline === 'road_course'
     ? ROAD_TRACK_ZONES.map(zone => ({ label: `${zone.section} ${zone.label}`, value: readRoadHandling(zone.key, setupData[zone.key]) }))
     : [{ label: 'Entry', value: entryHandling }, { label: 'Mid', value: midHandling }, { label: 'Exit', value: exitHandling }];
-  const hasHandling = handlingSummary.some(item => !!item.value);
+  const hasHandling = !!offroad || handlingSummary.some(item => !!item.value);
   const toggleWhatIf = () => setWhatIfMode(mode => !mode);
-  const assistAnalytics = () => ({ car_class: raceClass, racing_discipline: discipline, telemetry_available: telemetryStatus.state === 'available' });
+  const assistAnalytics = () => ({ car_class: raceClass, racing_discipline: discipline, telemetry_available: offroad?.telemetryAvailable ?? telemetryStatus.state === 'available' });
   const analyticsRef = useAnalyticsVisibility('setup_assist_opened', 'Setup Assist');
 
   const importantFields = [
@@ -179,8 +188,8 @@ const HandlingFeedback: React.FC<HandlingFeedbackProps> = ({
     'lr_pressure', 'lr_spring', 'rr_pressure', 'rr_spring',
     'lr_trailing_arm', 'rr_trailing_arm', 'panhard_bar',
   ];
-  const filledCount = importantFields.filter(f => setupData[f] && setupData[f].trim() !== '').length;
-  const totalFields = importantFields.length;
+  const filledCount = offroad?.completion.filledFields ?? importantFields.filter(f => setupData[f] && setupData[f].trim() !== '').length;
+  const totalFields = offroad?.completion.totalFields ?? importantFields.length;
   const completionPct = Math.round((filledCount / totalFields) * 100);
 
   useEffect(() => {
@@ -291,7 +300,7 @@ const HandlingFeedback: React.FC<HandlingFeedbackProps> = ({
   const gateAssist = async () => {
     setAssistNotice('');
     if (!user || !onlyfastSessionId) {
-      setAssistNotice('Save your race weekend first to use your free Setup Assist for it.');
+      setAssistNotice(offroad ? 'Save this stage first to use Setup Assist.' : 'Save your race weekend first to use your free Setup Assist for it.');
       return { allowed: false, key: '' };
     }
     // The server resolves ownership, immutable weekend identity and quota.
@@ -376,6 +385,7 @@ const HandlingFeedback: React.FC<HandlingFeedbackProps> = ({
   };
 
   const getSuggestions = async () => {
+    if (offroad && (loading || whatIfLoading)) return;
     const adScope = assistAdScope.current;
     // Enforce the per-race-weekend assist limit BEFORE doing anything else.
     const gate = await gateAssist();
@@ -394,17 +404,14 @@ const HandlingFeedback: React.FC<HandlingFeedbackProps> = ({
         setLoading(false);
         return;
       }
-      const identity = requestIdentity({ session: onlyfastSessionId, setupData, entryHandling, midHandling, exitHandling, question: '' });
+      const request = offroad ? { discipline, raceClass, offroadDraft: offroad.draft, offroadCustomFields: offroad.customFields }
+        : { discipline, raceClass, currentSetup: setupData, entry_handling: entryHandling, mid_handling: midHandling, exit_handling: exitHandling };
+      const identity = requestIdentity({ session: onlyfastSessionId, ...request });
       trackEvent('setup_assist_requested', assistAnalytics());
       const { data, error } = await supabase.functions.invoke('get-suggestions', {
         headers: { Authorization: `Bearer ${accessToken}` },
         body: {
-          entry_handling: entryHandling,
-          mid_handling: midHandling,
-          exit_handling: exitHandling,
-          currentSetup: setupData,
-          raceClass,
-          discipline,
+          ...request,
           request_id: identity.request_id,
           onlyfast_session_id: onlyfastSessionId,
         }
@@ -415,6 +422,7 @@ const HandlingFeedback: React.FC<HandlingFeedbackProps> = ({
         pendingRequestIds.current.delete(identity.request_key);
         setSuggestions(data.suggestion);
         setSuggestionsReady(true);
+        if (offroad && !error && typeof data.suggestion === 'string') previousOffroadSuggestion.current = data.suggestion;
         if (!error && typeof data.suggestion === 'string' && data.suggestion.trim() && adScope === assistAdScope.current) {
           completedAssistAds.current.suggestions = adScope.userId;
         }
@@ -451,7 +459,7 @@ const HandlingFeedback: React.FC<HandlingFeedbackProps> = ({
 
   const askWhatIf = async () => {
     const adScope = assistAdScope.current;
-    if (!whatIfQuestion.trim()) return;
+    if (!whatIfQuestion.trim() || (offroad && (loading || whatIfLoading))) return;
 
     // What-If is part of Setup Assist — gate it through the same limit/scope.
     const gate = await gateAssist();
@@ -470,17 +478,15 @@ const HandlingFeedback: React.FC<HandlingFeedbackProps> = ({
         setWhatIfLoading(false);
         return;
       }
-      const identity = requestIdentity({ session: onlyfastSessionId, setupData, entryHandling, midHandling, exitHandling, question: whatIfQuestion.trim() });
+      const request = offroad ? { discipline, raceClass, offroadDraft: offroad.draft, offroadCustomFields: offroad.customFields,
+        previousSetupAssist: previousOffroadSuggestion.current || undefined }
+        : { discipline, raceClass, currentSetup: setupData, entry_handling: entryHandling, mid_handling: midHandling, exit_handling: exitHandling };
+      const identity = requestIdentity({ session: onlyfastSessionId, ...request, question: whatIfQuestion.trim() });
       trackEvent('setup_assist_requested', assistAnalytics());
       const { data, error } = await supabase.functions.invoke('get-suggestions', {
         headers: { Authorization: `Bearer ${accessToken}` },
         body: {
-          entry_handling: entryHandling,
-          mid_handling: midHandling,
-          exit_handling: exitHandling,
-          currentSetup: setupData,
-          raceClass,
-          discipline,
+          ...request,
           whatIfQuestion: whatIfQuestion.trim(),
           request_id: identity.request_id,
           onlyfast_session_id: onlyfastSessionId,
@@ -542,7 +548,8 @@ const HandlingFeedback: React.FC<HandlingFeedbackProps> = ({
   };
 
   return (
-    <section ref={analyticsRef} className="bg-white rounded-2xl border border-[#E5E7EB] p-6 shadow-sm" aria-labelledby="setup-assist-heading"
+    <section ref={analyticsRef} id={offroad ? 'offroad-setup-assist' : undefined} tabIndex={offroad ? -1 : undefined}
+      className={`bg-white rounded-2xl border border-[#E5E7EB] p-6 shadow-sm${offroad ? ' scroll-mt-48' : ''}`} aria-labelledby="setup-assist-heading"
       data-house-interstitial-unsafe={suggestionsReady || (whatIfMode && whatIfReady) ? '' : undefined}>
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
@@ -551,6 +558,7 @@ const HandlingFeedback: React.FC<HandlingFeedbackProps> = ({
             <path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 1 1 7.072 0l-.548.547A3.374 3.374 0 0 0 14 18.469V19a2 2 0 1 1-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
           </svg>
           OnlyFast Setup Assist
+          {offroad && <span className="text-xs text-[#007DAE]">BETA</span>}
         </h3>
       </div>
 
@@ -644,7 +652,7 @@ const HandlingFeedback: React.FC<HandlingFeedbackProps> = ({
       </div>
 
       {/* Handling Summary */}
-      <div className={`grid ${discipline === 'road_course' ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-3'} gap-3 mb-4`} role="group" aria-label="Current handling feedback">
+      {offroad ? offroad.summary : <div className={`grid ${discipline === 'road_course' ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-3'} gap-3 mb-4`} role="group" aria-label="Current handling feedback">
         {handlingSummary.map(item => (
           <div key={item.label} className="bg-[#F9FAFB] rounded-lg p-3 text-center border border-[#E5E7EB]">
             <p className="text-xs text-[#6B7280] uppercase tracking-wider mb-1">{item.label}</p>
@@ -664,13 +672,13 @@ const HandlingFeedback: React.FC<HandlingFeedbackProps> = ({
             </p>
           </div>
         ))}
-      </div>
+      </div>}
 
       {/* Get Suggestions Button */}
       <div className="flex gap-2 mb-4">
         <button
           onClick={getSuggestions}
-          disabled={loading || !hasHandling}
+          disabled={loading || !hasHandling || (!!offroad && whatIfLoading)}
           className="flex-1 bg-[#00A8E8] hover:bg-[#0090c7] text-white px-4 py-2.5 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-[#00A8E8] focus:ring-offset-2"
           aria-busy={loading}
           aria-describedby={!hasHandling ? 'no-handling-hint' : undefined}
@@ -738,7 +746,7 @@ const HandlingFeedback: React.FC<HandlingFeedbackProps> = ({
       )}
 
       {/* What-If Mode */}
-      {suggestionsReady && (
+      {suggestionsReady && !offroad && (
         <button type="button" onClick={toggleWhatIf} aria-expanded={whatIfMode} aria-controls="what-if-panel"
           className="mb-4 px-4 py-2.5 rounded-lg text-sm font-medium border border-[#00A8E8]/30 text-[#00A8E8] bg-[#00A8E8]/10 focus:outline-none focus:ring-2 focus:ring-[#00A8E8] focus:ring-offset-2">
           What If?
@@ -753,23 +761,25 @@ const HandlingFeedback: React.FC<HandlingFeedbackProps> = ({
             Ask "What If I Change..."
           </h4>
           <p className="text-xs text-[#6B7280] mb-3">
-            Ask the AI what would happen to your car's handling if you changed a specific setting. 
-            Example: "What if I add 2 degrees of caster to the right front?" or "What if I soften the right rear spring by 25 lbs?"
+            {offroad ? 'Explore one hypothetical adjustment using this stage’s setup and terrain feedback. Your setup values stay as entered.'
+              : <>Ask the AI what would happen to your car's handling if you changed a specific setting.
+                Example: "What if I add 2 degrees of caster to the right front?" or "What if I soften the right rear spring by 25 lbs?"</>}
           </p>
           <div className="flex gap-2">
             <label htmlFor={`${prefix}-whatif`} className="sr-only">What-if question</label>
             <input
               id={`${prefix}-whatif`}
               type="text"
+              maxLength={offroad ? 1500 : undefined}
               value={whatIfQuestion}
               onChange={(e) => setWhatIfQuestion(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && askWhatIf()}
-              className="flex-1 px-3 py-2.5 border border-[#E5E7EB] rounded-lg focus:ring-2 focus:ring-[#00A8E8] focus:border-[#00A8E8] outline-none transition-all text-[#1A1B23] bg-white text-sm placeholder-[#9CA3AF]"
-              placeholder="What if I changed the right rear spring to 200 lbs?"
+              className={`flex-1 px-3 py-2.5 border border-[#E5E7EB] rounded-lg focus:ring-2 focus:ring-[#00A8E8] focus:border-[#00A8E8] outline-none transition-all text-[#1A1B23] bg-white text-sm placeholder-[#9CA3AF]${offroad ? ' min-w-0' : ''}`}
+              placeholder={offroad ? raceClass === 'Class 10' ? 'What if we reduce rear droop?' : 'What if we decrease rear rebound damping?' : 'What if I changed the right rear spring to 200 lbs?'}
             />
             <button
               onClick={askWhatIf}
-              disabled={whatIfLoading || !whatIfQuestion.trim()}
+              disabled={whatIfLoading || !whatIfQuestion.trim() || (!!offroad && loading)}
               className="bg-[#00A8E8] hover:bg-[#0090c7] text-white px-4 py-2.5 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-[#00A8E8] focus:ring-offset-2"
               aria-busy={whatIfLoading}
             >

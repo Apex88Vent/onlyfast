@@ -1,10 +1,12 @@
 // Browser checks against the real app with a local-only, simulated backend and GPS.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { trophyTruckExample, class10Example, class10WhatIfExample } from './offroad-assist-demo.mjs';
+import { formatOffroadAssistResponse, makeOffroadAssistPrompt, offroadRecordingEvidence } from '../../supabase/functions/_shared/offroad-setup-assist.ts';
 
 const { chromium } = await import(process.env.ONLYFAST_PLAYWRIGHT_MODULE
   ? pathToFileURL(resolve(process.env.ONLYFAST_PLAYWRIGHT_MODULE)).href : 'playwright');
@@ -70,6 +72,38 @@ async function fixture({ beta, onboarding = false }) {
     const args = request.postDataJSON() || {};
     let data = object ? null : [];
     if (url.pathname.startsWith('/auth/')) data = name === 'user' ? user : session;
+    else if (name === 'get-suggestions') {
+      const stage = tables.race_setups.find(row => row.id === args.onlyfast_session_id && row.race_class === args.raceClass && row.user_id === user.id);
+      assert.ok(stage, 'Setup Assist must send the exact saved stage and vehicle');
+      assert.equal(args.discipline, 'offroad_rally');
+      assert.match(args.request_id, /^[\da-f-]{36}$/);
+      const evidence = tables.track_trace_stage_recordings.filter(row => row.setup_id === stage.id && row.race_class === stage.race_class)
+        .map(offroadRecordingEvidence).filter(Boolean);
+      const { prompt } = makeOffroadAssistPrompt(stage, args, evidence);
+      const analysis = JSON.parse(prompt);
+      assert.equal(analysis.terrainAssessments.length, 7);
+      const buggy = args.raceClass === 'Class 10';
+      const prefix = buggy ? 'class-10' : 'trophy-truck';
+      if (args.whatIfQuestion === 'Synthetic quota check') {
+        return route.fulfill({ status: 429, json: { error: 'Rookie accounts include 1 Setup Assist per race weekend. Upgrade to Pro for unlimited Setup Assist.' },
+          headers: { 'access-control-allow-origin': origin } });
+      }
+      if (stage.session_label === 'Stage 1') {
+        assert.equal(analysis.terrainAssessments[0].rating, 'poor');
+        assert.equal(analysis.setupSheet.find(field => field.key === 'offroad_lf_compression_1').value, '2.5');
+      }
+      if (args.whatIfQuestion) {
+        assert.equal(analysis.intent, 'what_if');
+        assert.ok(analysis.previousResponse?.includes('## Primary Issue'));
+      }
+      const example = args.whatIfQuestion ? class10WhatIfExample : buggy ? class10Example : trophyTruckExample;
+      const suggestion = formatOffroadAssistResponse(JSON.stringify({ ...example,
+        telemetry_evidence: evidence.length ? ['maxSpeedMps', 'route', 'averageGpsAccuracyMeters'] : [],
+      }), evidence);
+      assert.ok(suggestion);
+      if (stage.session_label === 'Stage 1') await writeFile(resolve(output, `${prefix}-${args.whatIfQuestion ? 'what-if' : 'recommendation'}.md`), suggestion + '\n');
+      data = { suggestion };
+    }
     else if (name === 'scan-timing-screen') {
       assert.ok(tables.race_setups.some(row => row.id === args.sessionId && row.setup_type === 'main'));
       data = { success: true, parsed_data: { best_lap_time: '54.321', finishing_position: 2 } };
@@ -421,6 +455,8 @@ try {
     await page.getByLabel('Driver feedback for Stage 1').fill('Simulated Stage 1 driver note');
     await assessTerrains(page, prefix, buggy);
     await captureStageNotebook(page, prefix, buggy);
+    await button(page.locator('#offroad-setup-assist'), 'Get Setup Suggestions').click();
+    await page.getByText('Save this stage first to use Setup Assist.', { exact: true }).waitFor();
     await stage(page, 'Stage 2').click();
     assert.equal(await lfRideTube(page).inputValue(), '');
     await terrainButton(page, 'Sand Whoops', 'Not Set').click();
@@ -488,6 +524,23 @@ try {
     assert.equal(await page.getByLabel('Driver feedback for Stage 1').inputValue(), 'Simulated Stage 1 driver note');
     assert.equal(await lfRideTube(page).inputValue(), '2.5');
     assert.equal(await page.getByLabel('Setup notes', { exact: true }).inputValue(), 'Check the rocky ridge and recheck pressures before the dry wash.');
+    const assist = page.locator('#offroad-setup-assist');
+    await button(assist, 'Get Setup Suggestions').click();
+    await assist.getByRole('heading', { name: 'Primary Issue', exact: true }).waitFor();
+    await assist.getByRole('heading', { name: 'Potential Trade-Offs', exact: true }).waitFor();
+    await captureSection(assist, prefix + '-recommendation');
+    if (buggy) {
+      await button(assist, 'What If?').click();
+      await assist.getByLabel('What-if question').fill('What if we reduce rear droop?');
+      await button(assist, 'Ask').click();
+      await assist.getByRole('region', { name: 'What-if analysis result' }).getByText(/Reducing rear droop may change traction/).waitFor();
+      await captureSection(assist.getByRole('region', { name: 'What-if analysis result' }), prefix + '-what-if');
+      assert.equal(await lfRideTube(page).inputValue(), '2.5');
+      assert.equal(setupValues(savedStage('Stage 1')).offroad_lf_compression_1, '2.5');
+      await assist.getByLabel('What-if question').fill('Synthetic quota check');
+      await button(assist, 'Ask').click();
+      await assist.getByText(/Rookie accounts include 1 Setup Assist/).first().waitFor();
+    }
     await stage(page, 'Stage 2').click();
     await terrainButton(page, 'Sand Whoops', 'Good').waitFor();
     await page.reload({ waitUntil: 'domcontentloaded' });
@@ -534,6 +587,9 @@ try {
     await button(page, 'Continue Saved Setup').click();
     await stage(page, 'Stage 4').click();
     await page.locator('#offroad-setup-assist').getByText('1 Track Trace recording linked to Stage 4.', { exact: true }).waitFor();
+    await button(page.locator('#offroad-setup-assist'), 'Get Setup Suggestions').click();
+    await page.locator('#offroad-setup-assist').getByText(/^Telemetry evidence:.*maximum speed/).waitFor();
+    await captureSection(page.locator('#offroad-setup-assist'), prefix + '-linked-assist');
   }
   await page.goto(origin + '/app');
   await switchVehicle(page, 'Class 10', 'Trophy Truck');
