@@ -271,6 +271,7 @@ test('actual onboarding advance only records selections after progress saves suc
     const advance = componentFunction('OnboardingFlow.tsx', 'advance', {
       pending: { current: false }, step: 2, selectedDiscipline: 'Dirt Track Oval', selectedClass: '',
       disciplines: [{ name: 'Dirt Track Oval', key: 'dirt_oval', enabled: true }], betaAccess: {},
+      canSelectDiscipline: (discipline?: { enabled?: boolean }) => discipline?.enabled === true,
       onProgress: async () => { if (failed) throw Error('offline'); },
       setSaving: noop, setProgressError: noop, setSelectedDiscipline: noop, setSelectedClass: noop, setStep: noop,
       analyticsAttempt: { current: 'attempt' }, trackEvent: (name: string) => events.push(name),

@@ -7,6 +7,7 @@ import React, { useState, useEffect, useCallback, useId, useRef } from 'react';
 import { areSetupSheetsCompatible, isDevelopmentClass } from '@/lib/setupLibrary';
 import { canAccessSetupClass } from '@/lib/setupLibraryAccess';
 import { buildLibraryCustomFields, libraryFieldsFromRow } from '@/lib/setupLibraryStorage';
+import { isOffroadClass, restoreOffroadCustomFields } from '@/lib/offroadRally';
 import { supabase, supabaseUrl } from '@/lib/supabase';
 import { User } from '@supabase/supabase-js';
 import ChassisSetupForm from './ChassisSetupForm';
@@ -389,7 +390,11 @@ const CreateBaseSetupView: React.FC<CreateBaseSetupViewProps> = ({
     if (!canAccessSetupClass(t.race_class)) return;
     const loaded = loadTemplateIntoState(t);
     trackEvent('race_setup_opened', { car_class: t.race_class });
-    if (t.custom_fields) {
+    if (isOffroadClass(t.race_class)) {
+      const restored = [...customFields];
+      restoreOffroadCustomFields(t.custom_fields, restored, loaded);
+      onCustomFieldsChange(restored);
+    } else if (t.custom_fields) {
       Object.entries(t.custom_fields).forEach(([key, value]) => {
         const existing = customFields.find(f => f.name === key);
         if (existing) loaded[`custom_${existing.id}`] = value as string;
@@ -418,7 +423,11 @@ const CreateBaseSetupView: React.FC<CreateBaseSetupViewProps> = ({
     const source = templates.find(t => t.id === id);
     if (!source) return;
     const copied = loadTemplateIntoState(source);
-    if (source.custom_fields) {
+    if (isOffroadClass(source.race_class)) {
+      const restored = [...customFields];
+      restoreOffroadCustomFields(source.custom_fields, restored, copied);
+      onCustomFieldsChange(restored);
+    } else if (source.custom_fields) {
       Object.entries(source.custom_fields).forEach(([key, value]) => {
         const existing = customFields.find(f => f.name === key);
         if (existing) copied[`custom_${existing.id}`] = value as string;

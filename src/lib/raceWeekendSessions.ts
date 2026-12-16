@@ -1,4 +1,5 @@
 import { EXPANDED_CLASS_CONFIGS } from './setupLibrary.ts';
+import { OFFROAD_RALLY } from './offroadRally.ts';
 
 export const RACE_SESSION_TYPES = ['base', 'heat', 'main', 'extra1', 'extra2', 'extra3'] as const;
 
@@ -15,6 +16,7 @@ export const DEFAULT_RACE_SESSION_LABELS: Record<'base' | 'heat' | 'main', strin
 
 export function getDefaultRaceSessionLabels(raceClass?: string): typeof DEFAULT_RACE_SESSION_LABELS {
   const category = EXPANDED_CLASS_CONFIGS[raceClass || '']?.category;
+  if (category === OFFROAD_RALLY) return { base: 'Stage 1', heat: 'Stage 2', main: 'Stage 3' };
   return category === 'road_course' || category === 'pavement_oval'
     ? { base: 'Practice', heat: 'Qualifying', main: 'Race' }
     : DEFAULT_RACE_SESSION_LABELS;

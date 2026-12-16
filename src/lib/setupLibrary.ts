@@ -1,10 +1,12 @@
 import { ROAD_RACING_CLASS_CONFIGS } from './roadRacingSetupSchemas.ts';
 import type { ClassConfig, ClassSection, FieldDef } from './classConfigs.ts';
+import { ENABLED_OFFROAD_CLASSES, OFFROAD_RALLY, offroadSetupSections } from './offroadRally.ts';
 import { PAVEMENT_FIELD_GROUPS, pavementLegendsSchema, pavementLateModelSchema, pavementModifiedSchema, pavementCompactSchema } from './pavementSetupSchemas.ts';
 
-export type SetupCategory = 'dirt_oval' | 'pavement_oval' | 'road_course' | 'motorcycle' | 'rc';
+export type SetupCategory = 'dirt_oval' | 'pavement_oval' | 'road_course' | 'motorcycle' | 'rc' | typeof OFFROAD_RALLY;
 export const SETUP_CATEGORY_LABELS: Record<SetupCategory, string> = {
   dirt_oval: 'Dirt Track Oval', pavement_oval: 'Pavement Oval', road_course: 'Road Racing', motorcycle: 'Motorcycle', rc: 'RC',
+  [OFFROAD_RALLY]: 'Offroad/Rally',
 };
 
 // Units follow existing explicit-unit fields (psi, inches, lb and °F). There
@@ -157,6 +159,11 @@ add('RC Oval', 'rc', 'rc', [...rc.filter(g => g !== 'antiRollBars'), 'rcDiff2wd'
 add('Winged Sprint Cars', 'dirt_oval', 'oval', ['session', 'ovalWeights', 'sprintChassis', 'sprintCorners', 'sprintWing', 'gearing', 'brakes'], 'Winged sprint car referenced by the existing class icon registry');
 
 Object.assign(EXPANDED_CLASS_CONFIGS, ROAD_RACING_CLASS_CONFIGS);
+
+for (const name of ENABLED_OFFROAD_CLASSES) {
+  add(name, OFFROAD_RALLY, 'offroad', [], '');
+  EXPANDED_CLASS_CONFIGS[name].extraSections = offroadSetupSections(name);
+}
 
 export const EXPANDED_CAR_CLASSES = Object.keys(EXPANDED_CLASS_CONFIGS);
 export function isDevelopmentClass(name?: string | null): boolean {

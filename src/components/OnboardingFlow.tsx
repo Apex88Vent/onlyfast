@@ -8,6 +8,7 @@ import { useBetaFeatures } from '@/hooks/useBetaFeatures';
 import { getDisciplineSetupClasses } from '@/lib/setupLibraryAccess';
 import { EXPANDED_CLASS_CONFIGS, type SetupCategory } from '@/lib/setupLibrary';
 import PlanSelection from './PlanSelection';
+import { canAccessOffroad, OFFROAD_CLASSES, OFFROAD_RALLY, TROPHY_TRUCK } from '@/lib/offroadRally';
 
 interface OnboardingFlowProps {
   onComplete: (car: string) => void | Promise<void>;
@@ -66,6 +67,13 @@ const disciplines = [
     ),
   },
   {
+    key: OFFROAD_RALLY,
+    name: 'Offroad/Rally',
+    description: 'Stage setups and point-to-point Track Trace.',
+    enabled: true,
+    icon: <ClassArtwork raceClass={TROPHY_TRUCK} variant="blue" className="h-full w-full overflow-hidden rounded-2xl [&>img]:h-full [&>img]:w-full" />,
+  },
+  {
     key: 'motorcycle',
     name: 'Motorcycle Racing',
     description: 'Optimize suspension, traction, and handling for peak performance on two wheels.',
@@ -98,13 +106,15 @@ const disciplines = [
 ];
 
 const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onComplete, error, userId, initialStep, initialDiscipline, initialClass, onProgress }) => {
+  const betaAccess = useBetaFeatures();
+  const canSelectDiscipline = (discipline?: typeof disciplines[number]) => discipline?.enabled === true &&
+    (discipline.key !== OFFROAD_RALLY || canAccessOffroad(betaAccess));
   const savedDiscipline = disciplines.find(d => d.key === initialDiscipline || d.name === initialDiscipline
     || d.name === ({ 'Road Course': 'Road Racing', Motorcycle: 'Motorcycle Racing', RC: 'RC Racing' }[initialDiscipline || '']))
     || disciplines.find(d => d.key === EXPANDED_CLASS_CONFIGS[initialClass || '']?.category);
   const savedClassDiscipline = disciplines.find(d => d.key === EXPANDED_CLASS_CONFIGS[initialClass || '']?.category);
-  const unavailableSelection = savedDiscipline?.enabled === false || savedClassDiscipline?.enabled === false;
-  const betaAccess = useBetaFeatures();
-  const validDiscipline = savedDiscipline?.enabled === true;
+  const unavailableSelection = (savedDiscipline && !canSelectDiscipline(savedDiscipline)) || (savedClassDiscipline && !canSelectDiscipline(savedClassDiscipline));
+  const validDiscipline = canSelectDiscipline(savedDiscipline);
   const savedClass = validDiscipline ? getDisciplineSetupClasses(savedDiscipline.key as SetupCategory, betaAccess)
     .find(car => car === initialClass || EXPANDED_CLASS_CONFIGS[car]?.name === initialClass) || '' : '';
   const validClass = Boolean(savedClass);
@@ -146,7 +156,7 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onComplete, error, user
 
   const advance = async (next: 2 | 3 | 4, discipline = selectedDiscipline, car = selectedClass) => {
     if (pending.current) return;
-    if (next !== 2 && !disciplines.find(d => d.name === discipline)?.enabled) return;
+    if (next !== 2 && !canSelectDiscipline(disciplines.find(d => d.name === discipline))) return;
     if (next === 4 && !getDisciplineSetupClasses(disciplines.find(d => d.name === discipline)?.key as SetupCategory, betaAccess).includes(car)) return;
     pending.current = true;
     setSaving(true);
@@ -221,7 +231,7 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onComplete, error, user
             <div className="space-y-4">
               {disciplines.map(disc => (
                 <div key={disc.key} className="relative">
-                  {disc.enabled && getDisciplineSetupClasses(disc.key as SetupCategory, betaAccess).length > 0 ? (
+                  {canSelectDiscipline(disc) && getDisciplineSetupClasses(disc.key as SetupCategory, betaAccess).length > 0 ? (
                     <button
                       onClick={() => advance(3, disc.name)}
                       disabled={saving}
@@ -235,12 +245,12 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onComplete, error, user
                         <div className="text-left">
                           <h3 className="text-xl font-bold text-[#1A1B23] group-hover:text-[#00A8E8] transition-colors">
                             {disc.name}
-                            {(disc.key === 'road_course' || disc.key === 'pavement_oval') && <span className="ml-2 inline-flex align-middle rounded border border-[#00A8E8]/20 bg-[#00A8E8]/10 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-[#00A8E8]">BETA</span>}
+                            {(disc.key === 'road_course' || disc.key === 'pavement_oval' || disc.key === OFFROAD_RALLY) && <span className="ml-2 inline-flex align-middle rounded border border-[#00A8E8]/20 bg-[#00A8E8]/10 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-[#00A8E8]">BETA</span>}
                           </h3>
                           <p className="text-[#6B7280] text-sm sm:text-base mt-1">
                             {disc.description}
                           </p>
-                          {disc.key !== 'road_course' && <p className="text-gray-400 text-sm mt-2" aria-disabled="true">Custom Car — Coming Soon</p>}
+                          {disc.key !== 'road_course' && disc.key !== OFFROAD_RALLY && <p className="text-gray-400 text-sm mt-2" aria-disabled="true">Custom Car — Coming Soon</p>}
                         </div>
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[#9CA3AF] group-hover:text-[#00A8E8] transition-colors flex-shrink-0" aria-hidden="true">
                           <polyline points="9 18 15 12 9 6" />
@@ -263,12 +273,12 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onComplete, error, user
                         </div>
                       </div>
                       <div className="flex items-center gap-4 sm:gap-6 text-gray-400 opacity-60">
-                        <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gray-200 rounded-2xl flex items-center justify-center flex-shrink-0" aria-hidden="true">
-                          {disc.icon}
+                        <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gray-200 rounded-2xl flex items-center justify-center flex-shrink-0 grayscale" aria-hidden="true">
+                          {disc.key === OFFROAD_RALLY ? <ClassArtwork raceClass={TROPHY_TRUCK} variant="white" className="h-full w-full overflow-hidden rounded-2xl" /> : disc.icon}
                         </div>
                         <div className="text-left">
                           <h3 className="text-xl font-bold text-gray-400">
-                            {disc.name}
+                            {disc.name}{disc.key === OFFROAD_RALLY && <span className="ml-2 text-xs">BETA</span>}
                           </h3>
                           <p className="text-[#6B7280] text-sm sm:text-base mt-1">
                             {disc.description}
@@ -302,11 +312,11 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onComplete, error, user
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4" role="group" aria-label="Car class options">
-              {getDisciplineSetupClasses((disciplines.find(d => d.name === selectedDiscipline)?.key || 'dirt_oval') as SetupCategory, betaAccess).map((className) => {
+              {(selectedDiscipline === 'Offroad/Rally' ? OFFROAD_CLASSES : getDisciplineSetupClasses((disciplines.find(d => d.name === selectedDiscipline)?.key || 'dirt_oval') as SetupCategory, betaAccess)).map((className) => {
                 const config = EXPANDED_CLASS_CONFIGS[className] || CLASS_CONFIGS[className];
                 const discipline = disciplines.find(d => d.name === selectedDiscipline);
-                const hasBakedBlueTile = discipline?.key === 'pavement_oval' || discipline?.key === 'road_course';
-                const isEnabled = className === CUSTOM_CAR
+                const hasBakedBlueTile = discipline?.key === 'pavement_oval' || discipline?.key === 'road_course' || discipline?.key === OFFROAD_RALLY;
+                const isEnabled = discipline?.key === OFFROAD_RALLY ? getDisciplineSetupClasses(OFFROAD_RALLY, betaAccess).includes(className) : className === CUSTOM_CAR
                   ? CUSTOM_CAR_DISCIPLINES[discipline?.key || ''] === true
                   : Boolean(config);
 
@@ -326,7 +336,7 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onComplete, error, user
                         fallbackClass="Dwarf Cars"
                       />
                       <h3 className="text-lg font-bold text-[#1A1B23] group-hover:text-[#00A8E8] transition-colors">
-                        {config?.name || className}
+                        {config?.name || className}{discipline?.key === OFFROAD_RALLY && <span className="ml-2 text-xs text-[#007DAE]">BETA</span>}
                       </h3>
                       <p className="text-[#6B7280] text-sm mt-1">
                         {config?.description || ''}
@@ -352,7 +362,7 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onComplete, error, user
                         Coming Soon
                       </div>
                     </div>
-                    <ClassArtwork raceClass={className} variant="white" className="class-artwork--choice bg-gray-200 rounded-xl p-3 mb-4" fallbackClass="Dwarf Cars" />
+                    <ClassArtwork raceClass={className} variant="white" className={'class-artwork--choice bg-gray-200 rounded-xl p-3 mb-4' + (discipline?.key === OFFROAD_RALLY ? ' grayscale [&>img]:rounded-2xl' : '')} fallbackClass="Dwarf Cars" />
                     <h3 className="text-lg font-bold text-gray-400">
                       {className}
                     </h3>

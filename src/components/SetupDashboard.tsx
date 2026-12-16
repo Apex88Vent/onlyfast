@@ -31,6 +31,8 @@ import TodoList from './TodoList';
 import TimingDataDisplay from './TimingDataDisplay';
 import ActiveOnlyLapsSessionLinkSlot from './ActiveOnlyLapsSessionLinkSlot';
 import TrackTraceEntry from '@/features/track-trace/TrackTraceEntry';
+import OffroadDriverFeedback, { OffroadSetupAssist } from './OffroadDriverFeedback';
+import { isOffroadClass, OFFROAD_FEEDBACK_KEY, restoreOffroadCustomFields } from '@/lib/offroadRally';
 import { trackTraceEnabled } from '@/features/track-trace/api';
 import { attachTimingDataToSession, type TimingData } from '@/lib/timingData';
 import { buildPerformanceSummary, parsePerformancePosition } from '@/lib/performanceSummary';
@@ -349,6 +351,9 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
   landingRequest = 0,
 }) => {
   const membershipRevision = useMembershipRevision();
+  const offroad = isOffroadClass(selectedCar);
+  const sessionNoun = offroad ? 'stage' : 'session';
+  const sessionTitle = offroad ? 'Stage' : 'Session';
   const defaults = getDefaultRaceSessionLabels(selectedCar);
   const TAB_LABELS = {
     ...DEFAULT_TAB_LABELS,
@@ -1024,8 +1029,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
   // Carry-forward: when switching to heat/main, if that tab is essentially empty
   // (no chassis data), pre-fill it from the previous session (base→heat, heat→main).
   useEffect(() => {
-    if (!stateLoaded) return;
-    if (activeTab === 'base') return;
+    if (!stateLoaded || offroad || activeTab === 'base') return;
     const sourceTab: SetupType = activeTab === 'heat' ? 'base' : 'heat';
     const target = setups[activeTab];
     const source = setups[sourceTab];
@@ -1061,7 +1065,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
       },
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, stateLoaded]);
+  }, [activeTab, stateLoaded, offroad]);
 
 
   const handleChange = useCallback((field: string, value: string) => {
@@ -1781,6 +1785,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     const newLabels: Partial<Record<SetupType, string>> = {};
     const newOrders: Partial<Record<SetupType, number>> = {};
     const loadedSavedSessions: Partial<Record<SetupType, boolean>> = {};
+    const restoredCustomFields = [...customFields];
     let earliestCreatedAt: string | undefined;
 
     const loadSiblingRow = (row: any) => {
@@ -1790,6 +1795,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
       if (!ALL_SLOTS.includes(t)) return;
       if (newIds[t]) return; // prefer clicked/first-loaded row per slot
       newSetups[t] = loadSetupIntoState(row);
+      if (isOffroadClass(row.race_class)) restoreOffroadCustomFields(row.custom_fields, restoredCustomFields, newSetups[t]);
       newIds[t] = row.id;
       if (row.session_label) newLabels[t] = row.session_label;
       if (row.session_order) newOrders[t] = Number(row.session_order);
@@ -1837,7 +1843,9 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     }
 
     // Apply custom fields from clicked row
-    if (setup.custom_fields) {
+    if (isOffroadClass(setup.race_class)) {
+      setCustomFields(restoredCustomFields);
+    } else if (setup.custom_fields) {
       Object.entries(setup.custom_fields).forEach(([key, value]) => {
         const existing = customFields.find(f => f.name === key);
         if (existing) {
@@ -1963,7 +1971,8 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
         entry_handling: '',
         mid_handling: '',
         exit_handling: '',
-        notes: '',
+        ...(offroad ? { [OFFROAD_FEEDBACK_KEY]: prev[activeTab][OFFROAD_FEEDBACK_KEY] || '' } : {}),
+        notes: offroad ? prev[activeTab].notes : '',
         session_fastest_lap: '',
         session_slowest_lap: '',
         setup_name: prev[activeTab].setup_name,
@@ -1991,6 +2000,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
         windSpeed: current.windSpeed,
         windDirection: current.windDirection,
         ...emptyRoadTrackFeedback(),
+        ...(offroad ? { [OFFROAD_FEEDBACK_KEY]: current[OFFROAD_FEEDBACK_KEY] || '', notes: current.notes } : {}),
         entry_handling: '',
         mid_handling: '',
         exit_handling: '',
@@ -2007,7 +2017,11 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     if (sportsmanReadOnly || currentClassSaveRestricted) return;
     if (!canAccessSetupClass(template.race_class) || !areSetupSheetsCompatible(template.race_class, setups.base.raceClass || selectedCar)) return;
     const loaded = loadSetupIntoState(template);
-    if (template.custom_fields) {
+    if (isOffroadClass(template.race_class)) {
+      const restored = [...customFields];
+      restoreOffroadCustomFields(template.custom_fields, restored, loaded);
+      setCustomFields(restored);
+    } else if (template.custom_fields) {
       Object.entries(template.custom_fields).forEach(([key, value]) => {
         const existing = customFields.find(f => f.name === key);
         if (existing) loaded[`custom_${existing.id}`] = value as string;
@@ -2029,6 +2043,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
         windSpeed: current.windSpeed,
         windDirection: current.windDirection,
         ...emptyRoadTrackFeedback(),
+        ...(offroad ? { [OFFROAD_FEEDBACK_KEY]: current[OFFROAD_FEEDBACK_KEY] || '' } : {}),
         entry_handling: '',
         mid_handling: '',
         exit_handling: '',
@@ -2277,7 +2292,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
   const openAddSession = () => {
     if (sportsmanReadOnly || currentClassSaveRestricted) { setSaveMessage('This setup is read-only.'); return; }
     setSessionMenuOpen(false);
-    setAddSessionValue('');
+    setAddSessionValue(offroad ? `Stage ${Math.max(3, ...ALL_SLOTS.filter(t => isDisplayableSession(t)).map(t => orderOf(t))) + 1}` : '');
     setAddSessionError(null);
     setAddSessionOpen(true);
   };
@@ -3110,8 +3125,8 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
                 <button
                   onClick={openAddSession}
                   className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-dashed border-[#9CA3AF] text-[#6B7280] hover:text-[#00A8E8] hover:border-[#00A8E8] transition-colors focus:outline-none focus:ring-2 focus:ring-[#00A8E8] flex-shrink-0"
-                  aria-label="Add session"
-                  title="Add session"
+                  aria-label={`Add ${sessionNoun}`}
+                  title={`Add ${sessionNoun}`}
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
@@ -3119,7 +3134,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
                 </button>
               ) : (
                 <span className="inline-flex items-center px-2.5 text-[10px] text-[#9CA3AF] whitespace-nowrap" role="note">
-                  Maximum of 6 sessions reached for this race day.
+                  {offroad ? `Maximum of ${MAX_SESSIONS} stages reached for this event.` : 'Maximum of 6 sessions reached for this race day.'}
                 </span>
               )}
 
@@ -3151,9 +3166,9 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
             hasPreviousRace={Boolean(displayedRaceNavigation.previous)}
             hasNextRace={Boolean(displayedRaceNavigation.next)}
             weekendTransitionClass={weekendTransitionClass}
-            performanceStats={performanceStats}
+            performanceStats={offroad ? [] : performanceStats}
             upcomingEvents={upcomingEvents}
-            actionGridSlot={<TrackTraceEntry userId={user?.id ?? null} variant="landing" />}
+            actionGridSlot={<TrackTraceEntry userId={user?.id ?? null} variant="landing" offroad={offroad} />}
             onChangeClass={onChangeClass}
             onAction={handleHomeAction}
           />
@@ -3227,10 +3242,10 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
                     {sessionMenuOpen && (
                       <div className="absolute left-0 top-full mt-1 z-40 w-48 bg-white border border-[#E5E7EB] rounded-lg shadow-xl py-1" role="menu">
                         <button onClick={openRenameSession} className="w-full text-left px-3 py-2 text-sm text-[#1A1B23] hover:bg-[#F5F5F7] transition-colors focus:outline-none focus:bg-[#F5F5F7]" role="menuitem">
-                          Rename Session
+                          Rename {sessionTitle}
                         </button>
                         <button onClick={openDeleteSession} className="w-full text-left px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors focus:outline-none focus:bg-red-50" role="menuitem">
-                          Delete Session
+                          Delete {sessionTitle}
                         </button>
                         <button onClick={() => setSessionMenuOpen(false)} className="w-full text-left px-3 py-2 text-sm text-[#6B7280] hover:bg-[#F5F5F7] transition-colors focus:outline-none focus:bg-[#F5F5F7]" role="menuitem">
                           Cancel
@@ -3355,7 +3370,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
                 activeSessionSlot={activeTab}
                 sessionIds={savedMeta.ids}
               />
-              {trackTraceEnabled && <TrackTraceSessionLink key={'track-trace-' + user?.id + ':' + selectedSessionId + ':' + membershipRevision} userId={user?.id ?? null} setupId={selectedSessionId} />}
+              {trackTraceEnabled && (offroad ? <TrackTraceEntry userId={user?.id ?? null} setupId={selectedSessionId} offroad /> : <TrackTraceSessionLink key={'track-trace-' + user?.id + ':' + selectedSessionId + ':' + membershipRevision} userId={user?.id ?? null} setupId={selectedSessionId} />)}
 
               {resumedBanner && (
                 <div className="bg-gradient-to-r from-[#00A8E8]/10 to-[#00A8E8]/5 border border-[#00A8E8]/30 rounded-xl px-4 py-3 flex items-center gap-3 flex-wrap" role="status" aria-live="polite">
@@ -3419,7 +3434,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
                             <span className="font-semibold text-sm text-[#1A1B23]">{setup.setup_name || setup.track_name || 'Untitled'}</span>
                             <div className="flex items-center gap-2 text-xs text-[#9CA3AF] mt-0.5">
                               <span className={`font-medium px-1.5 py-0.5 rounded ${setup.setup_type === 'main' ? 'bg-[#00A8E8]/10 text-[#00A8E8]' : setup.setup_type === 'heat' ? 'bg-amber-100 text-amber-700' : 'bg-[#F0F0F2] text-[#6B7280]'}`}>
-                                {setup.setup_type === 'main' ? 'Main' : setup.setup_type === 'heat' ? 'Heat' : 'Hot Laps'}
+                                {offroad ? setup.session_label || defaults[setup.setup_type as keyof typeof defaults] : setup.setup_type === 'main' ? 'Main' : setup.setup_type === 'heat' ? 'Heat' : 'Hot Laps'}
                               </span>
                               <span>{setup.race_date}</span>
                               <span>{setup.track_condition}</span>
@@ -3458,7 +3473,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
               <TrackInfoSection
                 trackName={currentSetup.trackName}
                 raceDate={currentSetup.raceDate}
-                raceClass={currentSetup.raceClass}
+                raceClass={currentSetup.raceClass || selectedCar}
                 trackCondition={currentSetup.trackCondition}
                 trackShape={currentSetup.trackShape}
                 trackLength={currentSetup.trackLength}
@@ -3504,7 +3519,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
                 onToggle={() => setCustomFieldsOpen(!customFieldsOpen)}
               />)}
 
-              <ScanTimingScreen
+              {!offroad && <ScanTimingScreen
                 key={savedMeta.ids[activeTab] || activeTab}
                 user={user}
                 currentSetupName={savedMeta.name}
@@ -3513,17 +3528,20 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
                 onSignInClick={onSignInClick}
                 onPickerOpening={saveCurrentRoute}
                 onSaved={handleTimingDataSaved}
-              />
+              />}
 
               </fieldset>
-              <TimingDataDisplay
+              {!offroad && <TimingDataDisplay
                 timingData={selectedSessionId ? timingDataBySessionId[selectedSessionId] ?? null : null}
                 setupType={activeTab}
-              />
+              />}
 
 
               <fieldset disabled={sportsmanReadOnly || currentClassSaveRestricted} className="min-w-0" aria-label="Setup Assist">
-              <HandlingFeedback
+              {offroad ? <>
+                <OffroadDriverFeedback stage={labelForTab(activeTab)} value={currentSetup[OFFROAD_FEEDBACK_KEY] || ''} onChange={value => handleChange(OFFROAD_FEEDBACK_KEY, value)} />
+                <div className="mt-4"><OffroadSetupAssist /></div>
+              </> : <HandlingFeedback
                 entryHandling={currentSetup.entry_handling}
                 midHandling={currentSetup.mid_handling}
                 exitHandling={currentSetup.exit_handling}
@@ -3534,7 +3552,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
                 onlyfastSessionId={selectedSessionId}
                 onlyLapsTelemetryEnabled={onlyLapsLinkingEnabled}
                 trackTraceTelemetryEnabled={trackTraceEnabled}
-              />
+              />}
               </fieldset>
 
 
@@ -3579,7 +3597,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
 
             <div className="flex items-center gap-3">
               <span className="text-xs text-[#9CA3AF] hidden sm:block">
-                {savedMeta.name ? `Auto-saves every 5 min · All sessions` : `Saves every session as one race day`}
+                {savedMeta.name ? `Auto-saves every 5 min · All ${sessionNoun}s` : offroad ? 'Saves all stages for this event' : 'Saves every session as one race day'}
               </span>
 
               <button
@@ -3632,7 +3650,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
             <p className="text-sm text-[#6B7280] mt-2">
               {savedMeta.name
                 ? <>You have unsaved changes to <span className="font-semibold text-[#1A1B23]">"{savedMeta.name}"</span>. Would you like to save before starting fresh?</>
-                : <>This will clear the Hot Laps, Heat, and Main tabs. Save your current work first?</>}
+                : <>This will clear {offroad ? 'the stage tabs' : 'the Hot Laps, Heat, and Main tabs'}. Save your current work first?</>}
             </p>
 
             <div className="flex items-center justify-end gap-2 mt-5 flex-wrap">
@@ -3661,10 +3679,10 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
 
       {/* RENAME SESSION MODAL */}
       {renameOpen && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label="Rename Session">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label={`Rename ${sessionTitle}`}>
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6">
-            <h4 className="text-lg font-bold text-[#1A1B23] mb-1">Rename Session</h4>
-            <p className="text-xs text-[#6B7280] mb-3">This only changes the session label. Your setup data stays intact.</p>
+            <h4 className="text-lg font-bold text-[#1A1B23] mb-1">Rename {sessionTitle}</h4>
+            <p className="text-xs text-[#6B7280] mb-3">This only changes the {sessionNoun} label. Your setup data stays intact.</p>
             <input
               type="text"
               value={renameValue}
@@ -3672,8 +3690,8 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
               onChange={(e) => { setRenameValue(e.target.value); setRenameError(null); }}
               onKeyDown={(e) => { if (e.key === 'Enter') submitRenameSession(); if (e.key === 'Escape') setRenameOpen(false); }}
               className="w-full px-3 py-2 border border-[#D1D5DB] rounded-lg text-sm text-[#1A1B23] focus:outline-none focus:ring-2 focus:ring-[#00A8E8] focus:border-[#00A8E8]"
-              placeholder="Session name"
-              aria-label="New session name"
+              placeholder={`${sessionTitle} name`}
+              aria-label={`New ${sessionNoun} name`}
             />
             {renameError && <div className="text-xs text-red-600 mt-2" role="alert">{renameError}</div>}
             <div className="flex justify-end gap-2 mt-5">
@@ -3686,16 +3704,16 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
 
       {/* DELETE SESSION MODAL */}
       {deleteOpen && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label="Delete Session">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label={`Delete ${sessionTitle}`}>
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6">
-            <h4 className="text-lg font-bold text-[#1A1B23] mb-2">Delete Session</h4>
+            <h4 className="text-lg font-bold text-[#1A1B23] mb-2">Delete {sessionTitle}</h4>
             <p className="text-sm text-[#374151]">
-              Delete this session? This will remove only this session's setup data. The race day will remain saved.
+              Delete this {sessionNoun}? This will remove only this {sessionNoun}'s setup data. The {offroad ? 'event' : 'race day'} will remain saved.
             </p>
             <div className="flex justify-end gap-2 mt-5">
               <button onClick={() => setDeleteOpen(false)} className="px-4 py-2 rounded-lg text-sm font-medium text-[#6B7280] hover:bg-[#F5F5F7] transition-colors focus:outline-none focus:ring-2 focus:ring-[#00A8E8]">Cancel</button>
               <button onClick={submitDeleteSession} disabled={deleteBusy} className="px-4 py-2 rounded-lg text-sm font-semibold bg-red-600 hover:bg-red-700 text-white transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-red-500">
-                {deleteBusy ? 'Deleting...' : 'Delete Session'}
+                {deleteBusy ? 'Deleting...' : `Delete ${sessionTitle}`}
               </button>
             </div>
           </div>
@@ -3704,10 +3722,10 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
 
       {/* ADD SESSION MODAL */}
       {addSessionOpen && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label="Add Session">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label={`Add ${sessionTitle}`}>
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6">
-            <h4 className="text-lg font-bold text-[#1A1B23] mb-1">Add Session</h4>
-            <p className="text-xs text-[#6B7280] mb-3">A new blank session sharing this race day's track, date and class.</p>
+            <h4 className="text-lg font-bold text-[#1A1B23] mb-1">Add {sessionTitle}</h4>
+            <p className="text-xs text-[#6B7280] mb-3">A new blank {sessionNoun} sharing this {offroad ? "event's" : "race day's"} track, date and class.</p>
             <input
               type="text"
               value={addSessionValue}
@@ -3715,8 +3733,8 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
               onChange={(e) => { setAddSessionValue(e.target.value); setAddSessionError(null); }}
               onKeyDown={(e) => { if (e.key === 'Enter') submitAddSession(); if (e.key === 'Escape') setAddSessionOpen(false); }}
               className="w-full px-3 py-2 border border-[#D1D5DB] rounded-lg text-sm text-[#1A1B23] focus:outline-none focus:ring-2 focus:ring-[#00A8E8] focus:border-[#00A8E8]"
-              placeholder="e.g. B Main"
-              aria-label="New session name"
+              placeholder={offroad ? 'e.g. Stage 4' : 'e.g. B Main'}
+              aria-label={`New ${sessionNoun} name`}
             />
             {addSessionError && <div className="text-xs text-red-600 mt-2" role="alert">{addSessionError}</div>}
             <div className="flex justify-end gap-2 mt-5">

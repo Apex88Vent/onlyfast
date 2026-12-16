@@ -79,7 +79,7 @@ test('copying chassis and applying a template clears road feedback as it clears 
   for (const fn of ['handleCopyLastSetup', 'handleCopyFromPastSetup', 'handleApplyBaseTemplate']) {
     let next;
     const source = { raceClass: 'road_gt3', road_low_speed_entry: 'oversteer', entry_handling: 'tight' };
-    const action = componentFunction('SetupDashboard.tsx', fn, { ...road, activeTab: 'heat', selectedCar: 'road_gt3', setups: { base: source, heat: { ...source }, main: {} }, setSetups: update => { next = update({ base: source, heat: source }); }, setShowCopyFromPast() {}, setBaseTemplateMessage() {}, setTimeout() {}, setActiveTab() {}, setActiveView() {}, loadSetupIntoState: () => source });
+    const action = componentFunction('SetupDashboard.tsx', fn, { ...road, offroad: false, isOffroadClass: () => false, activeTab: 'heat', selectedCar: 'road_gt3', setups: { base: source, heat: { ...source }, main: {} }, setSetups: update => { next = update({ base: source, heat: source }); }, setShowCopyFromPast() {}, setBaseTemplateMessage() {}, setTimeout() {}, setActiveTab() {}, setActiveView() {}, loadSetupIntoState: () => source });
     action({ race_class: 'road_gt3', setup_name: 'Template' });
     const result = fn === 'handleApplyBaseTemplate' ? next.base : next.heat;
     assert.equal(result.entry_handling, '');

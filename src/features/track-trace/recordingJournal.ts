@@ -5,6 +5,8 @@ export interface RecordingDraft {
   owner: string; session: string; recorder: string; started: string; track: RecordingTrack | null;
   ended: string | null; acknowledged: number; interruptions: number[];
   mountOrientation?:import('./circuit/types.ts').PhoneMountOrientation;
+  mode?: 'stage';
+  setupId?: string;
 }
 const databaseName = 'onlyfast-track-trace-recording-v1';
 function open(): Promise<IDBDatabase> {
@@ -33,6 +35,11 @@ export const putDraft = (draft: RecordingDraft) => transaction<void>(['drafts'],
 export const putSample = (draft: RecordingDraft, sample: LapTelemetrySample) => transaction<void>(['drafts','samples'], 'readwrite', tx => {
   tx.objectStore('drafts').put(draft);
   tx.objectStore('samples').put({ owner: draft.owner, session: draft.session, index: sample.sampleIndex, sample });
+});
+export const putStageDraft = (draft: RecordingDraft, samples: readonly LapTelemetrySample[]) => transaction<void>(['drafts','samples'], 'readwrite', tx => {
+  tx.objectStore('drafts').put(draft);
+  const store = tx.objectStore('samples');
+  for (const sample of samples) store.put({ owner: draft.owner, session: draft.session, index: sample.sampleIndex, sample });
 });
 export const listDrafts = (owner: string) => transaction<RecordingDraft[]>(['drafts'], 'readonly', (tx, done) => {
   const request = tx.objectStore('drafts').getAll(IDBKeyRange.bound([owner, ''], [owner, '\uffff']));

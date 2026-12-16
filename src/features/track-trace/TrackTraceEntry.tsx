@@ -4,10 +4,25 @@ import { TRACK_TRACE_NAME, trackTraceEnabled } from './api';
 import { useTrackTracePermission } from './useTrackTrace';
 import { TrackTraceBetaBadge } from './TrackTraceBeta';
 import { homeActionCardClassName, homeActionIconContainerClassName, homeActionIconClassName, homeActionLabelClassName } from '@/components/homeActionStyles';
+import { useBetaFeatures } from '@/hooks/useBetaFeatures';
+import { canAccessOffroad } from '@/lib/offroadRally';
 
-export default function TrackTraceEntry({ userId, setupId, variant = 'setup' }: { userId: string | null; setupId?: string | null; variant?: 'setup' | 'landing' }) {
+export default function TrackTraceEntry({ userId, setupId, variant = 'setup', offroad = false }: { userId: string | null; setupId?: string | null; variant?: 'setup' | 'landing'; offroad?: boolean }) {
   const access = useTrackTracePermission(userId);
+  const beta = useBetaFeatures();
   if (!trackTraceEnabled) return null;
+  if (offroad) {
+    if (!userId || !canAccessOffroad(beta)) return null;
+    const target = '/track-trace?mode=stage' + (setupId ? '&setup=' + encodeURIComponent(setupId) : '');
+    if (variant === 'landing') return <Link to={target} className={'col-span-2 gap-2 ' + homeActionCardClassName} style={{ height: 'var(--home-action-height)' }}>
+      <span className={homeActionIconContainerClassName}><Activity className={homeActionIconClassName} aria-hidden="true" /></span>
+      <span className="flex flex-wrap items-center gap-2"><span className={homeActionLabelClassName}>Track Trace Telemetry</span><TrackTraceBetaBadge /></span>
+    </Link>;
+    return <section className="rounded-2xl border bg-card p-5">
+      <h2 className="font-bold">{TRACK_TRACE_NAME} <TrackTraceBetaBadge /></h2>
+      <Link className="mt-3 inline-block font-semibold text-[#007DAE] underline" to={target}>Open Stage Recording</Link>
+    </section>;
+  }
   const locked = access.data?.can_read_history === false || access.data?.allowed === false;
   const readOnly = access.data?.read_only === true;
   if (variant === 'landing') {

@@ -8,6 +8,7 @@ interface AppMenuProps {
   onSelect: (action: MenuAction) => void;
   activeView?: string;
   telemetryAccess?: 'allowed' | 'locked' | 'pending';
+  offroad?: boolean;
 }
 
 const items: { action: MenuAction; label: string; description: string; icon: React.ReactNode }[] = [
@@ -109,7 +110,7 @@ const items: { action: MenuAction; label: string; description: string; icon: Rea
   },
 ];
 
-const AppMenu: React.FC<AppMenuProps> = ({ isOpen, onClose, onSelect, activeView, telemetryAccess }) => {
+const AppMenu: React.FC<AppMenuProps> = ({ isOpen, onClose, onSelect, activeView, telemetryAccess, offroad }) => {
   const drawerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -180,7 +181,7 @@ const AppMenu: React.FC<AppMenuProps> = ({ isOpen, onClose, onSelect, activeView
                 <span className="flex-1">
                   <span className="block text-sm font-semibold">{item.label}</span>
                   <span className={`block text-xs ${isActive ? 'text-[#00A8E8]/80' : 'text-[#9CA3AF]'}`}>
-                    {item.description}
+                    {offroad && item.action === 'setup' ? 'Stage 1 · Stage 2 · Stage 3' : item.description}
                   </span>
                   {item.action === 'view-shared-telemetry' && telemetryAccess === 'locked' && <span className="mt-1 flex items-center gap-1 text-xs text-[#6B7280]">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>

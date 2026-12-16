@@ -15,6 +15,9 @@ import * as pavementValues from '../src/lib/pavementSetupValues.ts';
 import { ROAD_RACING_CLASSES, ROAD_RACING_CLASS_CONFIGS } from '../src/lib/roadRacingSetupSchemas.ts';
 import { buildBetaAccessSnapshot, CLOSED_BETA_ACCESS, setCachedBetaAccess, clearCachedBetaAccess } from '../src/lib/betaFeatures.ts';
 import { componentFunction, populatedLibraryState } from './setupLibraryHarness.ts';
+import * as offroadRally from '../src/lib/offroadRally.ts';
+
+const releasedClasses = library.EXPANDED_CAR_CLASSES.filter(name => !offroadRally.isOffroadClass(name));
 
 export const experimentalAccess = buildBetaAccessSnapshot({ user_id: 'qa', is_test_account: true, beta_features_enabled: true, tester_kind: 'experimental' }, [{ feature_key: 'test_account_full_access', enabled: true }]);
 const saveBase = componentFunction('CreateBaseSetupView.tsx', 'buildPayload');
@@ -25,7 +28,7 @@ const loadRace = componentFunction('SetupDashboard.tsx', 'loadSetupIntoState');
 test('production registries remain unchanged and all new class IDs are development-only', () => {
   assert.deepEqual(configs.AVAILABLE_CAR_CLASSES, ['Custom Car', 'Dwarf Cars', 'Modified', 'Sport Mod', 'Lightning Sprints', 'Pro Stock', 'Pure Stock']);
   assert.equal(configs.CAR_CLASSES.length, 11);
-  assert.equal(library.EXPANDED_CAR_CLASSES.length, 48);
+  assert.equal(releasedClasses.length, 48);
   for (const [name, config] of Object.entries(library.EXPANDED_CLASS_CONFIGS)) {
     assert.equal(config.developmentOnly, true);
     assert.equal(configs.CLASS_CONFIGS[name], undefined);
@@ -43,8 +46,8 @@ test('production registries remain unchanged and all new class IDs are developme
 test('all configured sheets are released while experimental account privileges remain gated', () => {
   for (const tier of ['rookie', 'pro', 'team', 'admin']) {
     const snapshot = { ...CLOSED_BETA_ACCESS, tier };
-    assert.deepEqual(access.getSelectableSetupClasses(snapshot), [...configs.CAR_CLASSES, ...library.EXPANDED_CAR_CLASSES]);
-    for (const name of library.EXPANDED_CAR_CLASSES) assert.equal(access.canAccessSetupClass(name, snapshot), true);
+    assert.deepEqual(access.getSelectableSetupClasses(snapshot), [...configs.CAR_CLASSES, ...releasedClasses]);
+    for (const name of releasedClasses) assert.equal(access.canAccessSetupClass(name, snapshot), true);
   }
   for (const snapshot of [CLOSED_BETA_ACCESS, { ...experimentalAccess, testerKind: 'personal' as const },
     { ...experimentalAccess, betaFeaturesEnabled: false }, { ...experimentalAccess, isBetaTester: false }, { ...experimentalAccess, enabledFeatures: [] }]) {
@@ -60,7 +63,7 @@ test('all configured sheets are released while experimental account privileges r
   assert.equal(saveRace(populatedLibraryState('GT3'), 'base').race_class, 'GT3');
 });
 
-for (const name of library.EXPANDED_CAR_CLASSES) test(`${name}: actual base/race serializers preserve all fields through save, reopen, edit, copy and rename`, () => {
+for (const name of releasedClasses) test(`${name}: actual base/race serializers preserve all fields through save, reopen, edit, copy and rename`, () => {
   setCachedBetaAccess(experimentalAccess);
   try {
     const state = populatedLibraryState(name);
@@ -115,7 +118,7 @@ function renderForm(raceClass: string, betaAccess = experimentalAccess) {
   return renderToStaticMarkup(React.createElement(mod.exports.default, { raceClass, data: {}, customFields: [], onChange: () => {} }));
 }
 test('real form renders existing sheets for normal accounts and keeps class architecture appropriate', () => {
-  for (const name of library.EXPANDED_CAR_CLASSES) {
+  for (const name of releasedClasses) {
     const html = renderForm(name);
     for (const f of library.EXPANDED_CLASS_CONFIGS[name].extraSections.flatMap(s => s.fields)) assert.ok(html.includes(`-${f.key}"`), `${name}: ${f.key}`);
     const released = renderForm(name, CLOSED_BETA_ACCESS);
@@ -143,6 +146,7 @@ function loadUI(file: string, betaAccess = experimentalAccess, states: unknown[]
     if (id === '@/lib/setupLibraryAccess') return access;
     if (id === '@/lib/setupLibraryStorage') return storage;
     if (id === '@/lib/customCar') return custom;
+    if (id === '@/lib/offroadRally') return offroadRally;
     if (id === '@/hooks/useBetaFeatures') return { useBetaFeatures: () => betaAccess };
     if (id === '@/lib/paymentVisibility') return { isMedianIOSApp: false };
     if (id === './PlanSelection') return { default: () => null };
@@ -202,7 +206,7 @@ test('Road Racing releases exactly ten stable IDs, blank sheets and isolated val
   assert.match(renderForm('road_tcr'), /Left Front \(LF - Drive Axle\)/);
 });
 
-test('discipline cards badge only Road Racing and Pavement Oval and Road Racing has no coming-soon state', () => {
+test('discipline cards preserve Road Racing and Pavement Oval badges and lock the Offroad/Rally beta', () => {
   const Onboarding = loadUI('components/OnboardingFlow.tsx', CLOSED_BETA_ACCESS).default;
   const html = renderToStaticMarkup(React.createElement(Onboarding, { onComplete: () => {} }));
   const cards = [...html.matchAll(/<button[^>]*aria-label="([^\"]*)"[^>]*>([\s\S]*?)<\/button>/g)];
@@ -213,7 +217,8 @@ test('discipline cards badge only Road Racing and Pavement Oval and Road Racing 
     else assert.match(card[2], />BETA</);
     if (name === 'Road Racing') assert.doesNotMatch(card[0], /disabled|Coming Soon/);
   }
-  assert.equal((html.match(/>BETA</g) || []).length, 2);
+  assert.equal((html.match(/>BETA</g) || []).length, 3);
+  assert.match(html, /aria-disabled="true" aria-label="Offroad\/Rally - Coming Soon"/);
 });
 
 test('onboarding uses the exact motto/descriptions and locks RC/Motorcycle for ordinary and flagged accounts', () => {
@@ -234,7 +239,7 @@ test('onboarding uses the exact motto/descriptions and locks RC/Motorcycle for o
       assert.ok(html.includes(`aria-disabled="true" aria-label="${name} - Coming Soon"`));
       assert.ok(![...html.matchAll(/<button[^>]*aria-label="([^\"]*)"/g)].some(([, label]) => label.startsWith(name + ' -')));
     }
-    assert.equal((html.match(/>COMING SOON</g) || []).length, 2);
+    assert.equal((html.match(/>COMING SOON</g) || []).length, 3);
     const pavement = html.match(/<button[^>]*aria-label="Pavement Oval[^\"]*"[\s\S]*?<\/button>/)![0];
     const road = html.match(/<button[^>]*aria-label="Road Racing[^\"]*"[\s\S]*?<\/button>/)![0];
     assert.match(pavement, /<ellipse[^>]*stroke="#00A8E8"/);
@@ -269,7 +274,7 @@ test('actual comparison and PDF display JSON values with schema labels instead o
   setCachedBetaAccess(experimentalAccess);
   try {
     const pdf = loadUI('lib/setupPdf.ts');
-    for (const name of library.EXPANDED_CAR_CLASSES) {
+    for (const name of releasedClasses) {
       const row = saveBase(populatedLibraryState(name));
       const html = pdf.buildSetupPdfHtml(row);
       for (const section of library.EXPANDED_CLASS_CONFIGS[name].extraSections) {

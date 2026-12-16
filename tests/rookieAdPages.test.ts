@@ -56,6 +56,7 @@ function renderPage(file: string, states: Record<string, unknown> = {}, props = 
     '@/lib/membership': { getEffectiveTier: () => eligible ? 'rookie' : 'pro', readMembership: () => ({}) },
     '@/hooks/useTestingAccountAccess': { useTestingAccountAccess: () => null, testingClassReadOnly: () => false },
     '@/hooks/useMembershipRevision': { useMembershipRevision: () => 0 },
+    '@/lib/offroadRally': { isOffroadClass: () => false },
     './RookieAdSlot': component(({ user, container, colSpan }: { user?: unknown; container?: string; colSpan?: number }) => {
       if (!eligible || !user) return null;
       const ad = React.createElement('aside', { 'data-house-ad': true }, 'Existing house ad');

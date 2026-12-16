@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { TRACK_TRACE_NAME, traceRpc, getTraceAssistStatus, type TraceSession, type TraceTrack } from './api';
@@ -13,6 +13,10 @@ import { ReviewSessionsPage } from './views/ReviewSessionsPage';
 import { TrackEditPage } from './views/TrackEditPage';
 import { CornerEditorPage } from './views/CornerEditorPage';
 import { SectorEditorPage } from './views/SectorEditorPage';
+import { getActiveClassState } from '@/lib/activeClass';
+import { canAccessOffroad, isOffroadClass } from '@/lib/offroadRally';
+import { useBetaFeatures } from '@/hooks/useBetaFeatures';
+const StageRecordingPage = lazy(() => import('./StageRecordingPage'));
 
 // Keyed by identity/membership revision: switching accounts or tiers unmounts
 // all session data and pending writes before any new access decision is shown.
@@ -102,7 +106,7 @@ function TraceSetupPicker({ userId, revision, onSelect }: { userId: string; revi
     queryKey: ['track_trace', 'setup_choices', userId, revision],
     queryFn: () => traceRpc<TraceSetupChoice[]>('list_user_setup_summaries'), retry: false, gcTime: 0,
   });
-  const choices = setups.data?.filter(setup => setup.race_weekend_id && setup.setup_type !== 'base_template' && !setup.archived_at && setup.access?.editable !== false) ?? [];
+  const choices = setups.data?.filter(setup => !isOffroadClass(setup.race_class) && setup.race_weekend_id && setup.setup_type !== 'base_template' && !setup.archived_at && setup.access?.editable !== false) ?? [];
   return <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5">
     <h2 className="text-lg font-bold">Choose an existing setup session</h2>
     <p className="mt-2 text-sm text-[#6B7280]">Choose a saved race session to prepare its circuit recording.</p>
@@ -116,6 +120,25 @@ function TraceSetupPicker({ userId, revision, onSelect }: { userId: string; revi
 }
 
 export default function TrackTracePage() {
+  const userId = useTrackTraceIdentity();
+  const beta = useBetaFeatures();
+  const [params] = useSearchParams();
+  const stageRequested = params.get('mode') === 'stage';
+  const offroadAccess = !!userId && canAccessOffroad(beta);
+  const selection = useQuery({ queryKey: ['track_trace_active_vehicle', userId], enabled: offroadAccess,
+    queryFn: ({ signal }) => getActiveClassState(signal), gcTime: 0, retry: false, refetchOnMount: 'always' });
+  if (offroadAccess && isOffroadClass(selection.data?.active_class)) return <Suspense fallback={<p role="status" className="p-5">Opening Stage Recording…</p>}>
+    <StageRecordingPage key={userId} userId={userId!} setupId={params.get('setup')} />
+  </Suspense>;
+  if (stageRequested || (offroadAccess && selection.isPending)) return <main className="mx-auto max-w-4xl space-y-4 p-5">
+    <Link to="/app" className="text-[#007DAE] underline">Back to OnlyFast</Link>
+    <h1 className="text-2xl font-bold">{TRACK_TRACE_NAME}</h1>
+    <p role="status">{beta.loading || (offroadAccess && selection.isPending) ? 'Checking Stage Recording access…' : selection.isError ? 'Vehicle selection could not be checked. Return to OnlyFast and try again.' : 'Stage Recording requires an authorized Offroad/Rally vehicle.'}</p>
+  </main>;
+  return <CircuitTrackTracePage />;
+}
+
+function CircuitTrackTracePage() {
   const userId = useTrackTraceIdentity();
   const access = useTrackTracePermission(userId);
   const [params, setParams] = useSearchParams();

@@ -208,6 +208,6 @@ export default function TrackTraceRecorder({ userId, sessionId, onSaved }: { use
 }
 export function TrackTraceRecovery({userId,onResume}:{userId:string;onResume:(id:string)=>void}) {
   const [drafts,setDrafts]=useState<RecordingDraft[]>([]);
-  useEffect(()=>{let active=true;void listDrafts(userId).then(rows=>{if(active)setDrafts(rows);}).catch(()=>undefined);return()=>{active=false;};},[userId]);
+  useEffect(()=>{let active=true;void listDrafts(userId).then(rows=>{if(active)setDrafts(rows.filter(row=>row.mode!=='stage'));}).catch(()=>undefined);return()=>{active=false;};},[userId]);
   return drafts.length ? <section className="rounded-xl border border-amber-300 bg-amber-50 p-4" aria-label="Retained recordings"><h2 className="font-semibold">Retained recordings on this device</h2><p className="text-sm">Resume or retry saving after an interruption.</p>{drafts.map(d=><button key={d.session} className="block py-2 text-[#007DAE] underline" onClick={()=>onResume(d.session)}>{new Date(d.started).toLocaleString()} · {d.ended?'Save pending':'GPS interrupted'}</button>)}</section> : null;
 }

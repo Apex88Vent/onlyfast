@@ -1,4 +1,5 @@
 import React, { useState, useId } from 'react';
+import { isOffroadClass } from '@/lib/offroadRally';
 
 interface TrackInfoProps {
   trackName: string;
@@ -24,11 +25,12 @@ const TRACK_SHAPES = ['Traditional', 'D-Shaped', 'Tri-Oval', 'Paperclip', 'Trian
 const TRACK_LENGTHS = ['1/8 mile', '1/4 mile', '3/8 mile', '1/2 mile'];
 
 const TrackInfoSection: React.FC<TrackInfoProps> = ({
-  trackName, raceDate, trackCondition,
+  trackName, raceDate, raceClass, trackCondition,
   temperature, humidity, windSpeed, windDirection,
   trackShape = '', trackLength = '',
   onChange
 }) => {
+  const offroad = isOffroadClass(raceClass);
   const [gpsLoading, setGpsLoading] = useState(false);
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [gpsStatus, setGpsStatus] = useState('');
@@ -128,7 +130,7 @@ const TrackInfoSection: React.FC<TrackInfoProps> = ({
   return (
     <section className="bg-white rounded-2xl border border-[#E5E7EB] p-6 shadow-sm" aria-labelledby="track-info-heading">
       <div className="flex items-center justify-between mb-4">
-        <h3 id="track-info-heading" className="text-lg font-bold text-[#1A1B23]">Track & Conditions</h3>
+        <h3 id="track-info-heading" className="text-lg font-bold text-[#1A1B23]">{offroad ? 'Route & Conditions' : 'Track & Conditions'}</h3>
         <button
           onClick={handleGPS}
           disabled={gpsLoading}
@@ -152,15 +154,15 @@ const TrackInfoSection: React.FC<TrackInfoProps> = ({
         <legend className="sr-only">Track information</legend>
         <div className="grid grid-cols-1 gap-4">
           <div>
-            <label htmlFor={`${prefix}-trackName`} className={labelClass}>Track Name</label>
-            <input id={`${prefix}-trackName`} type="text" value={trackName} onChange={(e) => onChange('trackName', e.target.value)} className={inputClass} placeholder="Enter track name" autoComplete="off" />
+            <label htmlFor={`${prefix}-trackName`} className={labelClass}>{offroad ? 'Event or route name' : 'Track Name'}</label>
+            <input id={`${prefix}-trackName`} type="text" value={trackName} onChange={(e) => onChange('trackName', e.target.value)} className={inputClass} placeholder={offroad ? 'Enter event or route name' : 'Enter track name'} autoComplete="off" />
           </div>
           <div className="grid grid-cols-2 gap-3 sm:gap-4">
             <div>
               <label htmlFor={`${prefix}-raceDate`} className={labelClass}>Date</label>
               <input id={`${prefix}-raceDate`} type="date" value={raceDate} onChange={(e) => onChange('raceDate', e.target.value)} className={inputClass} />
             </div>
-            <div>
+            {!offroad && <div>
               <label htmlFor={`${prefix}-trackShape`} className={labelClass}>Track Shape</label>
               <select id={`${prefix}-trackShape`} value={trackShape} onChange={(e) => onChange('trackShape', e.target.value)} className={inputClass}>
                 <option value="">Select shape</option>
@@ -168,10 +170,10 @@ const TrackInfoSection: React.FC<TrackInfoProps> = ({
                   <option key={s} value={s}>{s}</option>
                 ))}
               </select>
-            </div>
+            </div>}
           </div>
           <div className="grid grid-cols-2 gap-3 sm:gap-4">
-            <div>
+            {!offroad && <div>
               <label htmlFor={`${prefix}-trackLength`} className={labelClass}>Length</label>
               <select id={`${prefix}-trackLength`} value={trackLength} onChange={(e) => onChange('trackLength', e.target.value)} className={inputClass}>
                 <option value="">Select length</option>
@@ -179,17 +181,17 @@ const TrackInfoSection: React.FC<TrackInfoProps> = ({
                   <option key={l} value={l}>{l}</option>
                 ))}
               </select>
-            </div>
+            </div>}
             <div>
-              <label htmlFor={`${prefix}-trackCondition`} className={labelClass}>Track Condition</label>
-              <select id={`${prefix}-trackCondition`} value={trackCondition} onChange={(e) => onChange('trackCondition', e.target.value)} className={inputClass}>
+              <label htmlFor={`${prefix}-trackCondition`} className={labelClass}>{offroad ? 'Route condition' : 'Track Condition'}</label>
+              {offroad ? <input id={`${prefix}-trackCondition`} value={trackCondition} onChange={(e) => onChange('trackCondition', e.target.value)} className={inputClass} /> : <select id={`${prefix}-trackCondition`} value={trackCondition} onChange={(e) => onChange('trackCondition', e.target.value)} className={inputClass}>
                 <option value="">Select condition</option>
                 <option value="heavy">Heavy / Wet</option>
                 <option value="tacky">Tacky</option>
                 <option value="rubbered-in">Rubbered In</option>
                 <option value="dry-slick">Dry Slick</option>
                 <option value="dusty">Dusty</option>
-              </select>
+              </select>}
             </div>
           </div>
         </div>

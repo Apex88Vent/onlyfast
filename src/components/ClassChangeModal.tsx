@@ -6,6 +6,8 @@ import { getDisciplineSetupClasses } from '@/lib/setupLibraryAccess';
 import { EXPANDED_CLASS_CONFIGS, SETUP_CATEGORY_LABELS, type SetupCategory } from '@/lib/setupLibrary';
 import { changeActiveClass, formatEligibleDate, getActiveClassState, sameClass } from '@/lib/activeClass';
 import ClassArtwork from './ClassArtwork';
+import { useBetaFeatures } from '@/hooks/useBetaFeatures';
+import { canAccessOffroad, OFFROAD_CLASSES, OFFROAD_RALLY, TROPHY_TRUCK } from '@/lib/offroadRally';
 
 type Step = 'loading' | 'warning' | 'selector' | 'cooldown';
 interface ClassChangeModalProps {
@@ -19,8 +21,10 @@ interface ClassChangeModalProps {
 }
 
 const categoryFor = (car: string): SetupCategory => (EXPANDED_CLASS_CONFIGS[car]?.category || 'dirt_oval') as SetupCategory;
-const disciplineEnabled = (category: string) => category !== 'rc' && category !== 'motorcycle';
 const ClassChangeModal: React.FC<ClassChangeModalProps> = ({ isOpen, user, currentClass, onClose, onChanged, onUpgrade }) => {
+  const betaAccess = useBetaFeatures();
+  const disciplineEnabled = (category: string) => category !== 'rc' && category !== 'motorcycle' &&
+    (category !== OFFROAD_RALLY || canAccessOffroad(betaAccess));
   const [step, setStep] = useState<Step>('loading');
   const [selectedClass, setSelectedClass] = useState(currentClass);
   const [discipline, setDiscipline] = useState<SetupCategory>(categoryFor(currentClass));
@@ -37,8 +41,10 @@ const ClassChangeModal: React.FC<ClassChangeModalProps> = ({ isOpen, user, curre
   const mounted = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   // Previously used class IDs remain selectable alongside the current sheets.
-  const availableClasses = disciplineEnabled(discipline) ? [...new Set([...getDisciplineSetupClasses(discipline),
-    ...Object.keys(EXPANDED_CLASS_CONFIGS).filter(car => EXPANDED_CLASS_CONFIGS[car].category === discipline)])] : [];
+  const selectableClasses = getDisciplineSetupClasses(discipline, betaAccess);
+  const availableClasses = discipline === OFFROAD_RALLY ? OFFROAD_CLASSES : disciplineEnabled(discipline)
+    ? [...new Set([...selectableClasses, ...Object.keys(EXPANDED_CLASS_CONFIGS).filter(car => EXPANDED_CLASS_CONFIGS[car].category === discipline)])] : [];
+  const canSelectClass = (car: string) => discipline !== OFFROAD_RALLY || selectableClasses.includes(car);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -82,7 +88,7 @@ const ClassChangeModal: React.FC<ClassChangeModalProps> = ({ isOpen, user, curre
   if (!isOpen) return null;
   const close = () => { if (!pending.current) onClose(); };
   const confirmChange = async () => {
-    if (!user || !checked || !selectedClass || !disciplineEnabled(discipline) || !disciplineEnabled(categoryFor(selectedClass)) || sameClass(selectedClass, currentClass) || pending.current) return;
+    if (!user || !checked || !selectedClass || !canSelectClass(selectedClass) || !disciplineEnabled(discipline) || !disciplineEnabled(categoryFor(selectedClass)) || sameClass(selectedClass, currentClass) || pending.current) return;
     const userId = user.id;
     pending.current = true;
     setSaving(true);
@@ -108,17 +114,17 @@ const ClassChangeModal: React.FC<ClassChangeModalProps> = ({ isOpen, user, curre
         {step === 'loading' && <p className="mt-3 text-sm text-[#6B7280]" role="status">Checking your change availability…</p>}
         {step === 'selector' && <>
           <label htmlFor="active-discipline-select" className="mt-5 block text-sm font-semibold text-[#374151]">Racing discipline
-            {(discipline === 'road_course' || discipline === 'pavement_oval') && <span className="ml-2 inline-flex align-middle rounded border border-[#00A8E8]/20 bg-[#00A8E8]/10 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-[#00A8E8]">BETA</span>}
+            {(discipline === 'road_course' || discipline === 'pavement_oval' || discipline === OFFROAD_RALLY) && <span className="ml-2 inline-flex align-middle rounded border border-[#00A8E8]/20 bg-[#00A8E8]/10 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-[#00A8E8]">BETA</span>}
           </label>
           <select id="active-discipline-select" value={discipline} disabled={saving || !checked}
             onChange={event => { if (disciplineEnabled(event.target.value)) { setDiscipline(event.target.value as SetupCategory); setSelectedClass(''); } }}
             className="mt-2 w-full rounded-xl border border-[#D1D5DB] bg-white px-3 py-3 text-sm text-[#1A1B23] focus:outline-none focus:ring-2 focus:ring-[#00A8E8]">
-            {Object.entries(SETUP_CATEGORY_LABELS).map(([key, name]) => <option key={key} value={key} disabled={!disciplineEnabled(key)}>{key === 'rc' ? 'RC Racing' : key === 'motorcycle' ? 'Motorcycle Racing' : name}{!disciplineEnabled(key) ? ' — COMING SOON' : key === 'road_course' || key === 'pavement_oval' ? ' — BETA' : ''}</option>)}
+            {Object.entries(SETUP_CATEGORY_LABELS).map(([key, name]) => <option key={key} value={key} disabled={!disciplineEnabled(key)}>{key === 'rc' ? 'RC Racing' : key === 'motorcycle' ? 'Motorcycle Racing' : name}{key === OFFROAD_RALLY || key === 'road_course' || key === 'pavement_oval' ? ' — BETA' : ''}{!disciplineEnabled(key) ? ' — COMING SOON' : ''}</option>)}
           </select>
           <label htmlFor="active-class-select" className="mt-5 block text-sm font-semibold text-[#374151]">Vehicle class</label>
           <div className="mt-2 flex items-center gap-3">
             <ClassArtwork
-              raceClass={selectedClass}
+              raceClass={selectedClass || (discipline === OFFROAD_RALLY ? TROPHY_TRUCK : '')}
               variant="blue"
               className={`class-artwork--choice rounded-xl [&>img]:rounded-3xl ${discipline === 'pavement_oval' || discipline === 'road_course' ? 'bg-[#DDEFFE]' : 'bg-[#00A8E8]/10'}`}
             />
@@ -126,7 +132,7 @@ const ClassChangeModal: React.FC<ClassChangeModalProps> = ({ isOpen, user, curre
               onChange={event => setSelectedClass(event.target.value)}
               className="min-w-0 flex-1 rounded-xl border border-[#D1D5DB] bg-white px-3 py-3 text-sm text-[#1A1B23] focus:outline-none focus:ring-2 focus:ring-[#00A8E8]">
               <option value="" disabled>Select a vehicle class</option>
-              {availableClasses.map(car => <option key={car} value={car}>{EXPANDED_CLASS_CONFIGS[car]?.name || car}{sameClass(car, currentClass) ? ' (Current)' : ''}</option>)}
+              {availableClasses.map(car => <option key={car} value={car} disabled={!canSelectClass(car)}>{EXPANDED_CLASS_CONFIGS[car]?.name || car}{sameClass(car, currentClass) ? ' (Current)' : ''}{!canSelectClass(car) ? ' — Coming Soon' : discipline === OFFROAD_RALLY ? ' — BETA' : ''}</option>)}
             </select>
           </div>
           {!unlimited && nextEligibleAt && <p className="mt-3 text-xs text-[#6B7280]">Next available change date: {formatEligibleDate(nextEligibleAt)}</p>}
@@ -148,7 +154,7 @@ const ClassChangeModal: React.FC<ClassChangeModalProps> = ({ isOpen, user, curre
           <button ref={cancelRef} onClick={close} disabled={saving} className="rounded-lg px-4 py-2 text-sm font-medium text-[#6B7280] hover:bg-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#00A8E8]">{step === 'cooldown' ? 'Close' : 'Cancel'}</button>
           {(step === 'selector' || step === 'warning') && <button
             onClick={step === 'warning' || unlimited ? confirmChange : () => setStep('warning')}
-            disabled={saving || !checked || !selectedClass || sameClass(selectedClass, currentClass)}
+            disabled={saving || !checked || !selectedClass || !canSelectClass(selectedClass) || sameClass(selectedClass, currentClass)}
             className="rounded-lg bg-[#00A8E8] px-5 py-2 text-sm font-semibold text-white hover:bg-[#0090c7] disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-[#00A8E8] focus:ring-offset-2">
             {saving ? 'Changing…' : step === 'warning' ? 'Confirm Change' : unlimited ? 'Change Class' : 'Continue'}
           </button>}

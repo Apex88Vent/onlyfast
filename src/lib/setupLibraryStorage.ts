@@ -1,6 +1,7 @@
 import { EXPANDED_CLASS_CONFIGS, isDevelopmentClass } from './setupLibrary.ts';
 import { calculatePavementWeights, normalizePavementToe } from './pavementSetupValues.ts';
 import { ROAD_TRACK_KEYS, readRoadHandling } from './roadTrackFeedback.ts';
+import { OFFROAD_FEEDBACK_KEY, OFFROAD_RALLY } from './offroadRally.ts';
 
 export const SETUP_LIBRARY_KEY = 'onlyfast_setup_library_v1';
 interface LibrarySnapshot { version: 1; race_class: string; values: Record<string, string> }
@@ -21,6 +22,7 @@ export function libraryFieldsFromRow(row: { race_class?: string; custom_fields?:
   // fields survive an older client's edit/copy. Reserved IDs cannot shadow
   // row identity, session information or custom-sheet data.
   const visibleKeys = new Set(EXPANDED_CLASS_CONFIGS[row.race_class!]?.extraSections.flatMap(s => s.fields.map(f => f.key)) || []);
+  if (EXPANDED_CLASS_CONFIGS[row.race_class!]?.category === OFFROAD_RALLY) visibleKeys.add(OFFROAD_FEEDBACK_KEY);
   if (EXPANDED_CLASS_CONFIGS[row.race_class!]?.category === 'road_course') ROAD_TRACK_KEYS.forEach(key => visibleKeys.add(key));
   const fields = Object.fromEntries(Object.entries(snapshot.values).filter(([key]) => visibleKeys.has(key)));
   if (EXPANDED_CLASS_CONFIGS[row.race_class!]?.category === 'road_course') ROAD_TRACK_KEYS.forEach(key => { fields[key] = readRoadHandling(key, fields[key]); });
@@ -37,6 +39,7 @@ export function buildLibraryCustomFields(raceClass: string, state: Record<string
   }
   const values = { ...(prior?.values || {}) };
   for (const section of config.extraSections) for (const field of section.fields) values[field.key] = state[field.key] ?? '';
+  if (config.category === OFFROAD_RALLY) values[OFFROAD_FEEDBACK_KEY] = state[OFFROAD_FEEDBACK_KEY] ?? '';
   if (config.category === 'road_course') ROAD_TRACK_KEYS.forEach(key => { values[key] = readRoadHandling(key, state[key]); });
   if (config.category === 'pavement_oval') {
     Object.assign(values, normalizePavementToe(state));

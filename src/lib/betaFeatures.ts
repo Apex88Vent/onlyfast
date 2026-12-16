@@ -1,4 +1,5 @@
 export const BETA_FEATURES = {
+  offroadRally: 'offroad_rally_beta',
   testAccountFullAccess: 'test_account_full_access',
   testAccountReset: 'test_account_reset',
   onboardingPreviewRoute: 'onboarding_preview_route',

@@ -5,7 +5,7 @@ import type { MotionTelemetrySnapshot, PhoneMountOrientation } from './circuit/t
 
 // Browser adapter for OnlyLaps' high-accuracy watch, motion normalization and
 // wake-lock lifecycle. Permission is requested only by an explicit user action.
-export function useCircuitGps(onPoint: (point: GpsPoint, motion: MotionTelemetrySnapshot) => void, onInterrupt: () => void, mountOrientation:PhoneMountOrientation='top_forward') {
+export function useCircuitGps(onPoint: (point: GpsPoint, motion: MotionTelemetrySnapshot) => void, onInterrupt: () => void, mountOrientation:PhoneMountOrientation='top_forward', stage = false) {
   const callbacks = useRef({ onPoint, onInterrupt }); callbacks.current = { onPoint, onInterrupt };
   const watch = useRef<number | null>(null);
   const motion = useRef(emptyMotionTelemetry());
@@ -96,16 +96,16 @@ export function useCircuitGps(onPoint: (point: GpsPoint, motion: MotionTelemetry
     const visibility = () => {
       if (!active.current) return;
       if (document.visibilityState === 'visible') void keepAwake();
-      else {callbacks.current.onInterrupt();setState('stale');setError('App hidden: GPS may pause. The incomplete lap is reset; completed laps and samples are retained.');}
+      else {callbacks.current.onInterrupt();setState('stale');setError(stage ? 'App hidden: GPS may pause. Recorded route points are retained.' : 'App hidden: GPS may pause. The incomplete lap is reset; completed laps and samples are retained.');}
     };
     const beforeUnload = (event: BeforeUnloadEvent) => { if (active.current) { event.preventDefault(); event.returnValue = ''; } };
     document.addEventListener('visibilitychange', visibility); window.addEventListener('beforeunload', beforeUnload);
     const stale=window.setInterval(()=>{
       if(!active.current)return;
       if(lastFix.current===null&&Date.now()-watchStarted.current>10000){setState('error');setError('The GPS watch has returned no location fixes. Check precise-location permission, device location services and HTTPS. No GPS recording has been confirmed.');}
-      else if(lastFix.current!==null&&Date.now()-lastFix.current>10000){setState('stale');callbacks.current.onInterrupt();lastFix.current=null;watchStarted.current=Date.now();setError('GPS signal stale. The incomplete lap has been reset; waiting for a current fix.');}
+      else if(lastFix.current!==null&&Date.now()-lastFix.current>10000){setState('stale');callbacks.current.onInterrupt();lastFix.current=null;watchStarted.current=Date.now();setError(stage ? 'GPS signal stale. Waiting for a current fix.' : 'GPS signal stale. The incomplete lap has been reset; waiting for a current fix.');}
     },1000);
     return () => { alive.current = false; stop();window.clearInterval(stale);document.removeEventListener('visibilitychange', visibility); window.removeEventListener('beforeunload', beforeUnload); };
-  }, [keepAwake, stop]);
+  }, [keepAwake, stop, stage]);
   return {fix,error,wake,running,state,errorCode,watchId:watch.current,start,stop,enableMotion,motionStatus,motionSnapshot,motionPermission};
 }

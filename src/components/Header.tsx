@@ -1,4 +1,5 @@
 import { setupClassLabel } from '@/lib/setupLibrary';
+import { isOffroadClass } from '@/lib/offroadRally';
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
@@ -316,6 +317,7 @@ const Header: React.FC<HeaderProps> = ({ user, onSignInClick, selectedCar, onBac
         onClose={() => setMenuOpen(false)}
         onSelect={handleMenuSelect}
         activeView={activeView}
+        offroad={isOffroadClass(selectedCar)}
         telemetryAccess={trackTraceEnabled ? telemetryPermission.fullAccess ? 'allowed' : telemetryPermission.navigationLocked ? 'locked' : 'pending' : undefined}
       />
       {sharedTelemetryOpen && trackTraceEnabled && <SharedTelemetryDialog userId={user?.id ?? null} onClose={() => setSharedTelemetryOpen(false)} />}

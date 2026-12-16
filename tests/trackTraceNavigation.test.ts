@@ -6,6 +6,8 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 import * as homeActionStyles from '../src/components/homeActionStyles.ts';
+import * as offroadRally from '../src/lib/offroadRally.ts';
+import { CLOSED_BETA_ACCESS } from '../src/lib/betaFeatures.ts';
 
 const require=createRequire(import.meta.url);
 function component(file: string, modules: Record<string,unknown>={}, exportName='default') {
@@ -25,6 +27,8 @@ const html=(Component:React.ComponentType<any>,props={})=>renderToStaticMarkup(R
 function entry(allowed:boolean|undefined,enabled=true,readOnly=false) {
   return component('features/track-trace/TrackTraceEntry.tsx',{
     './api':{trackTraceEnabled:enabled,TRACK_TRACE_NAME:'OnlyFast Track Trace'},
+    '@/hooks/useBetaFeatures':{useBetaFeatures:()=>CLOSED_BETA_ACCESS},
+    '@/lib/offroadRally':offroadRally,
     './useTrackTrace':{useTrackTracePermission:()=>({allowed:allowed===true,fullAccess:allowed===true&&!readOnly,navigationLocked:allowed===false||readOnly,data:allowed===undefined?undefined:{allowed,can_read_history:allowed,read_only:readOnly}})},
     'react-router-dom':{Link:({to,children,...props}:any)=>React.createElement('a',{href:to,...props},children)},
   });
