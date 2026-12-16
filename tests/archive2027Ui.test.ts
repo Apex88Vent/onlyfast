@@ -37,6 +37,7 @@ function harness(tier='sportsman',archived=true) {
     '@/lib/supabase':{supabase,supabaseUrl:url,supabaseKey:'synthetic-public-key'},
     '@/lib/setupLibrary':{setupClassLabel:(s:string)=>s},'@/lib/setupLibraryAccess':{canAccessSetupClass:()=>true},
     '@/lib/paymentVisibility':{isMedianIOSApp:false},'@/lib/raceWeekendSessions':sessions,
+    '@/hooks/useTestingAccountAccess':{useSetupPolicies2027:()=>true},
     '@/hooks/useMembershipRevision':{useMembershipRevision:()=>0},'@/components/ui/alert-dialog':dialog,
   }).default;
   const props={user,onLoad:()=>loaded++,onLoadBaseSetup:()=>loaded++,onUpgrade:()=>{},onDataChanged:()=>{},refreshTrigger:0,activeClass:'Dwarf Cars',classLocksEnabled:true};

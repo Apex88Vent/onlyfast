@@ -2,6 +2,7 @@ import { setupClassLabel } from '@/lib/setupLibrary';
 import React, { useState, useEffect, useMemo } from 'react';
 import { isMedianIOSApp } from '@/lib/paymentVisibility';
 import { supabase, supabaseUrl, supabaseKey } from '@/lib/supabase';
+import { useSetupPolicies2027 } from '@/hooks/useTestingAccountAccess';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 import { User } from '@supabase/supabase-js';
 import { useMembershipRevision } from '@/hooks/useMembershipRevision';
@@ -163,7 +164,7 @@ const SavedSetups: React.FC<SavedSetupsProps> = ({
   const [setups, setSetups] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
-  const phase2 = supabaseUrl === 'https://mfzajhnfonrfuiwxgvhe.supabase.co';
+  const phase2 = useSetupPolicies2027(user?.id ?? null);
   const [archiveFilter, setArchiveFilter] = useState('all');
   const [archiveTarget, setArchiveTarget] = useState<{ group: SetupGroup; restore: boolean } | null>(null);
   const [archiveBusy, setArchiveBusy] = useState(false);
@@ -206,7 +207,7 @@ const SavedSetups: React.FC<SavedSetupsProps> = ({
 
   useEffect(() => {
     if (user) fetchSetups();
-  }, [user, refreshTrigger, membershipRevision]);
+  }, [user, refreshTrigger, membershipRevision, phase2]);
 
   const fetchSetups = async () => {
     if (!user) return;
@@ -432,6 +433,10 @@ const SavedSetups: React.FC<SavedSetupsProps> = ({
                 const archived = phase2 && Boolean(group.setups[0]?.archived_at);
                 const archiveLocked = archived && group.setups[0]?.access?.readable === false;
                 const canModify = !phase2 || group.setups[0]?.access?.editable === true;
+                const tier = group.setups[0]?.access?.tier;
+                const canChangeArchive = phase2 && (archived
+                  ? !archiveLocked && ['pro', 'factory', 'team', 'admin'].includes(tier)
+                  : ['sportsman', 'pro', 'factory', 'team', 'admin'].includes(tier));
                 const isLocked = phase2 ? archiveLocked : classLocksEnabled && Boolean(group.raceClass) &&
                   group.raceClass.trim().toLowerCase() !== activeClass.trim().toLowerCase();
                 const subtitleParts = [setupClassLabel(group.raceClass), group.trackName, group.org].filter(p => p && p.trim() !== '');
@@ -442,7 +447,7 @@ const SavedSetups: React.FC<SavedSetupsProps> = ({
                       .filter((row): row is RaceWeekendSessionRow => Boolean(row));
                 const firstSetup = orderedSetups[0];
                 const openFirstSetup = () => {
-                  if (archiveLocked) { setArchiveNotice('Archived setups cannot be opened, edited, or restored on Sportsman. Choose Pro or Factory in subscription testing to unlock access.'); return; }
+                  if (archiveLocked) { setArchiveNotice('Archived setups cannot be opened, edited, or restored on Sportsman. Choose Pro or Factory to unlock access.'); return; }
                   if (!isLocked && firstSetup) loadSavedSetup(firstSetup, orderedSetups);
                 };
 
@@ -546,7 +551,7 @@ const SavedSetups: React.FC<SavedSetupsProps> = ({
                         </button>
                       )}
                     </div>
-                    {phase2 && group.setups[0]?.access?.tier !== 'unsubscribed' && (!archived || !archiveLocked) && <button
+                    {canChangeArchive && <button
                       className="mt-3 rounded-lg border border-[#6B7280] px-3 py-2 text-sm font-semibold text-[#374151] focus-visible:ring-2 focus-visible:ring-[#00A8E8]"
                       onClick={e => { e.stopPropagation(); setArchiveError(''); setArchiveTarget({ group, restore: archived }); }}>
                       {archived ? 'Restore Setup' : 'Archive Setup'}

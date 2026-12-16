@@ -1,6 +1,6 @@
 import { trackEvent, trackScreen, setAnalyticsRacingContext } from '@/lib/analytics';
 import { useMembershipRevision } from '@/hooks/useMembershipRevision';
-import { useTestingAccountAccess, testingClassReadOnly } from '@/hooks/useTestingAccountAccess';
+import { useSetupPolicies2027, useTestingAccountAccess, testingClassReadOnly } from '@/hooks/useTestingAccountAccess';
 import LockedFeatureNotice from './LockedFeatureNotice';
 import { setupClassLabel, EXPANDED_CLASS_CONFIGS } from '@/lib/setupLibrary';
 import { ROAD_TRACK_KEYS, emptyRoadTrackFeedback } from '@/lib/roadTrackFeedback';
@@ -520,7 +520,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
   const trackCategory = EXPANDED_CLASS_CONFIGS[currentSetup.raceClass || selectedCar]?.category;
   const carNumber = readCarNumber(user, carNumberOverride);
   const effectiveTier = getEffectiveTier(readMembership(user?.user_metadata || {}));
-  const phase2Testing = supabaseUrl === 'https://mfzajhnfonrfuiwxgvhe.supabase.co';
+  const setupPolicies2027 = useSetupPolicies2027(user?.id ?? null);
   const accountAccess2027 = useTestingAccountAccess(user?.id);
   const accessSetupId = activeView === 'setup' ? savedMeta.ids[activeTab] : undefined;
   const accessUserId = user?.id;
@@ -536,7 +536,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     verifiedSetupAccess?.userId === accessUserId &&
     verifiedSetupAccess?.membershipRevision === membershipRevision ? verifiedSetupAccess : null;
   useEffect(() => {
-    if (!phase2Testing || !accessSetupId || !accessUserId) {
+    if (!setupPolicies2027 || !accessSetupId || !accessUserId) {
       setVerifiedSetupAccess(null);
       return;
     }
@@ -560,12 +560,12 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     return () => { active = false; clearInterval(interval); };
     // The ID can be assigned before an insert finishes. Recheck after saves
     // and after the offline write queue drains, even when that ID is unchanged.
-  }, [phase2Testing, accessSetupId, accessUserId, membershipRevision, refreshTrigger]);
+  }, [setupPolicies2027, accessSetupId, accessUserId, membershipRevision, refreshTrigger]);
   const [lockClock, setLockClock] = useState(Date.now());
   useEffect(() => { if (effectiveTier !== 'sportsman') return; const timer = setInterval(() => setLockClock(Date.now()), 30000); return () => clearInterval(timer); }, [effectiveTier]);
   const sportsmanReadOnly = effectiveTier === 'unsubscribed' ||
-    (phase2Testing && !!user && testingClassReadOnly(accountAccess2027, currentSetup.raceClass || selectedCar)) ||
-    (phase2Testing && !!accessSetupId && (serverSetupAccess?.id !== accessSetupId || !serverSetupAccess.editable)) ||
+    (setupPolicies2027 && !!user && testingClassReadOnly(accountAccess2027, currentSetup.raceClass || selectedCar)) ||
+    (setupPolicies2027 && !!accessSetupId && (serverSetupAccess?.id !== accessSetupId || !serverSetupAccess.editable)) ||
     (effectiveTier === 'sportsman' && !!savedMeta.name &&
     (!savedMeta.createdAt || !Number.isFinite(Date.parse(savedMeta.createdAt)) || getSetupPermissions(effectiveTier, savedMeta.createdAt, false, lockClock).locked));
   const currentClassSaveRestricted = classLocksEnabled &&
@@ -1261,7 +1261,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     const { data: auth, error: authError } = await supabase.auth.getSession();
     if (authError) throw authError;
     if (!ownerId || auth.session?.user.id !== ownerId) throw new Error('SETUP_SIGN_IN_REQUIRED');
-    if (supabaseUrl === 'https://mfzajhnfonrfuiwxgvhe.supabase.co') {
+    if (setupPolicies2027) {
       const access = await supabase.rpc('get_onlyfast_2027_account_access');
       if (access.error || testingClassReadOnly(access.data, payload.race_class || '')) throw new Error('This racing class is read-only.');
     }
@@ -1289,14 +1289,14 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
       if (!next) throw error;
       p = next;
     }
-  }, []);
+  }, [setupPolicies2027]);
 
   const dbUpdate = useCallback(async (id: string, payload: any) => {
     const ownerId = payload.user_id || user?.id;
     const { data: auth, error: authError } = await supabase.auth.getSession();
     if (authError) throw authError;
     if (!ownerId || auth.session?.user.id !== ownerId) throw new Error('SETUP_SIGN_IN_REQUIRED');
-    if (supabaseUrl === 'https://mfzajhnfonrfuiwxgvhe.supabase.co') {
+    if (setupPolicies2027) {
       const access = await supabase.rpc('get_onlyfast_2027_setup_edit_state', { p_setup_id: id });
       if (access.error || access.data?.editable !== true) throw new Error('This saved setup is read-only.');
     }
@@ -1315,7 +1315,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
       if (!next) throw error;
       p = next;
     }
-  }, [user?.id]);
+  }, [setupPolicies2027, user?.id]);
 
   // Does a given tab's setup state have enough data to be worth saving?
   // Null-safe: extra session slots may be undefined until the user adds them.
@@ -1800,7 +1800,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
   const handleLoadSetup = async (setup: any) => {
     if (!canAccessSetupClass(setup.race_class)) return;
     if (
-      !phase2Testing && classLocksEnabled &&
+      !setupPolicies2027 && classLocksEnabled &&
       String(setup?.race_class || '').trim().toLowerCase() !== selectedCar.trim().toLowerCase()
     ) {
       setClassLockNoticeOpen(true);
@@ -3236,7 +3236,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
             onTemplatesChange={() => setBaseTemplateRefresh(prev => prev + 1)}
             initialTemplate={baseTemplateToEdit}
           />
-        ) : phase2Testing && !!accessSetupId && (serverSetupAccess?.id !== accessSetupId || !serverSetupAccess.readable) ? (
+        ) : setupPolicies2027 && !!accessSetupId && (serverSetupAccess?.id !== accessSetupId || !serverSetupAccess.readable) ? (
           <p role="status" className="rounded-xl border bg-slate-50 p-6">{serverSetupAccess?.reason === 'archived' ? 'This setup is archived. Upgrade to Pro or Factory to view its saved contents.' : 'Checking access to this saved setup…'}</p>
         ) : (
 

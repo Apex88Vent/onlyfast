@@ -55,7 +55,7 @@ function renderPage(file: string, states: Record<string, unknown> = {}, props = 
         .map(name => [name, ({ children }: { children: React.ReactNode }) => children])),
     },
     '@/lib/membership': { getEffectiveTier: () => eligible ? 'rookie' : 'pro', readMembership: () => ({}) },
-    '@/hooks/useTestingAccountAccess': { useTestingAccountAccess: () => null, testingClassReadOnly: () => false },
+    '@/hooks/useTestingAccountAccess': { useSetupPolicies2027: () => false, useTestingAccountAccess: () => null, testingClassReadOnly: () => false },
     '@/hooks/useMembershipRevision': { useMembershipRevision: () => 0 },
     './RookieAdSlot': component(({ user, container, colSpan }: { user?: unknown; container?: string; colSpan?: number }) => {
       if (!eligible || !user) return null;

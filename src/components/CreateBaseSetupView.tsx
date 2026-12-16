@@ -7,12 +7,12 @@ import React, { useState, useEffect, useCallback, useId, useRef } from 'react';
 import { areSetupSheetsCompatible, isDevelopmentClass } from '@/lib/setupLibrary';
 import { canAccessSetupClass } from '@/lib/setupLibraryAccess';
 import { buildLibraryCustomFields, libraryFieldsFromRow, buildDirtCustomFields, dirtColumnProjection, isLegacyRefinedDirtClass } from '@/lib/setupLibraryStorage';
-import { supabase, supabaseUrl } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 import { User } from '@supabase/supabase-js';
 import ChassisSetupForm from './ChassisSetupForm';
 import CustomFieldManager, { CustomField } from './CustomFieldManager';
 import { getEffectiveTier, readMembership, checkSavePermission } from '@/lib/membership';
-import { useTestingAccountAccess, testingClassReadOnly } from '@/hooks/useTestingAccountAccess';
+import { useSetupPolicies2027, useTestingAccountAccess, testingClassReadOnly } from '@/hooks/useTestingAccountAccess';
 
 interface CreateBaseSetupViewProps {
   user: User | null;
@@ -68,7 +68,7 @@ const CreateBaseSetupView: React.FC<CreateBaseSetupViewProps> = ({
   const [templates, setTemplates] = useState<any[]>([]);
   const compatibleTemplates = templates.filter(t => canAccessSetupClass(t.race_class) && areSetupSheetsCompatible(t.race_class, selectedCar));
   const [editingId, setEditingId] = useState<string | null>(null);
-  const phase2 = supabaseUrl === 'https://mfzajhnfonrfuiwxgvhe.supabase.co';
+  const phase2 = useSetupPolicies2027(user?.id ?? null);
   const accountAccess = useTestingAccountAccess(user?.id);
   const [editAccess, setEditAccess] = useState<{ id: string; editable: boolean; readable: boolean } | null>(null);
   const [permissionRevision, setPermissionRevision] = useState(0);

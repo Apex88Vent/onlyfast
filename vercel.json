@@ -1,7 +1,8 @@
 {
   "git": {
     "deploymentEnabled": {
-      "main": true
+      "main": true,
+      "codex/onlyfast-2027-release": false
     }
   },
   "framework": "vite",

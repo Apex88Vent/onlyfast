@@ -1,15 +1,22 @@
 import { useEffect, useState } from 'react';
 import { supabase, supabaseUrl } from '@/lib/supabase';
 import { useMembershipRevision } from './useMembershipRevision';
+import { useRelease2027Controls } from './useRelease2027Controls';
 
 export const is2027Testing = supabaseUrl === 'https://mfzajhnfonrfuiwxgvhe.supabase.co';
 export type TestingAccountAccess = { tier: string; selection_required: boolean; active_class: string };
 
+export function useSetupPolicies2027(userId?: string | null) {
+  const controls = useRelease2027Controls(userId);
+  return is2027Testing || (import.meta.env.ONLYFAST_2027_RELEASE === true && controls.entitlement_enforcement);
+}
+
 export function useTestingAccountAccess(userId?: string) {
+  const enabled = useSetupPolicies2027(userId);
   const revision = useMembershipRevision();
   const [access, setAccess] = useState<{ userId: string; value: TestingAccountAccess } | null>(null);
   useEffect(() => {
-    if (!is2027Testing || !userId) { setAccess(null); return; }
+    if (!enabled || !userId) { setAccess(null); return; }
     let active = true; let generation = 0;
     setAccess(null);
     const refresh = async () => {
@@ -27,8 +34,8 @@ export function useTestingAccountAccess(userId?: string) {
     const focus = () => { void refresh(); };
     window.addEventListener('focus', focus);
     return () => { active = false; generation++; clearInterval(timer); window.removeEventListener('focus', focus); };
-  }, [userId, revision]);
-  return access?.userId === userId ? access.value : null;
+  }, [enabled, userId, revision]);
+  return enabled && access && access.userId === userId ? access.value : null;
 }
 
 export function testingClassReadOnly(access: TestingAccountAccess | null, raceClass: string) {

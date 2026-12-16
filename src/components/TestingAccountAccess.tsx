@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
 import { supabase, supabaseUrl, supabaseKey } from '@/lib/supabase';
 import { getSelectableSetupClasses } from '@/lib/setupLibraryAccess';
+import { useSetupPolicies2027 } from '@/hooks/useTestingAccountAccess';
 
 export default function TestingAccountAccess() {
+  const enabled = useSetupPolicies2027();
   const [access, setAccess] = useState<{ tier: string; selection_required: boolean; active_class: string } | null>(null);
   const [chosen, setChosen] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (supabaseUrl !== 'https://mfzajhnfonrfuiwxgvhe.supabase.co') return;
+    if (!enabled) { setAccess(null); setError(''); return; }
     let active = true; let revision = 0;
     const refresh = async () => {
       const generation = ++revision;
@@ -17,7 +19,7 @@ export default function TestingAccountAccess() {
       const result = await supabase.rpc('get_onlyfast_2027_account_access');
       const current = (await supabase.auth.getSession()).data.session;
       if (active && generation === revision && current?.user.id === session.user.id) {
-        if (result.error) { setAccess(null); setError('Testing permissions are unavailable. Racing changes remain server-protected.'); }
+        if (result.error) { setAccess(null); setError('Account permissions are unavailable. Please try again.'); }
         else { setAccess(result.data); setError(''); }
       }
     };
@@ -27,9 +29,9 @@ export default function TestingAccountAccess() {
     window.addEventListener('focus', schedule);
     schedule(); const interval = setInterval(schedule, 30000);
     return () => { active = false; revision++; data.subscription.unsubscribe(); clearInterval(interval); window.removeEventListener('membership-updated', schedule); window.removeEventListener('focus', schedule); };
-  }, []);
+  }, [enabled]);
   const saveClass = async () => {
-    if (!chosen || busy) return;
+    if (!enabled || !chosen || busy) return;
     setBusy(true); setError('');
     try {
       const session = (await supabase.auth.getSession()).data.session;
@@ -44,9 +46,9 @@ export default function TestingAccountAccess() {
       location.reload();
     } catch (e) { setError(e instanceof Error ? e.message : 'Could not select your racing class.'); setBusy(false); }
   };
-  if (supabaseUrl !== 'https://mfzajhnfonrfuiwxgvhe.supabase.co') return null;
+  if (!enabled) return null;
   if (!access && !error) return null;
-  return <aside className="mx-auto max-w-7xl px-4 py-3 text-sm text-slate-800" aria-label="Testing account permissions">
+  return <aside className="mx-auto max-w-7xl px-4 py-3 text-sm text-slate-800" aria-label="Account permissions">
     {access?.tier === 'unsubscribed' && <p role="status" className="rounded-lg border bg-blue-50 p-3">Your account is read-only. Your saved setups, notes, results and schedules remain available. <a className="font-semibold underline" href="/pricing">View subscription options</a> to enable racing changes.</p>}
     {access?.selection_required && ['sportsman','pro'].includes(access.tier) && <div className="space-y-3 rounded-lg border bg-amber-50 p-4">
       <h2 className="font-bold">Choose your active racing class</h2>
