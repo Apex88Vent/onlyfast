@@ -33,6 +33,7 @@ import ActiveOnlyLapsSessionLinkSlot from './ActiveOnlyLapsSessionLinkSlot';
 import TrackTraceEntry from '@/features/track-trace/TrackTraceEntry';
 import OffroadDriverFeedback, { OffroadSetupAssist } from './OffroadDriverFeedback';
 import { isOffroadBetaClass, isOffroadClass, OFFROAD_FEEDBACK_KEY, restoreOffroadCustomFields, TROPHY_TRUCK } from '@/lib/offroadRally';
+import { OFFROAD_TERRAIN_FEEDBACK_KEY, offroadStageFeedbackValues } from '@/lib/offroadTerrainFeedback';
 import { trackTraceEnabled } from '@/features/track-trace/api';
 import { attachTimingDataToSession, type TimingData } from '@/lib/timingData';
 import { buildPerformanceSummary, parsePerformancePosition } from '@/lib/performanceSummary';
@@ -1979,7 +1980,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
         entry_handling: '',
         mid_handling: '',
         exit_handling: '',
-        ...(offroad ? { [OFFROAD_FEEDBACK_KEY]: prev[activeTab][OFFROAD_FEEDBACK_KEY] || '' } : {}),
+        ...(offroad ? offroadStageFeedbackValues(prev[activeTab]) : {}),
         notes: offroad ? prev[activeTab].notes : '',
         session_fastest_lap: '',
         session_slowest_lap: '',
@@ -2008,7 +2009,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
         windSpeed: current.windSpeed,
         windDirection: current.windDirection,
         ...emptyRoadTrackFeedback(),
-        ...(offroad ? { [OFFROAD_FEEDBACK_KEY]: current[OFFROAD_FEEDBACK_KEY] || '', notes: current.notes } : {}),
+        ...(offroad ? { ...offroadStageFeedbackValues(current), notes: current.notes } : {}),
         entry_handling: '',
         mid_handling: '',
         exit_handling: '',
@@ -2051,7 +2052,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
         windSpeed: current.windSpeed,
         windDirection: current.windDirection,
         ...emptyRoadTrackFeedback(),
-        ...(offroad ? { [OFFROAD_FEEDBACK_KEY]: current[OFFROAD_FEEDBACK_KEY] || '' } : {}),
+        ...(offroad ? offroadStageFeedbackValues(current) : {}),
         entry_handling: '',
         mid_handling: '',
         exit_handling: '',
@@ -3527,6 +3528,10 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
                 baseSetup={baseSetupForDiff}
                 baseLabel={baseLabelForDiff}
                 renderTrackInfo={offroadNotebook ? renderTrackInfo : undefined}
+                terrainHandling={offroadNotebook && <OffroadDriverFeedback key={`${setupClass}-${activeTab}-${selectedSessionId ?? 'draft'}`}
+                  stage={stageName} terrainValue={currentSetup[OFFROAD_TERRAIN_FEEDBACK_KEY] || ''}
+                  onTerrainChange={value => handleChange(OFFROAD_TERRAIN_FEEDBACK_KEY, value)}
+                  stageNotes={currentSetup[OFFROAD_FEEDBACK_KEY] || ''} onStageNotesChange={value => handleChange(OFFROAD_FEEDBACK_KEY, value)} />}
               />)}
 
               {(currentSetup.raceClass || selectedCar) !== CUSTOM_CAR && (<CustomFieldManager
@@ -3558,11 +3563,8 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
 
 
               <fieldset disabled={sportsmanReadOnly || currentClassSaveRestricted} className="min-w-0" aria-label="Setup Assist">
-              {isOffroadBetaClass(setupClass) ? <>
-                <OffroadDriverFeedback stage={labelForTab(activeTab)} value={currentSetup[OFFROAD_FEEDBACK_KEY] || ''} onChange={value => handleChange(OFFROAD_FEEDBACK_KEY, value)} />
-                <div className="mt-4"><OffroadSetupAssist raceClass={setupClass} stageName={labelForTab(activeTab)}
-                  setupId={selectedSessionId} state={currentSetup} userId={user?.id} /></div>
-              </> : <HandlingFeedback
+              {offroadNotebook ? <OffroadSetupAssist raceClass={setupClass} stageName={stageName}
+                setupId={selectedSessionId} raceScheduleId={savedMeta.raceScheduleId} state={currentSetup} userId={user?.id} /> : !offroad && <HandlingFeedback
                 entryHandling={currentSetup.entry_handling}
                 midHandling={currentSetup.mid_handling}
                 exitHandling={currentSetup.exit_handling}

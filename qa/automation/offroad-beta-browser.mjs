@@ -142,7 +142,11 @@ const menu = (page, name) => page.getByRole('navigation', { name: 'App sections'
 const jumpNav = page => page.getByRole('navigation', { name: 'Jump to setup section' });
 const card = (page, name) => page.getByRole('region', { name, exact: true });
 const cornerBlock = (page, name) => card(page, 'Four Corners').getByRole('group', { name, exact: true });
+const terrainCard = page => card(page, 'Terrain Handling Diagram');
+const terrainCourse = page => terrainCard(page).getByRole('region', { name: 'Scrollable terrain course' });
+const terrainButton = (page, terrain, rating) => button(terrainCourse(page), `${terrain}: ${rating}`);
 const setupValues = row => row.custom_fields.onlyfast_setup_library_v1.values;
+const savedTerrain = row => JSON.parse(setupValues(row).offroad_terrain_feedback_v1 || '{}');
 const lfRideTube = page => cornerBlock(page, 'Left Front (LF)')
   .getByRole('group', { name: /^Bypass Compression/ }).getByLabel(/^Tube 1 — Ride Zone/);
 
@@ -225,7 +229,7 @@ async function fillVehicleNotebook(page, raceClass) {
 
 async function captureStageNotebook(page, prefix, buggy) {
   const sections = [
-    ['offroad-conditions', 'conditions'], ['offroad-general', 'general'], ['offroad-four-corners', 'four-corners'],
+    ['offroad-conditions', 'conditions'], ['offroad-terrain-handling', 'terrain'], ['offroad-general', 'general'], ['offroad-four-corners', 'four-corners'],
     ...(buggy ? [['offroad-sway-steering', 'sway-steering'], ['offroad-buggy-drivetrain', 'drivetrain']]
       : [['offroad-four-link', 'four-link'], ['offroad-truck-drivetrain', 'drivetrain'], ['offroad-thermal', 'thermal']]),
     ['offroad-notes', 'notes'], ['custom-fields-heading', 'custom-fields'],
@@ -252,8 +256,74 @@ async function captureStageNotebook(page, prefix, buggy) {
   await page.waitForFunction(() => document.activeElement?.id === 'offroad-four-corners');
   const target = await page.locator('#offroad-four-corners').boundingBox();
   assert.ok(target.y >= 64 && target.y < height, 'section jump must land below the app header');
-  await jumpNav(page).getByRole('link', { name: 'Setup Assist', exact: true }).click();
-  await page.waitForFunction(() => document.activeElement?.id === 'offroad-setup-assist');
+  await jumpNav(page).getByRole('link', { name: 'Terrain Handling', exact: true }).click();
+  await page.waitForFunction(() => document.activeElement?.id === 'offroad-terrain-handling');
+}
+
+async function assessTerrains(page, prefix, buggy) {
+  const course = terrainCourse(page);
+  const labels = ['Sand Whoops', 'Hardpack', 'G-Outs', 'Graded Road', 'Silt', 'Rock Wash', 'Technical'];
+  assert.deepEqual(await course.getByRole('button').evaluateAll(buttons => buttons.map(element => element.getAttribute('aria-label'))),
+    labels.map(label => `${label}: Not Set`));
+  assert.equal(await course.locator('[data-terrain-outline]').count(), 7);
+  const surfaces = () => course.locator('[data-terrain]').evaluateAll(groups => groups.map(group => [
+    group.querySelector('[data-terrain-outline]').getAttribute('stroke'), group.querySelector('[data-terrain-ground]').getAttribute('fill'),
+  ]));
+  const blankColors = await surfaces();
+  for (const [index, label] of labels.entries()) {
+    const ratings = ['Not Set', 'Good', 'Needs Improvement', 'Poor'];
+    const colors = new Set();
+    for (const [step, rating] of ratings.entries()) {
+      const terrain = terrainButton(page, label, rating);
+      if (step === 0) {
+        await terrain.focus();
+        await terrain.press('Space');
+      } else {
+        await terrain.click();
+      }
+      const next = ratings[(step + 1) % ratings.length];
+      await terrainButton(page, label, next).waitFor();
+      const updated = await surfaces();
+      assert.deepEqual(updated.filter((_, terrainIndex) => terrainIndex !== index), blankColors.filter((_, terrainIndex) => terrainIndex !== index));
+      colors.add(JSON.stringify(updated[index]));
+    }
+    assert.equal(colors.size, 4);
+  }
+  for (const [label, count] of [['Sand Whoops', 3], ['Hardpack', 1], ['G-Outs', 2], ['Graded Road', 1], ['Rock Wash', 3]]) {
+    for (const rating of ['Not Set', 'Good', 'Needs Improvement'].slice(0, count)) await terrainButton(page, label, rating).click();
+  }
+  const feedback = terrainCard(page);
+  await feedback.getByLabel('Feedback for', { exact: true }).selectOption('sand_whoops');
+  for (const symptom of ['Rear suspension packing', 'Rear bucking', 'Loss of whoop rhythm']) await button(feedback, symptom).click();
+  await feedback.getByLabel('Complaint', { exact: true }).selectOption('Rear suspension packing');
+  await feedback.getByLabel('Vehicle area', { exact: true }).selectOption('Rear');
+  await feedback.getByLabel('Driving condition', { exact: true }).selectOption('Acceleration');
+  await feedback.getByLabel('Vehicle speed', { exact: true }).selectOption('High');
+  await feedback.getByLabel(/^Sand Whoops notes/).fill('Rear kicks after the third row of whoops.');
+  await feedback.getByLabel('Feedback for', { exact: true }).selectOption('g_outs');
+  await button(feedback, 'Rear bottoming').click();
+  if (width < 640) {
+    await course.evaluate(element => { element.scrollLeft = element.scrollWidth / 3.5; });
+    await captureSection(feedback, prefix + '-terrain-g-outs');
+  }
+  await feedback.getByLabel('Feedback for', { exact: true }).selectOption('rock_wash');
+  await button(feedback, buggy ? 'Poor suspension compliance' : 'Harshness').click();
+  await button(feedback, 'Other').click();
+  await feedback.getByLabel(/^Rock Wash notes/).fill('Sharp deflection crossing the loose rocks.');
+  const scrollWidth = await course.evaluate(element => {
+    element.scrollLeft = element.scrollWidth;
+    return element.scrollLeft;
+  });
+  if (width < 640) assert.ok(scrollWidth > 0, 'mobile course must scroll independently');
+  await captureSection(feedback, prefix + '-terrain-rock-wash');
+  await feedback.getByLabel('Feedback for', { exact: true }).selectOption('sand_whoops');
+  await feedback.getByLabel('Complaint', { exact: true }).selectOption('Rear suspension packing');
+  await course.evaluate(element => { element.scrollLeft = 0; });
+  const assist = page.locator('#offroad-setup-assist');
+  await assist.getByText('5 of 7 terrain types assessed', { exact: true }).waitFor();
+  await assist.getByText('6 handling complaints reported', { exact: true }).waitFor();
+  assert.equal(await assist.getByText('Technical', { exact: true }).locator('..').getByText('Not Set', { exact: true }).count(), 1);
+  assert.equal(await assist.getByText('Entry', { exact: true }).count(), 0);
 }
 
 try {
@@ -274,6 +344,8 @@ try {
   await button(dirt.page, 'View Data').click();
   await dirt.page.getByRole('heading', { name: 'General Chassis', exact: true }).waitFor();
   await dirt.page.getByRole('heading', { name: 'OnlyFast Setup Assist', exact: true }).waitFor();
+  await dirt.page.getByRole('heading', { name: 'Corner Handling Diagram', exact: true }).waitFor();
+  assert.equal(await terrainCard(dirt.page).count(), 0);
   await capture(dirt.page, 'dirt-oval-comparison', true);
   await dirt.context.close();
 
@@ -347,18 +419,27 @@ try {
     await page.getByLabel('Event or route name').fill('Simulated Desert Test');
     await page.getByLabel('Setup notes', { exact: true }).fill('Check the rocky ridge and recheck pressures before the dry wash.');
     await page.getByLabel('Driver feedback for Stage 1').fill('Simulated Stage 1 driver note');
+    await assessTerrains(page, prefix, buggy);
     await captureStageNotebook(page, prefix, buggy);
     await stage(page, 'Stage 2').click();
     assert.equal(await lfRideTube(page).inputValue(), '');
+    await terrainButton(page, 'Sand Whoops', 'Not Set').click();
+    await terrainCard(page).getByLabel(/^Sand Whoops notes/).fill('Stage 2 was smoother.');
+    await button(page, 'Copy Stage 1').click();
+    await terrainButton(page, 'Sand Whoops', 'Good').waitFor();
     await button(page, 'Choose Template').click();
     await page.getByRole('button', { name: new RegExp(baseName) }).click();
     await page.getByText('Applied base template: ' + baseName).waitFor();
     assert.equal(await stage(page, 'Stage 2').getAttribute('aria-selected'), 'true');
+    assert.equal(await terrainCard(page).getByLabel(/^Sand Whoops notes/).inputValue(), 'Stage 2 was smoother.');
+    await terrainButton(page, 'Sand Whoops', 'Good').waitFor();
     assert.equal(await lfRideTube(page).inputValue(), '1/4');
     await page.getByLabel('Driver feedback for Stage 2').fill('Simulated Stage 2 driver note');
     await button(page, 'Add stage').click();
     await button(page, 'Add').click();
     await page.getByLabel('Driver feedback for Stage 4').fill('Simulated Stage 4 driver note');
+    await terrainButton(page, 'Silt', 'Not Set').click();
+    await button(terrainCard(page), 'Loss of momentum').click();
     assert.equal(await page.getByText('Corner Handling Diagram', { exact: true }).count(), 0);
     await capture(page, prefix + '-stage-setup');
     await button(page, 'Save Setup').click();
@@ -370,7 +451,13 @@ try {
     }
     await button(page, 'Save / Rename').waitFor();
     const classStages = tables.race_setups.filter(row => row.race_class === raceClass && row.setup_type !== 'base_template');
-    assert.ok(classStages.some(row => row.session_label === 'Stage 4'));
+    const savedStage = label => classStages.find(row => row.session_label === label);
+    assert.deepEqual(savedTerrain(savedStage('Stage 4')).silt.complaints, [{ symptom: 'Loss of momentum' }]);
+    const whoops = savedTerrain(savedStage('Stage 1')).sand_whoops;
+    assert.equal(whoops.rating, 'poor');
+    assert.deepEqual(whoops.complaints[0], { symptom: 'Rear suspension packing', context: { area: 'Rear', condition: 'Acceleration', speed: 'High' } });
+    assert.equal(savedTerrain(savedStage('Stage 2')).sand_whoops.notes, 'Stage 2 was smoother.');
+    assert.deepEqual(savedTerrain(savedStage('Stage 3')), {});
     assert.equal(setupValues(classStages.find(row => row.session_label === 'Stage 1')).offroad_lf_compression_1, '2.5');
     assert.equal(setupValues(savedBase).offroad_lf_compression_1, '1/4');
     assert.equal(setupValues(classStages.find(row => row.session_label === 'Stage 2')).offroad_lf_compression_1, '1/4');
@@ -396,10 +483,17 @@ try {
     await menu(page, /^Home/).click();
     await button(page, 'Continue Saved Setup').click();
     await stage(page, 'Stage 1').click();
+    await terrainButton(page, 'Sand Whoops', 'Poor').waitFor();
+    assert.equal(await terrainCard(page).getByLabel(/^Sand Whoops notes/).inputValue(), 'Rear kicks after the third row of whoops.');
     assert.equal(await page.getByLabel('Driver feedback for Stage 1').inputValue(), 'Simulated Stage 1 driver note');
     assert.equal(await lfRideTube(page).inputValue(), '2.5');
     assert.equal(await page.getByLabel('Setup notes', { exact: true }).inputValue(), 'Check the rocky ridge and recheck pressures before the dry wash.');
     await stage(page, 'Stage 2').click();
+    await terrainButton(page, 'Sand Whoops', 'Good').waitFor();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await stage(page, 'Stage 2').click();
+    await terrainButton(page, 'Sand Whoops', 'Good').waitFor();
+    assert.equal(await terrainCard(page).getByLabel(/^Sand Whoops notes/).inputValue(), 'Stage 2 was smoother.');
     assert.equal(await page.getByLabel('Driver feedback for Stage 2').inputValue(), 'Simulated Stage 2 driver note');
 
     await page.goto(`${origin}/track-trace?mode=stage`);
@@ -434,6 +528,12 @@ try {
     await button(page, 'Close review').click();
     await page.getByRole('button', { name: / · \d\d:\d\d:\d\d$/ }).click();
     assert.equal(await page.getByLabel('Event and stage').inputValue(), stageFour.id);
+    await page.goto(origin + '/app');
+    await button(page, 'Open menu').click();
+    await menu(page, /^Home/).click();
+    await button(page, 'Continue Saved Setup').click();
+    await stage(page, 'Stage 4').click();
+    await page.locator('#offroad-setup-assist').getByText('1 Track Trace recording linked to Stage 4.', { exact: true }).waitFor();
   }
   await page.goto(origin + '/app');
   await switchVehicle(page, 'Class 10', 'Trophy Truck');
@@ -445,7 +545,7 @@ try {
   assert.equal(new Set(tables.race_setups.filter(row => row.session_label === 'Stage 1').map(row => row.race_weekend_id)).size, 2);
   assert.deepEqual(owner.errors, []);
   await owner.context.close();
-  console.log(`${width}x${height} browser passed both notebooks, class switching, independent stages on one event, and simulated recording, linking, and reopening in both classes.`);
+  console.log(`${width}x${height} passed all seven terrain rating cycles, complaint context, notes, stage and class isolation, baseline protection, and linked Track Trace in both notebooks.`);
 } catch (error) {
   const page = browser.contexts().at(-1)?.pages().at(-1);
   if (page) {

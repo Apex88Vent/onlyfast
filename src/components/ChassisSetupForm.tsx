@@ -25,6 +25,7 @@ interface ChassisSetupFormProps {
   baseSetup?: SetupData | null; // For highlighting diffs vs the prior tab
   baseLabel?: string;           // Label for the "compared to" banner (e.g. "Hot Laps" or "Heat")
   renderTrackInfo?: (conditions: React.ReactNode) => React.ReactNode;
+  terrainHandling?: React.ReactNode;
 }
 
 const inputClass = "w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg focus:ring-2 focus:ring-[#00A8E8] focus:border-[#00A8E8] outline-none transition-all text-[#1A1B23] bg-[#F9FAFB] text-sm placeholder-[#9CA3AF]";
@@ -122,7 +123,7 @@ const CornerCard = React.memo(({ title, cornerPrefix, color, fields, legendId, d
 CornerCard.displayName = 'CornerCard';
 
 
-const ChassisSetupForm: React.FC<ChassisSetupFormProps> = ({ data, customFields, onChange, raceClass, activeTab = 'base', baseSetup = null, baseLabel = 'Hot Laps', renderTrackInfo }) => {
+const ChassisSetupForm: React.FC<ChassisSetupFormProps> = ({ data, customFields, onChange, raceClass, activeTab = 'base', baseSetup = null, baseLabel = 'Hot Laps', renderTrackInfo, terrainHandling }) => {
 
   const prefix = useId();
   const betaAccess = useBetaFeatures();
@@ -348,7 +349,7 @@ const ChassisSetupForm: React.FC<ChassisSetupFormProps> = ({ data, customFields,
 
       {/* Extra Class-Specific Sections */}
       {offroadNotebook ? <OffroadSetupSections key={raceClass} raceClass={raceClass} values={data}
-        onChange={onChange} renderField={renderField} renderTrackInfo={renderTrackInfo} /> : config.extraSections.map(section => (
+        onChange={onChange} renderField={renderField} renderTrackInfo={renderTrackInfo} terrainHandling={terrainHandling} /> : config.extraSections.map(section => (
         <section key={section.id} className="bg-white rounded-2xl border border-[#E5E7EB] p-6 shadow-sm" aria-labelledby={`${section.id}-heading`}>
           <h3 id={`${section.id}-heading`} className={sectionHeaderClass}>
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00A8E8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

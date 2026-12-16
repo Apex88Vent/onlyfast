@@ -21,9 +21,10 @@ interface Props {
   onChange: (field: string, value: string) => void;
   renderField: (field: OffroadField) => ReactNode;
   renderTrackInfo?: (conditions: ReactNode) => ReactNode;
+  terrainHandling?: ReactNode;
 }
 
-export default function OffroadSetupSections({ raceClass, values, onChange, renderField, renderTrackInfo }: Props) {
+export default function OffroadSetupSections({ raceClass, values, onChange, renderField, renderTrackInfo, terrainHandling }: Props) {
   const { sections } = OFFROAD_SETUP_TEMPLATES[raceClass];
   const weights = calculateOffroadWeights(values);
   const prefix = useId();
@@ -95,6 +96,7 @@ export default function OffroadSetupSections({ raceClass, values, onChange, rend
   </div>;
   const destinations = [
     { id: 'offroad-conditions', title: 'Track & Conditions' },
+    ...(terrainHandling ? [{ id: 'offroad-terrain-handling', title: 'Terrain Handling' }] : []),
     ...sections,
     { id: 'offroad-notes', title: 'Notes' },
     ...(renderTrackInfo ? [
@@ -114,6 +116,7 @@ export default function OffroadSetupSections({ raceClass, values, onChange, rend
       <h3 id={`${prefix}-conditions`} className={headingClass}><MapPin className="h-5 w-5 shrink-0 text-[#00A8E8]" aria-hidden="true" />Track &amp; Conditions</h3>
       {conditions}
     </section>}
+    {terrainHandling}
     {sections.map(entry => {
       const Icon = sectionIcons[entry.id] ?? Wrench;
       const corners = entry.corners;
