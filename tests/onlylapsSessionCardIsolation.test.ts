@@ -33,7 +33,7 @@ test('the active setup hierarchy has exactly one telemetry-card mount point', ()
   assert.equal(dashboard.match(/<TrackInfoSection\b/g)?.length, 1);
   assert.equal(dashboard.match(/<ChassisSetupForm\b/g)?.length, 1);
   assert.equal(dashboard.match(/<CustomFieldManager\b/g)?.length, 1);
-  assert.match(dashboard, /savedSetupsList\.map\([\s\S]*<TrackInfoSection/);
+  assert.match(dashboard, /savedSetupsList\.map\([\s\S]*renderTrackInfo\(\)/);
 });
 
 test('Hot Laps, Heat, and Main resolve only their exact immutable row ID', () => {

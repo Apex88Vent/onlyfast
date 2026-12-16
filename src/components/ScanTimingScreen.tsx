@@ -101,6 +101,7 @@ interface Props {
   currentSetupName?: string;
   currentSetupId?: string;
   currentSetupType?: 'base' | 'heat' | 'main' | 'extra1' | 'extra2' | 'extra3';
+  stageName?: string;
   onSignInClick: () => void;
   onPickerOpening?: () => void;
   onSaved?: (
@@ -211,6 +212,7 @@ const ScanTimingScreen: React.FC<Props> = ({
   currentSetupName,
   currentSetupId,
   currentSetupType,
+  stageName,
   onSignInClick,
   onPickerOpening,
   onSaved,
@@ -993,7 +995,7 @@ const ScanTimingScreen: React.FC<Props> = ({
   // ---------- RENDER ----------
   if (step === 'review' && scan) {
     return (
-      <section className="bg-white rounded-2xl border border-[#E5E7EB] p-6 shadow-sm" aria-labelledby="scan-review-heading">
+      <section id={stageName ? 'offroad-scan-timing' : undefined} tabIndex={stageName ? -1 : undefined} className={'bg-white rounded-2xl border border-[#E5E7EB] p-6 shadow-sm' + (stageName ? ' scroll-mt-48' : '')} aria-labelledby="scan-review-heading">
         <input
           ref={uploadInputRef}
           type="file"
@@ -1114,7 +1116,7 @@ const ScanTimingScreen: React.FC<Props> = ({
                 </svg>
                 Saving timing data to <strong className="text-[#00A8E8] ml-1">"{currentSetupName}"</strong>
                 {currentSetupType && (
-                  <span className="text-[#6B7280]">· {currentSetupType === 'base' ? 'Hot Laps' : currentSetupType === 'heat' ? 'Heat' : 'Main'}</span>
+                  <span className="text-[#6B7280]">· {stageName || (currentSetupType === 'base' ? 'Hot Laps' : currentSetupType === 'heat' ? 'Heat' : 'Main')}</span>
                 )}
               </div>
             ) : (
@@ -1249,7 +1251,7 @@ const ScanTimingScreen: React.FC<Props> = ({
 
   // Idle / scanning / saved states
   return (
-    <section data-native-banner-unsafe={step === 'scanning' || step === 'saving' ? 'true' : undefined} className="bg-white rounded-2xl border border-[#E5E7EB] p-6 shadow-sm" aria-labelledby="scan-heading">
+    <section id={stageName ? 'offroad-scan-timing' : undefined} tabIndex={stageName ? -1 : undefined} data-native-banner-unsafe={step === 'scanning' || step === 'saving' ? 'true' : undefined} className={'bg-white rounded-2xl border border-[#E5E7EB] p-6 shadow-sm' + (stageName ? ' scroll-mt-48' : '')} aria-labelledby="scan-heading">
       <input
         ref={uploadInputRef}
         type="file"
@@ -1277,7 +1279,7 @@ const ScanTimingScreen: React.FC<Props> = ({
             Scan Timing Screen
           </h3>
           <p className="text-xs text-[#6B7280] mt-1">
-            Upload a screenshot from MyRacePass or any timing/results app. We'll OCR & extract the race info — you'll review before saving.
+            {stageName ? `Upload a timing or results screenshot for ${stageName}. Review the extracted data before saving.` : "Upload a screenshot from MyRacePass or any timing/results app. We'll OCR & extract the race info — you'll review before saving."}
           </p>
         </div>
         <span className="text-[10px] font-semibold bg-[#00A8E8]/10 text-[#00A8E8] px-2 py-1 rounded-full border border-[#00A8E8]/20">

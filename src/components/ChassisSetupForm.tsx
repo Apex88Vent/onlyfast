@@ -24,6 +24,7 @@ interface ChassisSetupFormProps {
   activeTab?: 'base' | 'heat' | 'main' | 'extra1' | 'extra2' | 'extra3';
   baseSetup?: SetupData | null; // For highlighting diffs vs the prior tab
   baseLabel?: string;           // Label for the "compared to" banner (e.g. "Hot Laps" or "Heat")
+  renderTrackInfo?: (conditions: React.ReactNode) => React.ReactNode;
 }
 
 const inputClass = "w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg focus:ring-2 focus:ring-[#00A8E8] focus:border-[#00A8E8] outline-none transition-all text-[#1A1B23] bg-[#F9FAFB] text-sm placeholder-[#9CA3AF]";
@@ -121,11 +122,12 @@ const CornerCard = React.memo(({ title, cornerPrefix, color, fields, legendId, d
 CornerCard.displayName = 'CornerCard';
 
 
-const ChassisSetupForm: React.FC<ChassisSetupFormProps> = ({ data, customFields, onChange, raceClass, activeTab = 'base', baseSetup = null, baseLabel = 'Hot Laps' }) => {
+const ChassisSetupForm: React.FC<ChassisSetupFormProps> = ({ data, customFields, onChange, raceClass, activeTab = 'base', baseSetup = null, baseLabel = 'Hot Laps', renderTrackInfo }) => {
 
   const prefix = useId();
   const betaAccess = useBetaFeatures();
   const config = getClassConfig(raceClass || '');
+  const offroadNotebook = isOffroadBetaClass(raceClass);
   const isPavement = config.category === 'pavement_oval';
   const calculatedWeights = useMemo(() => isPavement ? calculatePavementWeights(data) : {}, [isPavement, data]);
   const pavementToe = useMemo(() => isPavement ? normalizePavementToe(data) : {}, [isPavement, data]);
@@ -139,7 +141,7 @@ const ChassisSetupForm: React.FC<ChassisSetupFormProps> = ({ data, customFields,
     const calculated = calculatedWeights[fieldKey];
     const value = calculated ?? pavementToe[fieldKey] ?? data[fieldKey] ?? '';
     const changed = isChanged(baseSetup, fieldKey, value);
-    const curLabelClass = changed ? changedLabelClass : labelClass;
+    const curLabelClass = changed ? changedLabelClass + (offroadNotebook ? ' flex-wrap' : '') : labelClass;
     const curInputClass = changed ? changedInputClass : inputClass;
 
     // Toe field - positive values with In/Out selector
@@ -238,7 +240,7 @@ const ChassisSetupForm: React.FC<ChassisSetupFormProps> = ({ data, customFields,
         />
       </div>
     );
-  }, [data, onChange, prefix, baseSetup, calculatedWeights, pavementToe, isPavement]);
+  }, [data, onChange, prefix, baseSetup, calculatedWeights, pavementToe, isPavement, offroadNotebook]);
 
   const sectionIcon = (
     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00A8E8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -252,9 +254,29 @@ const ChassisSetupForm: React.FC<ChassisSetupFormProps> = ({ data, customFields,
     <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6 text-sm text-[#6B7280]" role="status">This setup sheet is available only to the OnlyFast test account.</div>
   );
 
+  const notesSection = (
+    <section id={offroadNotebook ? 'offroad-notes' : undefined} tabIndex={offroadNotebook ? -1 : undefined} className={'bg-white rounded-2xl border border-[#E5E7EB] p-6 shadow-sm' + (offroadNotebook ? ' scroll-mt-48' : '')} aria-labelledby="notes-heading">
+      <h3 id="notes-heading" className={sectionHeaderClass}>
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00A8E8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" />
+        </svg>
+        Notes
+      </h3>
+      <label htmlFor={`${prefix}-notes`} className="sr-only">Setup notes</label>
+      <textarea
+        id={`${prefix}-notes`}
+        value={data.notes || ''}
+        onChange={(e) => onChange('notes', e.target.value)}
+        className="w-full px-4 py-3 border border-[#E5E7EB] rounded-lg focus:ring-2 focus:ring-[#00A8E8] focus:border-[#00A8E8] outline-none transition-all text-[#1A1B23] bg-[#F9FAFB] text-sm resize-none placeholder-[#9CA3AF]"
+        rows={3}
+        placeholder="Add any notes about this setup, track conditions, or observations..."
+      />
+    </section>
+  );
+
   return (
     <div className="space-y-6">
-      {config.developmentOnly && config.category !== 'road_course' && !isOffroadBetaClass(raceClass) && <p className="text-xs font-semibold text-[#00A8E8]">Development setup sheet · {config.name}</p>}
+      {config.developmentOnly && config.category !== 'road_course' && !offroadNotebook && <p className="text-xs font-semibold text-[#00A8E8]">Development setup sheet · {config.name}</p>}
       {isPavement && <p id={`${prefix}-weight-calculation-note`} className="text-xs text-[#6B7280]">
         Weight totals calculate from all four corner weights when complete. With incomplete weights, enter totals manually.
       </p>}
@@ -325,8 +347,8 @@ const ChassisSetupForm: React.FC<ChassisSetupFormProps> = ({ data, customFields,
       </section>}
 
       {/* Extra Class-Specific Sections */}
-      {isOffroadBetaClass(raceClass) ? <OffroadSetupSections key={raceClass} raceClass={raceClass} values={data}
-        onChange={onChange} renderField={renderField} /> : config.extraSections.map(section => (
+      {offroadNotebook ? <OffroadSetupSections key={raceClass} raceClass={raceClass} values={data}
+        onChange={onChange} renderField={renderField} renderTrackInfo={renderTrackInfo} /> : config.extraSections.map(section => (
         <section key={section.id} className="bg-white rounded-2xl border border-[#E5E7EB] p-6 shadow-sm" aria-labelledby={`${section.id}-heading`}>
           <h3 id={`${section.id}-heading`} className={sectionHeaderClass}>
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00A8E8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -357,6 +379,8 @@ const ChassisSetupForm: React.FC<ChassisSetupFormProps> = ({ data, customFields,
           </fieldset>}
         </section>
       ))}
+
+      {offroadNotebook && notesSection}
 
       {/* Custom Fields */}
       {customFields.length > 0 && (
@@ -394,24 +418,7 @@ const ChassisSetupForm: React.FC<ChassisSetupFormProps> = ({ data, customFields,
         </section>
       )}
 
-      {/* Notes */}
-      <section className="bg-white rounded-2xl border border-[#E5E7EB] p-6 shadow-sm" aria-labelledby="notes-heading">
-        <h3 id="notes-heading" className={sectionHeaderClass}>
-          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00A8E8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" />
-          </svg>
-          Notes
-        </h3>
-        <label htmlFor={`${prefix}-notes`} className="sr-only">Setup notes</label>
-        <textarea
-          id={`${prefix}-notes`}
-          value={data.notes || ''}
-          onChange={(e) => onChange('notes', e.target.value)}
-          className="w-full px-4 py-3 border border-[#E5E7EB] rounded-lg focus:ring-2 focus:ring-[#00A8E8] focus:border-[#00A8E8] outline-none transition-all text-[#1A1B23] bg-[#F9FAFB] text-sm resize-none placeholder-[#9CA3AF]"
-          rows={3}
-          placeholder="Add any notes about this setup, track conditions, or observations..."
-        />
-      </section>
+      {!offroadNotebook && notesSection}
     </div>
   );
 };

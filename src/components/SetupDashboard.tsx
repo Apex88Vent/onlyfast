@@ -409,7 +409,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
   const [viewSharedOpen, setViewSharedOpen] = useState(false);
   const [lastAutoSave, setLastAutoSave] = useState<Date | null>(null);
   const [stateLoaded, setStateLoaded] = useState(false);
-  const [baseTemplateMessage, setBaseTemplateMessage] = useState('');
+  const [baseTemplateMessage, setBaseTemplateMessage] = useState<{ text: string; tab: SetupType } | null>(null);
   const [resumedBanner, setResumedBanner] = useState<string | null>(null);
   const [resumeAttempted, setResumeAttempted] = useState(landingRequest > 0);
   useEffect(() => {
@@ -1958,13 +1958,13 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     const tab = (Object.keys(savedMeta.ids) as SetupType[])
       .find(t => savedMeta.ids[t] === setupId);
     const stableSetupType = normalizedText(session.setupType || tab);
-    if (stableSetupType !== 'main') return;
+    if (offroad || stableSetupType !== 'main') return;
     void syncMainEventResultToSchedule(
       stableSetupType,
       sessionTiming,
       session.raceScheduleId,
     );
-  }, [savedMeta.ids, syncMainEventResultToSchedule]);
+  }, [offroad, savedMeta.ids, syncMainEventResultToSchedule]);
 
 
   const handleCopyLastSetup = () => {
@@ -2020,10 +2020,10 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     setShowCopyFromPast(false);
   };
 
-  // Apply a base template to the Hot Laps setup
   const handleApplyBaseTemplate = (template: any) => {
     if (sportsmanReadOnly || currentClassSaveRestricted) return;
-    if (!canAccessSetupClass(template.race_class) || !areSetupSheetsCompatible(template.race_class, setups.base.raceClass || selectedCar)) return;
+    const targetTab = offroad ? activeTab : 'base';
+    if (!canAccessSetupClass(template.race_class) || !areSetupSheetsCompatible(template.race_class, setups[targetTab].raceClass || selectedCar)) return;
     const loaded = loadSetupIntoState(template);
     if (isOffroadClass(template.race_class)) {
       const restored = [...customFields];
@@ -2035,10 +2035,10 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
         if (existing) loaded[`custom_${existing.id}`] = value as string;
       });
     }
-    const current = setups.base;
+    const current = setups[targetTab];
     setSetups(prev => ({
       ...prev,
-      base: {
+      [targetTab]: {
         ...loaded,
         trackName: current.trackName,
         raceDate: current.raceDate,
@@ -2061,9 +2061,10 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
       },
     }));
     const tplName = (template.setup_name || 'Base Template').replace(/^\[BASE TEMPLATE\]\s*/, '');
-    setBaseTemplateMessage(`Applied base template: ${tplName}`);
-    setTimeout(() => setBaseTemplateMessage(''), 4000);
-    setActiveTab('base');
+    const message = { text: `Applied base template: ${tplName}`, tab: targetTab };
+    setBaseTemplateMessage(message);
+    setTimeout(() => setBaseTemplateMessage(previous => previous === message ? null : previous), 4000);
+    setActiveTab(targetTab);
     setActiveView('setup');
   };
 
@@ -2860,7 +2861,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
         });
         const mainRow = selectedChoice.rows.find(row => normalizedText(row.setup_type) === 'main');
         const mainId = normalizedText(mainRow?.id);
-        const mainTiming = mainRow && mainId
+        const mainTiming = mainRow && mainId && !isOffroadClass(normalizedText(mainRow.race_class))
           ? attachTimingDataToSession(mainRow.timing_data, mainId)
           : null;
         if (mainTiming) {
@@ -3067,6 +3068,21 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
       ? previousSetupForDiff
       : undefined;
   const baseLabelForDiff = previousSessionForDiff ? labelForTab(previousSessionForDiff) : 'previous session';
+  const offroadNotebook = isOffroadBetaClass(setupClass) && canAccessSetupClass(setupClass);
+  const stageName = offroadNotebook ? labelForTab(activeTab) : undefined;
+  const renderTrackInfo = (conditions?: React.ReactNode) => <TrackInfoSection
+    trackName={currentSetup.trackName}
+    raceDate={currentSetup.raceDate}
+    raceClass={currentSetup.raceClass || selectedCar}
+    trackCondition={currentSetup.trackCondition}
+    trackShape={currentSetup.trackShape}
+    trackLength={currentSetup.trackLength}
+    temperature={currentSetup.temperature}
+    humidity={currentSetup.humidity}
+    windSpeed={currentSetup.windSpeed}
+    windDirection={currentSetup.windDirection}
+    onChange={handleSharedChange}
+  >{conditions}</TrackInfoSection>;
 
   return (
     <div className="min-h-screen bg-[#F5F5F7]">
@@ -3395,7 +3411,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
                     <div className="text-sm font-semibold text-[#1A1B23]">
                       Resumed: <span className="text-[#00A8E8]">{resumedBanner}</span>
                     </div>
-                    <div className="text-xs text-[#6B7280]">Picked up where you left off across all 3 tabs.</div>
+                    <div className="text-xs text-[#6B7280]">{offroad ? 'Picked up where you left off across all stages.' : 'Picked up where you left off across all 3 tabs.'}</div>
                   </div>
                   <div className="flex items-center gap-2">
                     <button
@@ -3462,39 +3478,28 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
                 </section>
               )}
 
-              {activeTab === 'base' && user && (
+              {(activeTab === 'base' || offroadNotebook) && user && (
                 <BaseTemplatePicker
                   raceClass={currentSetup.raceClass || selectedCar}
                   user={user}
                   refreshKey={baseTemplateRefresh}
+                  stageName={stageName}
                   onApply={handleApplyBaseTemplate}
                 />
               )}
 
-              {baseTemplateMessage && activeTab === 'base' && (
+              {baseTemplateMessage?.tab === activeTab && (
                 <div className="bg-green-50 border border-green-200 text-green-800 rounded-lg px-4 py-2.5 text-sm font-medium flex items-center gap-2">
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <polyline points="20 6 9 17 4 12" />
                   </svg>
-                  {baseTemplateMessage}
+                  {baseTemplateMessage.text}
                 </div>
               )}
 
               {sportsmanReadOnly && <p role="status" className="rounded-xl bg-blue-50 border p-3 text-sm">Read-only setup{serverSetupAccess?.reason ? ': ' + serverSetupAccess.reason.replace(/_/g, ' ') : ''}. All available saved values, notes and session results remain viewable.</p>}
               <fieldset disabled={sportsmanReadOnly || currentClassSaveRestricted} className="min-w-0 space-y-6" aria-label="Saved setup information">
-              <TrackInfoSection
-                trackName={currentSetup.trackName}
-                raceDate={currentSetup.raceDate}
-                raceClass={currentSetup.raceClass || selectedCar}
-                trackCondition={currentSetup.trackCondition}
-                trackShape={currentSetup.trackShape}
-                trackLength={currentSetup.trackLength}
-                temperature={currentSetup.temperature}
-                humidity={currentSetup.humidity}
-                windSpeed={currentSetup.windSpeed}
-                windDirection={currentSetup.windDirection}
-                onChange={handleSharedChange}
-              />
+              {!offroadNotebook && renderTrackInfo()}
 
               {!offroad && (trackCategory === 'road_course' ? <RoadCourseTrack data={currentSetup} onChange={handleChange} /> : trackCategory === 'pavement_oval' ? <PavementOvalTrack
                 entryHandling={currentSetup.entry_handling}
@@ -3521,6 +3526,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
                 activeTab={activeTab}
                 baseSetup={baseSetupForDiff}
                 baseLabel={baseLabelForDiff}
+                renderTrackInfo={offroadNotebook ? renderTrackInfo : undefined}
               />)}
 
               {(currentSetup.raceClass || selectedCar) !== CUSTOM_CAR && (<CustomFieldManager
@@ -3531,21 +3537,23 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
                 onToggle={() => setCustomFieldsOpen(!customFieldsOpen)}
               />)}
 
-              {!offroad && <ScanTimingScreen
+              {(!offroad || offroadNotebook) && <ScanTimingScreen
                 key={savedMeta.ids[activeTab] || activeTab}
                 user={user}
                 currentSetupName={savedMeta.name}
                 currentSetupId={savedMeta.ids[activeTab]}
                 currentSetupType={activeTab}
+                stageName={stageName}
                 onSignInClick={onSignInClick}
                 onPickerOpening={saveCurrentRoute}
                 onSaved={handleTimingDataSaved}
               />}
 
               </fieldset>
-              {!offroad && <TimingDataDisplay
+              {(!offroad || offroadNotebook) && <TimingDataDisplay
                 timingData={selectedSessionId ? timingDataBySessionId[selectedSessionId] ?? null : null}
                 setupType={activeTab}
+                stageName={stageName}
               />}
 
 

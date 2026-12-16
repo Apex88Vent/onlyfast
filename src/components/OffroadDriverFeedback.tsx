@@ -36,8 +36,8 @@ export function OffroadSetupAssist({ raceClass, stageName, setupId, state, userI
   });
   const input = buildOffroadSetupAssistInput({ raceClass, stageName, setupId, state, recordings: recordings.data ?? [] });
   const linkedCount = input.offroadContext.linkedTrackTrace.length;
-  return <section className="space-y-2 rounded-2xl border bg-card p-5">
-    <h3 className="font-bold">Setup Assist <span className="ml-1 text-xs text-[#007DAE]">BETA</span></h3>
+  return <section id="offroad-setup-assist" tabIndex={-1} aria-labelledby="offroad-setup-assist-heading" className="scroll-mt-48 space-y-2 rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-sm">
+    <h3 id="offroad-setup-assist-heading" className="text-base font-bold text-[#1A1B23]">OnlyFast Setup Assist <span className="ml-1 text-xs text-[#007DAE]">BETA</span></h3>
     <p className="text-sm text-muted-foreground">Offroad/Rally recommendations are coming soon.</p>
     {linkedCount > 0 && <p className="text-sm text-muted-foreground">{linkedCount} Track Trace {linkedCount === 1 ? 'recording linked' : 'recordings linked'} to {stageName}.</p>}
   </section>;

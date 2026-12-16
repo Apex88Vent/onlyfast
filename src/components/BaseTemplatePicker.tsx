@@ -1,7 +1,6 @@
 import { setupClassLabel } from '@/lib/setupLibrary';
 import { areSetupSheetsCompatible } from '@/lib/setupLibrary';
 import { canAccessSetupClass } from '@/lib/setupLibraryAccess';
-import { isOffroadBetaClass } from '@/lib/offroadRally';
 import React, { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { User } from '@supabase/supabase-js';
@@ -10,10 +9,11 @@ interface BaseTemplatePickerProps {
   user: User | null;
   refreshKey?: number;
   raceClass?: string;
+  stageName?: string;
   onApply: (template: any) => void;
 }
 
-const BaseTemplatePicker: React.FC<BaseTemplatePickerProps> = ({ user, refreshKey, onApply, raceClass }) => {
+const BaseTemplatePicker: React.FC<BaseTemplatePickerProps> = ({ user, refreshKey, onApply, raceClass, stageName }) => {
   const [templates, setTemplates] = useState<any[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -59,10 +59,10 @@ const BaseTemplatePicker: React.FC<BaseTemplatePickerProps> = ({ user, refreshKe
           </span>
           <div className="min-w-0">
             <h3 className="text-sm font-bold text-[#1A1B23]">Use Base Setup</h3>
-            <p className="text-xs text-[#6B7280] truncate">
+            <p className={`text-xs text-[#6B7280]${stageName ? '' : ' truncate'}`}>
               {templates.length === 0
                 ? 'No saved base templates yet. Create one in the "Create Base Setup" tab.'
-                : `Apply a saved chassis baseline to this ${isOffroadBetaClass(raceClass) ? 'Stage 1' : 'Hot Laps'} setup (${templates.length} available).`}
+                : `Apply a saved chassis baseline to ${stageName || 'this Hot Laps setup'} (${templates.length} available).`}
             </p>
           </div>
         </div>

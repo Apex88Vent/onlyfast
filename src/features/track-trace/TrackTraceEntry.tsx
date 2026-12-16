@@ -18,9 +18,15 @@ export default function TrackTraceEntry({ userId, setupId, variant = 'setup', of
       <span className={homeActionIconContainerClassName}><Activity className={homeActionIconClassName} aria-hidden="true" /></span>
       <span className="flex flex-wrap items-center gap-2"><span className={homeActionLabelClassName}>Track Trace Telemetry</span><TrackTraceBetaBadge /></span>
     </Link>;
-    return <section className="rounded-2xl border bg-card p-5">
-      <h2 className="font-bold">{TRACK_TRACE_NAME} <TrackTraceBetaBadge /></h2>
-      <Link className="mt-3 inline-block font-semibold text-[#007DAE] underline" to={target}>Open Stage Recording</Link>
+    return <section className="min-w-0 rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-sm" aria-label={TRACK_TRACE_NAME}>
+      <div className="flex items-start gap-3">
+        <Route aria-hidden="true" className="h-6 w-6 shrink-0 text-[#00A8E8]" />
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2"><h2 className="font-bold text-[#1A1B23]">{TRACK_TRACE_NAME}</h2><TrackTraceBetaBadge /></div>
+          <p className="mt-1 text-sm text-[#6B7280]">{setupId ? 'Link saved stage telemetry to this setup in Stage Recording.' : 'Save this stage setup to link it to recorded telemetry.'}</p>
+          <Link className="mt-3 inline-block font-semibold text-[#007DAE] underline" to={target}>Open Stage Recording</Link>
+        </div>
+      </div>
     </section>;
   }
   const locked = access.data?.can_read_history === false || access.data?.allowed === false;

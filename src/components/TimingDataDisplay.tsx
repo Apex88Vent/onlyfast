@@ -21,6 +21,7 @@ interface Props {
   timingData?: TimingData | null;
   // Which setup tab this is being shown under, just for the label
   setupType?: 'base' | 'heat' | 'main' | 'extra1' | 'extra2' | 'extra3';
+  stageName?: string;
 }
 
 const fmt = (v: string | number | null | undefined): string => {
@@ -108,7 +109,7 @@ const STAT_COLORS = {
 
 type ColorKey = keyof typeof STAT_COLORS;
 
-const TimingDataDisplay: React.FC<Props> = ({ timingData, setupType }) => {
+const TimingDataDisplay: React.FC<Props> = ({ timingData, setupType, stageName }) => {
   if (!timingData || typeof timingData !== 'object') {
     return (
       <section className="bg-white rounded-2xl border border-[#E5E7EB] p-6 shadow-sm">
@@ -119,7 +120,10 @@ const TimingDataDisplay: React.FC<Props> = ({ timingData, setupType }) => {
           <h3 className="text-base font-bold text-[#1A1B23]">Timing Data</h3>
         </div>
         <p className="text-xs text-[#6B7280]">
-          No timing data saved for this {setupType === 'base' ? 'Hot Laps' : setupType === 'heat' ? 'Heat' : setupType === 'main' ? 'Main' : 'setup'} session yet. Use Scan Timing Screen above to extract results from a screenshot.
+          {stageName
+            ? `No timing data saved for ${stageName} yet.`
+            : `No timing data saved for this ${setupType === 'base' ? 'Hot Laps' : setupType === 'heat' ? 'Heat' : setupType === 'main' ? 'Main' : 'setup'} session yet.`}{' '}
+          Use Scan Timing Screen above to extract results from a screenshot.
         </p>
       </section>
     );
@@ -146,7 +150,7 @@ const TimingDataDisplay: React.FC<Props> = ({ timingData, setupType }) => {
             Timing Data
           </h3>
           <p className="text-xs text-[#6B7280] mt-1">
-            Saved on this setup record
+            {stageName ? `Saved on ${stageName}` : 'Saved on this setup record'}
             {scannedAt && <> · scanned {scannedAt}</>}
             {timingData.source === 'screenshot_scan' && <> · from screenshot</>}
           </p>

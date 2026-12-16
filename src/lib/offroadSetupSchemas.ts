@@ -33,14 +33,16 @@ const section = (id: string, title: string, groups: OffroadFieldGroup[]): Offroa
   id, title, icon: 'car', groups, fields: groups.flatMap(entry => entry.fields),
 });
 
+export const OFFROAD_CONDITIONS_GROUP = group('Event and Course', [
+  field('offroad_event_section', 'Event / Race Section'),
+  { ...field('offroad_terrain', 'Terrain Profile'), control: 'terrain' },
+  field('offroad_terrain_notes', 'Custom Terrain Description'),
+  field('offroad_ambient_temp', 'Ambient Temperature', '°F'),
+  field('offroad_surface_temp', 'Track / Surface Temperature', '°F'),
+]);
+
 const generalChassis = [
-  group('Event and Course', [
-    field('offroad_event_section', 'Event / Race Section'),
-    { ...field('offroad_terrain', 'Terrain Profile'), control: 'terrain' },
-    field('offroad_terrain_notes', 'Custom Terrain Description'),
-    field('offroad_ambient_temp', 'Ambient Temperature', '°F'),
-    field('offroad_surface_temp', 'Track / Surface Temperature', '°F'),
-  ]),
+  OFFROAD_CONDITIONS_GROUP,
   group('Weight and Fuel', [
     field('offroad_fuel_load', 'Fuel Load at Weigh-In', 'gal'),
     field('offroad_total_weight', 'Total Weight with Driver and Co-Driver', 'lb'),

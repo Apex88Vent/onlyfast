@@ -672,7 +672,7 @@ const CreateBaseSetupView: React.FC<CreateBaseSetupViewProps> = ({
       />)}
 
       {/* Notes */}
-      <section className="bg-white rounded-2xl border border-[#E5E7EB] p-5 shadow-sm">
+      {!isOffroadClass(template.raceClass || selectedCar) && <section className="bg-white rounded-2xl border border-[#E5E7EB] p-5 shadow-sm">
         <label htmlFor={`${prefix}-notes`} className="block text-xs font-semibold text-[#4B5563] uppercase tracking-wider mb-1">
           Notes
         </label>
@@ -684,7 +684,7 @@ const CreateBaseSetupView: React.FC<CreateBaseSetupViewProps> = ({
           placeholder="Baseline philosophy, when to use this template, etc."
           className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg focus:ring-2 focus:ring-[#00A8E8] focus:border-[#00A8E8] outline-none transition-all text-[#1A1B23] bg-[#F9FAFB] text-sm resize-y"
         />
-      </section>
+      </section>}
 
       </fieldset>
       </>}
