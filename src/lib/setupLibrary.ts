@@ -1,6 +1,7 @@
 import { ROAD_RACING_CLASS_CONFIGS } from './roadRacingSetupSchemas.ts';
 import type { ClassConfig, ClassSection, FieldDef } from './classConfigs.ts';
-import { ENABLED_OFFROAD_CLASSES, OFFROAD_RALLY, offroadSetupSections } from './offroadRally.ts';
+import { ENABLED_OFFROAD_CLASSES, OFFROAD_RALLY } from './offroadRally.ts';
+import { offroadSetupSections } from './offroadSetupSchemas.ts';
 import { PAVEMENT_FIELD_GROUPS, pavementLegendsSchema, pavementLateModelSchema, pavementModifiedSchema, pavementCompactSchema } from './pavementSetupSchemas.ts';
 
 export type SetupCategory = 'dirt_oval' | 'pavement_oval' | 'road_course' | 'motorcycle' | 'rc' | typeof OFFROAD_RALLY;

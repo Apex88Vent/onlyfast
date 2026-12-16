@@ -1,4 +1,8 @@
 import { useId } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/lib/supabase';
+import type { OffroadBetaClass } from '@/lib/offroadRally';
+import { buildOffroadSetupAssistInput, type LinkedStageRecording } from '@/lib/offroadSetupAssistInput';
 import { Textarea } from '@/components/ui/textarea';
 
 export default function OffroadDriverFeedback({ stage, value, onChange }: {
@@ -15,9 +19,26 @@ export default function OffroadDriverFeedback({ stage, value, onChange }: {
   </section>;
 }
 
-export function OffroadSetupAssist() {
+export function OffroadSetupAssist({ raceClass, stageName, setupId, state, userId }: {
+  raceClass: OffroadBetaClass; stageName: string; setupId: string | null;
+  state: Record<string, string>; userId?: string;
+}) {
+  const recordings = useQuery({
+    queryKey: ['offroad-stage-assist-links', userId, raceClass, setupId],
+    enabled: !!userId && !!setupId, retry: false, gcTime: 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('track_trace_stage_recordings')
+        .select('id,setup_id,race_class,started_at,ended_at')
+        .eq('user_id', userId!).eq('race_class', raceClass).eq('setup_id', setupId!);
+      if (error) throw error;
+      return (data ?? []) as LinkedStageRecording[];
+    },
+  });
+  const input = buildOffroadSetupAssistInput({ raceClass, stageName, setupId, state, recordings: recordings.data ?? [] });
+  const linkedCount = input.offroadContext.linkedTrackTrace.length;
   return <section className="space-y-2 rounded-2xl border bg-card p-5">
     <h3 className="font-bold">Setup Assist <span className="ml-1 text-xs text-[#007DAE]">BETA</span></h3>
     <p className="text-sm text-muted-foreground">Offroad/Rally recommendations are coming soon.</p>
+    {linkedCount > 0 && <p className="text-sm text-muted-foreground">{linkedCount} Track Trace {linkedCount === 1 ? 'recording linked' : 'recordings linked'} to {stageName}.</p>}
   </section>;
 }

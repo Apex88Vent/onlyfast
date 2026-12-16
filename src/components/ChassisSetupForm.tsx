@@ -3,6 +3,8 @@ import { getClassConfig, FieldDef, rideHeightOptions, toeOptions, crossWeightTur
 import { useBetaFeatures } from '@/hooks/useBetaFeatures';
 import { canAccessSetupClass } from '@/lib/setupLibraryAccess';
 import { calculatePavementWeights, normalizePavementToe } from '@/lib/pavementSetupValues';
+import { isOffroadBetaClass } from '@/lib/offroadRally';
+import OffroadSetupSections from './OffroadSetupSections';
 
 interface SetupData {
   [key: string]: string;
@@ -252,7 +254,7 @@ const ChassisSetupForm: React.FC<ChassisSetupFormProps> = ({ data, customFields,
 
   return (
     <div className="space-y-6">
-      {config.developmentOnly && config.category !== 'road_course' && <p className="text-xs font-semibold text-[#00A8E8]">Development setup sheet · {config.name}</p>}
+      {config.developmentOnly && config.category !== 'road_course' && !isOffroadBetaClass(raceClass) && <p className="text-xs font-semibold text-[#00A8E8]">Development setup sheet · {config.name}</p>}
       {isPavement && <p id={`${prefix}-weight-calculation-note`} className="text-xs text-[#6B7280]">
         Weight totals calculate from all four corner weights when complete. With incomplete weights, enter totals manually.
       </p>}
@@ -323,7 +325,8 @@ const ChassisSetupForm: React.FC<ChassisSetupFormProps> = ({ data, customFields,
       </section>}
 
       {/* Extra Class-Specific Sections */}
-      {config.extraSections.map(section => (
+      {isOffroadBetaClass(raceClass) ? <OffroadSetupSections key={raceClass} raceClass={raceClass} values={data}
+        onChange={onChange} renderField={renderField} /> : config.extraSections.map(section => (
         <section key={section.id} className="bg-white rounded-2xl border border-[#E5E7EB] p-6 shadow-sm" aria-labelledby={`${section.id}-heading`}>
           <h3 id={`${section.id}-heading`} className={sectionHeaderClass}>
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00A8E8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

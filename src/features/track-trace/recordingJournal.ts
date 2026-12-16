@@ -6,6 +6,7 @@ export interface RecordingDraft {
   ended: string | null; acknowledged: number; interruptions: number[];
   mountOrientation?:import('./circuit/types.ts').PhoneMountOrientation;
   mode?: 'stage';
+  raceClass?: import('@/lib/offroadRally').OffroadBetaClass;
   setupId?: string;
 }
 const databaseName = 'onlyfast-track-trace-recording-v1';

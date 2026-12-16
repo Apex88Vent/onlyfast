@@ -113,7 +113,9 @@ function renderForm(raceClass: string, betaAccess = experimentalAccess) {
   const source = readFileSync(new URL('../src/components/ChassisSetupForm.tsx', import.meta.url), 'utf8');
   const js = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2021, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React, esModuleInterop: true } }).outputText;
   const mod = { exports: {} as { default: React.ComponentType<any> } };
-  const localRequire = (id: string) => id === '@/lib/classConfigs' ? configs : id === '@/lib/setupLibraryAccess' ? access : id === '@/lib/pavementSetupValues' ? pavementValues : id === '@/hooks/useBetaFeatures' ? { useBetaFeatures: () => betaAccess } : require(id);
+  const localRequire = (id: string) => id === '@/lib/classConfigs' ? configs : id === '@/lib/setupLibraryAccess' ? access : id === '@/lib/pavementSetupValues' ? pavementValues : id === '@/hooks/useBetaFeatures' ? { useBetaFeatures: () => betaAccess }
+    : id === '@/lib/offroadRally' ? offroadRally
+    : id === './OffroadSetupSections' ? { __esModule: true, default: () => null } : require(id);
   new Function('require', 'module', 'exports', js)(localRequire, mod, mod.exports);
   return renderToStaticMarkup(React.createElement(mod.exports.default, { raceClass, data: {}, customFields: [], onChange: () => {} }));
 }

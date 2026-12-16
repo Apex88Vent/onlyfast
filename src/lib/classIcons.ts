@@ -17,6 +17,7 @@ const touringCar = iconVariants('road-course/touring-car-tcr/touring-car-tcr');
 // The pre-existing Dirt Track paths below are preserved verbatim.
 export const CLASS_ICONS: Record<string, { blue: string; white: string }> = {
   'Trophy Truck': iconVariants('offroad-rally/trophy-truck'),
+  'Class 10': iconVariants('offroad-rally/class-10'),
   'Dwarf Cars': {
     blue: '/onlyfast-class-icons/dwarf/dwarf-blue.png',
     white: '/onlyfast-class-icons/dwarf/dwarf-white.png',

@@ -12,6 +12,7 @@ import OnboardingFlow from './OnboardingFlow';
 import HowOnlyFastWorks from './HowOnlyFastWorks';
 import Header from './Header';
 import SetupDashboard from './SetupDashboard';
+import { isOffroadBetaClass } from '@/lib/offroadRally';
 import { HouseBottomBanner, HouseInterstitialDialog } from './HouseAdPlacement';
 import RookieAdSlot from './RookieAdSlot';
 import { shouldShowAds } from '@/lib/ads';
@@ -604,7 +605,7 @@ const AppLayout: React.FC = () => {
           <CustomCarGate user={user} selectedCar={selectedCar}>
           <DashboardRenderBoundary key={user.id}>
           <SetupDashboard
-            key={user?.id || 'guest'}
+            key={user.id + (isOffroadBetaClass(selectedCar) ? ':' + selectedCar : '')}
             user={user}
             selectedCar={selectedCar}
             landingRequest={landingRequest}

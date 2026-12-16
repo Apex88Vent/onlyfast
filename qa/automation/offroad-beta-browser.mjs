@@ -11,7 +11,7 @@ const { chromium } = await import(process.env.ONLYFAST_PLAYWRIGHT_MODULE
 let origin = process.env.ONLYFAST_LAYOUT_URL;
 let server;
 if (!origin) {
-  const root = resolve('tmp/offroad-beta-public/dist');
+  const root = resolve(process.env.ONLYFAST_OFFROAD_BUILD || 'tmp/offroad-beta-public/dist');
   await readFile(resolve(root, 'index.html'));
   const mime = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
   server = createServer(async (request, response) => {
@@ -37,7 +37,7 @@ async function fixture({ beta, onboarding = false }) {
   const session = { access_token: `${encode({ alg: 'HS256' })}.${encode({ sub: user.id, exp: expires })}.fixture`, refresh_token: 'simulated', expires_at: expires, user };
   const state = { active_class: onboarding ? null : 'Dwarf Cars', active_discipline: 'dirt_oval', onboarding_step: onboarding ? 'discipline' : 'complete', tier: 'factory', unlimited: true, can_change: true };
   const tables = { race_setups: [], race_schedule: [], track_trace_stage_recordings: [] };
-  const weekend = randomUUID();
+  const weekends = new Map();
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, deviceScaleFactor: 1, reducedMotion: 'reduce' });
   await context.addInitScript(session => {
     localStorage.setItem('onlyfast_cookie_consent', 'declined');
@@ -85,7 +85,11 @@ async function fixture({ beta, onboarding = false }) {
       const filtered = rows.filter(row => [...url.searchParams].every(([key, value]) => !value.startsWith('eq.') || String(row[key]) === value.slice(3)));
       if (method === 'POST') {
         const row = { id: randomUUID(), created_at: new Date().toISOString(), ...args };
-        if (name === 'race_setups' && row.setup_type !== 'base_template') row.race_weekend_id ||= weekend;
+        if (name === 'race_setups' && row.setup_type !== 'base_template' && !row.race_weekend_id) {
+          const key = row.race_class + ':' + (row.race_schedule_id || row.race_date + ':' + row.track_name);
+          if (!weekends.has(key)) weekends.set(key, randomUUID());
+          row.race_weekend_id = weekends.get(key);
+        }
         rows.push(row); data = object ? row : [row];
       } else if (method === 'PATCH') {
         filtered.forEach(row => Object.assign(row, args)); data = object ? filtered[0] ?? null : filtered;
@@ -106,11 +110,96 @@ async function fixture({ beta, onboarding = false }) {
 const capture = async (page, name, fullPage = false) => {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${name} must fit the mobile viewport`);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-  await page.screenshot({ path: resolve(output, `${name}.png`), fullPage, timeout: 30000, animations: 'disabled' });
+  await page.screenshot({ path: resolve(output, `${name}.png`), fullPage, timeout: 30000, animations: 'disabled',
+    style: fullPage ? notebookCaptureStyle : undefined });
 };
+const notebookCaptureStyle = 'header.sticky, div.sticky:has(> button) { position: static !important; }';
+const captureSection = (section, name) => section.screenshot({
+  path: resolve(output, name + '.png'), style: notebookCaptureStyle,
+});
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const stage = (page, name) => page.getByRole('tab', { name, exact: true });
 const menu = (page, name) => page.getByRole('navigation', { name: 'App sections' }).getByRole('button', { name });
+const summary = (page, name) => page.locator('summary').filter({ hasText: new RegExp('^' + RegExp.escape(name) + '$') });
+const setupValues = row => row.custom_fields.onlyfast_setup_library_v1.values;
+const lfRideTube = page => summary(page, 'Left Front (LF)').locator('..')
+  .getByRole('group', { name: /^Bypass Compression/ }).getByLabel('Tube 1 — Ride Zone', { exact: true });
+
+async function switchVehicle(page, previous, next) {
+  await button(page, 'Open menu').click();
+  await menu(page, /^Home/).click();
+  await button(page, 'Change current class from ' + previous).click();
+  await page.locator('#active-class-select').selectOption(next);
+  await button(page, 'Change Class').click();
+  await button(page, 'Change current class from ' + next).waitFor();
+}
+
+async function createScheduleEvent(page) {
+  await button(page, 'Open menu').click();
+  await menu(page, /^Schedule/).click();
+  await button(page, 'Add Race').click();
+  await page.getByLabel('Start Date').fill(new Date().toISOString().slice(0, 10));
+  await page.getByLabel('Track', { exact: false }).last().fill('Simulated Desert Test');
+  await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByText('Simulated Desert Test', { exact: true }).first().waitFor();
+}
+
+async function fillVehicleNotebook(page, raceClass, prefix) {
+  const buggy = raceClass === 'Class 10';
+  await page.getByRole('heading', { name: buggy ? 'Class 10 Setup Notebook' : 'Unlimited Trophy Truck Setup Notebook' }).waitFor();
+  await capture(page, prefix + '-notebook', true);
+  await summary(page, 'General Chassis').click();
+  for (const [label, value] of [['Left Front', '500.5'], ['Right Front', '600'], ['Left Rear', '700'], ['Right Rear', '800']]) {
+    await page.getByLabel(label + ' Weight (lb)', { exact: true }).fill(value);
+  }
+  await page.getByLabel('Measured Total Weight with Driver and Co-Driver (lb)', { exact: true }).fill('2700');
+  await page.getByText('Calculated 2600.5 lb', { exact: true }).waitFor();
+  await page.getByLabel('Deep Sand', { exact: true }).check();
+  await page.getByLabel('Rocky Wash', { exact: true }).check();
+  await page.getByLabel('Custom Terrain Description').fill('Synthetic course notes');
+  await summary(page, 'General Chassis').click();
+  await summary(page, 'Four Corners').click();
+  const leftFront = summary(page, 'Left Front (LF)');
+  const corner = leftFront.locator('..');
+  await leftFront.click();
+  await corner.getByLabel('Static Camber (degrees)', { exact: true }).fill('-1.25');
+  await corner.getByRole('group', { name: /^Bypass Compression/ }).getByLabel('Tube 1 — Ride Zone', { exact: true }).fill('1/4');
+  await button(corner, 'Add Compression Tube').click();
+  await corner.getByLabel('Compression Tube 4', { exact: true }).fill('0.75');
+  await corner.getByLabel('Coil-Over Nitrogen Pressure (PSI)', { exact: true }).fill('0');
+  await leftFront.click();
+  if (buggy) {
+    await summary(page, 'Left Rear (LR)').click();
+    const geometry = page.getByRole('group', { name: 'Independent Rear Suspension — Boxed Trailing Arm' }).first();
+    await geometry.getByLabel('CV Plunge Clearance at Full Droop (mm)').fill('0');
+    await geometry.getByLabel('CV Operating Angle at Full Bump (optional) (degrees)').fill('N/A');
+    await captureSection(geometry, prefix + '-rear');
+    await summary(page, 'Left Rear (LR)').click();
+    assert.equal(await summary(page, 'Rear End & 4-Link Geometry').count(), 0);
+  } else {
+    const rear = summary(page, 'Rear End & 4-Link Geometry');
+    await rear.click();
+    await page.getByLabel('Lower Trailing Arm Length, Eye-to-Eye (in)').fill('32 1/4');
+    await captureSection(rear.locator('..'), prefix + '-rear');
+    await rear.click();
+    assert.equal(await page.getByLabel('CV Plunge Clearance at Full Droop (mm)').count(), 0);
+  }
+  await summary(page, 'Four Corners').click();
+  const drivetrain = summary(page, buggy ? 'Engine, Transaxle & Brakes' : 'Drivetrain & Brakes');
+  await drivetrain.click();
+  if (buggy) {
+    await page.getByLabel('First Gear Ratio', { exact: true }).fill('2.5');
+    await page.getByLabel('Fifth Gear Ratio', { exact: true }).fill('0.75');
+    await button(page, 'Add Gear Ratio').click();
+    await page.getByLabel('Gear Ratio 6', { exact: true }).fill('N/A');
+    assert.equal(await page.getByLabel('Transmission Model', { exact: true }).count(), 0);
+  } else {
+    await page.getByLabel('Transmission Model', { exact: true }).fill('Synthetic transmission');
+    assert.equal(await page.getByLabel('Transaxle Manufacturer / Model', { exact: true }).count(), 0);
+  }
+  await captureSection(drivetrain.locator('..'), prefix + '-drivetrain');
+  await drivetrain.click();
+}
 
 try {
   const normal = await fixture({ beta: false, onboarding: true });
@@ -130,99 +219,128 @@ try {
   await capture(page, '02-discipline-beta', true);
   await discipline.click();
   await page.getByRole('heading', { name: 'Select Your Car' }).waitFor();
-  assert.equal(await page.locator('[aria-label$=" - Coming Soon"][aria-disabled=true]').count(), 27);
-  await capture(page, '03-trophy-truck-selection');
+  assert.equal(await page.locator('[aria-label$=" - Coming Soon"][aria-disabled=true]').count(), 26);
+  await page.getByRole('button', { name: /^Class 10 -/ }).waitFor();
+  await capture(page, '03-offroad-class-selection');
   await page.getByRole('button', { name: /^Trophy Truck -/ }).click();
   await button(page, 'Continue with current access').click();
   await button(page, 'Continue Saved Setup').waitFor();
   assert.equal(state.active_class, 'Trophy Truck');
-  await button(page, 'Open menu').click();
-  await menu(page, /^Base Setups/).click();
-  await page.getByLabel('Template Name').fill('Simulated baseline');
-  await page.getByRole('button', { name: /^Custom Fields/ }).click();
-  await page.getByLabel('New field name').fill('QA reference');
-  await button(page, 'Add').click();
-  await page.getByLabel('QA reference', { exact: true }).fill('Simulated baseline value');
-  await button(page, 'Save Template').click();
-  await button(page, 'Update Template').waitFor();
-  await page.getByLabel('QA reference', { exact: true }).fill('Simulated edited baseline value');
-  await button(page, 'Update Template').click();
-  await page.getByText('Updated "Simulated baseline"', { exact: true }).waitFor();
-  assert.equal(tables.race_setups.find(row => row.setup_type === 'base_template').custom_fields['QA reference'], 'Simulated edited baseline value');
-  await button(page, 'Open menu').click();
-  await menu(page, /^Schedule/).click();
-  await button(page, 'Add Race').click();
-  await page.getByLabel('Start Date').fill(new Date().toISOString().slice(0, 10));
-  await page.getByLabel('Track', { exact: false }).last().fill('Simulated Desert Test');
-  await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
-  await page.getByText('Simulated Desert Test', { exact: true }).first().waitFor();
-  assert.equal(tables.race_schedule.length, 1);
-  await button(page, 'Open menu').click();
-  await menu(page, /^Home/).click();
-  await button(page, 'View Data').click();
-  await page.getByText('Stage 1', { exact: true }).first().waitFor();
-  for (const label of ['Stage 1', 'Stage 2', 'Stage 3']) await stage(page, label).waitFor();
-  await page.getByLabel('Event or route name').fill('Simulated Desert Test');
-  await page.getByLabel('Driver feedback for Stage 1').fill('Simulated Stage 1 driver note');
-  await stage(page, 'Stage 2').click();
-  await page.getByLabel('Driver feedback for Stage 2').fill('Simulated Stage 2 driver note');
-  await button(page, 'Add stage').click();
-  await button(page, 'Add').click();
-  await page.getByLabel('Driver feedback for Stage 4').fill('Simulated Stage 4 driver note');
-  assert.equal(await page.getByText('Corner Handling Diagram', { exact: true }).count(), 0);
-  await capture(page, '04-stage-setup', true);
-  await button(page, 'Save Setup').click();
-  const saveDialog = page.getByRole('dialog');
-  if (await saveDialog.count()) {
-    const input = saveDialog.getByRole('textbox').first();
-    if (await input.count()) await input.fill('Simulated Desert Test');
-    await saveDialog.getByRole('button', { name: /^Save/ }).last().click();
+  for (const raceClass of ['Trophy Truck', 'Class 10']) {
+    const buggy = raceClass === 'Class 10';
+    const prefix = buggy ? 'class-10' : 'trophy-truck';
+    if (buggy) {
+      await page.goto(origin + '/app');
+      await switchVehicle(page, 'Trophy Truck', 'Class 10');
+    }
+    await button(page, 'Open menu').click();
+    await menu(page, /^Base Setups/).click();
+    const baseName = raceClass + ' simulated baseline';
+    await page.getByLabel('Template Name').fill(baseName);
+    await fillVehicleNotebook(page, raceClass, prefix);
+    await page.getByRole('button', { name: /^Custom Fields/ }).click();
+    await page.getByLabel('New field name').fill('QA reference');
+    await button(page, 'Add').click();
+    await page.getByLabel('QA reference', { exact: true }).fill('Simulated baseline value');
+    await button(page, 'Save Template').click();
+    await button(page, 'Update Template').waitFor();
+    await page.getByLabel('QA reference', { exact: true }).fill('Simulated edited baseline value');
+    await button(page, 'Update Template').click();
+    await page.getByText('Updated "' + baseName + '"', { exact: true }).waitFor();
+    const savedBase = tables.race_setups.find(row => row.setup_type === 'base_template' && row.race_class === raceClass);
+    assert.equal(savedBase.custom_fields['QA reference'], 'Simulated edited baseline value');
+    assert.equal(setupValues(savedBase).offroad_lf_compression_1, '1/4');
+    assert.equal(setupValues(savedBase).offroad_lf_coil_nitrogen, '0');
+    assert.equal(setupValues(savedBase).offroad_lf_static_camber, '-1.25');
+    if (!buggy) await createScheduleEvent(page);
+    assert.equal(tables.race_schedule.length, 1);
+    await button(page, 'Open menu').click();
+    await menu(page, /^Home/).click();
+    await button(page, 'View Data').click();
+    await page.getByText('Stage 1', { exact: true }).first().waitFor();
+    for (const label of ['Stage 1', 'Stage 2', 'Stage 3']) await stage(page, label).waitFor();
+    await button(page, 'Choose Template').click();
+    await page.getByRole('button', { name: new RegExp(baseName) }).click();
+    await page.getByText('Applied base template: ' + baseName).waitFor();
+    await summary(page, 'Four Corners').click();
+    await summary(page, 'Left Front (LF)').click();
+    assert.equal(await lfRideTube(page).inputValue(), '1/4');
+    await lfRideTube(page).fill('2.5');
+    await page.getByLabel('Event or route name').fill('Simulated Desert Test');
+    await page.getByLabel('Driver feedback for Stage 1').fill('Simulated Stage 1 driver note');
+    await stage(page, 'Stage 2').click();
+    await page.getByLabel('Driver feedback for Stage 2').fill('Simulated Stage 2 driver note');
+    await button(page, 'Add stage').click();
+    await button(page, 'Add').click();
+    await page.getByLabel('Driver feedback for Stage 4').fill('Simulated Stage 4 driver note');
+    assert.equal(await page.getByText('Corner Handling Diagram', { exact: true }).count(), 0);
+    await capture(page, prefix + '-stage-setup');
+    await button(page, 'Save Setup').click();
+    const saveDialog = page.getByRole('dialog');
+    if (await saveDialog.count()) {
+      const input = saveDialog.getByRole('textbox').first();
+      if (await input.count()) await input.fill('Simulated Desert Test');
+      await saveDialog.getByRole('button', { name: /^Save/ }).last().click();
+    }
+    await button(page, 'Save / Rename').waitFor();
+    const classStages = tables.race_setups.filter(row => row.race_class === raceClass && row.setup_type !== 'base_template');
+    assert.ok(classStages.some(row => row.session_label === 'Stage 4'));
+    assert.equal(setupValues(classStages.find(row => row.session_label === 'Stage 1')).offroad_lf_compression_1, '2.5');
+    assert.equal(setupValues(savedBase).offroad_lf_compression_1, '1/4');
+    assert.equal(setupValues(classStages.find(row => row.session_label === 'Stage 2')).offroad_lf_compression_1, '');
+
+    await button(page, 'Open menu').click();
+    await menu(page, /^Home/).click();
+    await button(page, 'Continue Saved Setup').click();
+    await stage(page, 'Stage 1').click();
+    assert.equal(await page.getByLabel('Driver feedback for Stage 1').inputValue(), 'Simulated Stage 1 driver note');
+    await stage(page, 'Stage 2').click();
+    assert.equal(await page.getByLabel('Driver feedback for Stage 2').inputValue(), 'Simulated Stage 2 driver note');
+
+    await page.goto(`${origin}/track-trace?mode=stage`);
+    await button(page, 'Start recording').click();
+    await button(page, 'Enable motion sensors').click();
+    await page.evaluate(async () => {
+      window.dispatchEvent(new DeviceMotionEvent('devicemotion', { acceleration: { x: 2, y: -3, z: 0 } }));
+      window.feedSimulatedFix(-115.998, 0);
+      await new Promise(resolve => setTimeout(resolve, 600));
+      window.feedSimulatedFix(-115.9979, 20, 34.00004);
+      await new Promise(resolve => setTimeout(resolve, 600));
+      window.feedSimulatedFix(-115.99775, 25, 34.00014);
+    });
+    await page.getByText('56 mph', { exact: true }).waitFor();
+    assert.equal(await page.getByText('Completed laps').count(), 0);
+    await capture(page, prefix + '-live-stage-recording');
+    await page.evaluate(() => window.feedSimulatedFix(-115.9977, 0, 34.00018));
+    await button(page, 'End recording').click();
+    await page.getByRole('heading', { name: 'Stage recording review' }).waitFor();
+    await page.getByRole('img', { name: 'Recorded GPS geometry preview' }).waitFor();
+    await capture(page, prefix + '-stage-recording-review', true);
+    await button(page, 'Save recording').click();
+    await page.getByText('Recording saved.', { exact: true }).waitFor();
+    const recorded = tables.track_trace_stage_recordings.find(row => row.race_class === raceClass);
+    assert.equal(recorded.setup_id, null);
+    assert.ok(recorded.samples.length >= 3);
+    await page.getByRole('button', { name: / · \d\d:\d\d:\d\d$/ }).click();
+    const stageFour = classStages.find(row => row.session_label === 'Stage 4');
+    await page.getByLabel('Event and stage').selectOption(stageFour.id);
+    await button(page, 'Save stage link').click();
+    await page.getByText('Stage link saved.', { exact: true }).waitFor();
+    await button(page, 'Close review').click();
+    await page.getByRole('button', { name: / · \d\d:\d\d:\d\d$/ }).click();
+    assert.equal(await page.getByLabel('Event and stage').inputValue(), stageFour.id);
   }
-  await button(page, 'Save / Rename').waitFor();
-  assert.ok(tables.race_setups.some(row => row.session_label === 'Stage 4'));
-
-  await button(page, 'Open menu').click();
-  await menu(page, /^Home/).click();
-  await button(page, 'Continue Saved Setup').click();
-  await stage(page, 'Stage 1').click();
-  assert.equal(await page.getByLabel('Driver feedback for Stage 1').inputValue(), 'Simulated Stage 1 driver note');
-  await stage(page, 'Stage 2').click();
-  assert.equal(await page.getByLabel('Driver feedback for Stage 2').inputValue(), 'Simulated Stage 2 driver note');
-
-  await page.goto(`${origin}/track-trace?mode=stage`);
-  await button(page, 'Start recording').click();
-  await button(page, 'Enable motion sensors').click();
-  await page.evaluate(async () => {
-    window.dispatchEvent(new DeviceMotionEvent('devicemotion', { acceleration: { x: 2, y: -3, z: 0 } }));
-    window.feedSimulatedFix(-115.998, 0);
-    await new Promise(resolve => setTimeout(resolve, 600));
-    window.feedSimulatedFix(-115.9979, 20, 34.00004);
-    await new Promise(resolve => setTimeout(resolve, 600));
-    window.feedSimulatedFix(-115.99775, 25, 34.00014);
-  });
-  await page.getByText('56 mph', { exact: true }).waitFor();
-  assert.equal(await page.getByText('Completed laps').count(), 0);
-  await capture(page, '05-live-stage-recording');
-  await page.evaluate(() => window.feedSimulatedFix(-115.9977, 0, 34.00018));
-  await button(page, 'End recording').click();
-  await page.getByRole('heading', { name: 'Stage recording review' }).waitFor();
-  await page.getByRole('img', { name: 'Recorded GPS geometry preview' }).waitFor();
-  await capture(page, '06-stage-recording-review', true);
-  await button(page, 'Save recording').click();
-  await page.getByText('Recording saved.', { exact: true }).waitFor();
-  assert.equal(tables.track_trace_stage_recordings[0].setup_id, null);
-  assert.ok(tables.track_trace_stage_recordings[0].samples.length >= 3);
+  await page.goto(origin + '/app');
+  await switchVehicle(page, 'Class 10', 'Trophy Truck');
+  await page.goto(origin + '/track-trace?mode=stage');
   await page.getByRole('button', { name: / · \d\d:\d\d:\d\d$/ }).click();
-  const stageFour = tables.race_setups.find(row => row.session_label === 'Stage 4');
-  await page.getByLabel('Event and stage').selectOption(stageFour.id);
-  await button(page, 'Save stage link').click();
-  await page.getByText('Stage link saved.', { exact: true }).waitFor();
-  await button(page, 'Close review').click();
-  await page.getByRole('button', { name: / · \d\d:\d\d:\d\d$/ }).click();
-  assert.equal(await page.getByLabel('Event and stage').inputValue(), stageFour.id);
+  const truckRecording = tables.track_trace_stage_recordings.find(row => row.race_class === 'Trophy Truck');
+  assert.equal(await page.getByLabel('Event and stage').inputValue(), truckRecording.setup_id);
+  assert.equal(tables.race_schedule.length, 1);
+  assert.equal(new Set(tables.race_setups.filter(row => row.session_label === 'Stage 1').map(row => row.race_weekend_id)).size, 2);
   assert.deepEqual(owner.errors, []);
   await owner.context.close();
-  console.log('Mobile browser passed discipline gates, Trophy Truck onboarding, stage setup and simulated open-route save, link, and reopen.');
+  console.log('Mobile browser passed both notebooks, class switching, independent stages on one event, and simulated recording, linking, and reopening in both classes.');
 } catch (error) {
   const page = browser.contexts().at(-1)?.pages().at(-1);
   if (page) {

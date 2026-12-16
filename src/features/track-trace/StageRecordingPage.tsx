@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { getDefaultRaceSessionLabels } from '@/lib/raceWeekendSessions';
-import { TROPHY_TRUCK } from '@/lib/offroadRally';
+import { TROPHY_TRUCK, type OffroadBetaClass } from '@/lib/offroadRally';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { TRACK_TRACE_NAME, traceRpc } from './api';
@@ -17,8 +17,8 @@ import TracePathPreview from './TracePathPreview';
 import { metersPerSecondToMilesPerHour, splitVehicleLongitudinalG } from './circuit/telemetryMath';
 import type { PhoneMountOrientation } from './circuit/types';
 
-const summaryColumns = 'id,setup_id,started_at,ended_at';
-type RecordingSummary = { id: string; setup_id: string | null; started_at: string; ended_at: string };
+const summaryColumns = 'id,setup_id,started_at,ended_at,race_class';
+type RecordingSummary = { id: string; setup_id: string | null; started_at: string; ended_at: string; race_class: OffroadBetaClass };
 type Recording = RecordingSummary & { samples: StageSample[] };
 type StageChoice = { id: string; race_class: string; race_weekend_id: string | null; setup_name: string; session_label: string | null; setup_type: string; archived_at?: string | null };
 
@@ -38,7 +38,7 @@ function StageReview({ recording, stages, stagesUnavailable, busy, onSave, onAss
   const [setupId, setSetupId] = useState(recording.setup_id ?? '');
   const duration = Date.parse(recording.ended_at) - Date.parse(recording.started_at);
   const summary = useMemo(() => summarizeStage(recording.samples, duration), [recording.samples, duration]);
-  const defaults = getDefaultRaceSessionLabels(TROPHY_TRUCK);
+  const defaults = getDefaultRaceSessionLabels(recording.race_class);
   const stats = [
     ['Elapsed time', elapsed(duration)], ['Distance', distanceLabel(summary.distance)],
     ['Max speed', speedLabel(summary.maxSpeed)], ['Average speed', speedLabel(summary.avgSpeed)],
@@ -70,7 +70,7 @@ function StageReview({ recording, stages, stagesUnavailable, busy, onSave, onAss
   </Card>;
 }
 
-export default function StageRecordingPage({ userId, setupId }: { userId: string; setupId: string | null }) {
+export default function StageRecordingPage({ userId, setupId, raceClass }: { userId: string; setupId: string | null; raceClass: OffroadBetaClass }) {
   const [draft, setDraft] = useState<RecordingDraft | null>(null);
   const [drafts, setDrafts] = useState<RecordingDraft[]>([]);
   const [review, setReview] = useState<Recording | null>(null);
@@ -89,14 +89,15 @@ export default function StageRecordingPage({ userId, setupId }: { userId: string
   const alive = useRef(false);
   const action = useRef(false);
 
-  const history = useQuery({ queryKey: ['track_trace_stage_history', userId, offset], gcTime: 0, retry: false, queryFn: async () => {
-    const { data, error } = await supabase.from('track_trace_stage_recordings').select(summaryColumns).eq('user_id', userId).order('started_at', { ascending: false }).range(offset, offset + 19);
+  const history = useQuery({ queryKey: ['track_trace_stage_history', userId, raceClass, offset], gcTime: 0, retry: false, queryFn: async () => {
+    const { data, error } = await supabase.from('track_trace_stage_recordings').select(summaryColumns).eq('user_id', userId)
+      .eq('race_class', raceClass).order('started_at', { ascending: false }).range(offset, offset + 19);
     if (error) throw error;
     return data as RecordingSummary[];
   } });
-  const stageChoices = useQuery({ queryKey: ['track_trace_stage_choices', userId], gcTime: 0, retry: false, queryFn: async () => {
+  const stageChoices = useQuery({ queryKey: ['track_trace_stage_choices', userId, raceClass], gcTime: 0, retry: false, queryFn: async () => {
     const rows = await traceRpc<StageChoice[]>('list_user_setup_summaries');
-    return rows.filter(stage => stage.race_class === TROPHY_TRUCK && stage.race_weekend_id && !stage.archived_at && stage.setup_type !== 'base_template');
+    return rows.filter(stage => stage.race_class === raceClass && stage.race_weekend_id && !stage.archived_at && stage.setup_type !== 'base_template');
   } });
 
   const gps = useCircuitGps((point, motion) => {
@@ -116,15 +117,15 @@ export default function StageRecordingPage({ userId, setupId }: { userId: string
 
   const updateDrafts = async () => {
     const rows = await listDrafts(userId);
-    if (alive.current) setDrafts(rows.filter(row => row.mode === 'stage'));
+    if (alive.current) setDrafts(rows.filter(row => row.mode === 'stage' && (row.raceClass ?? TROPHY_TRUCK) === raceClass));
   };
   useEffect(() => {
     alive.current = true;
     void updateDrafts().catch(() => { if (alive.current) setError('Local recording storage is unavailable.'); });
     return () => { alive.current = false; };
-    // The page is keyed by the verified account.
+    // The page is keyed by the verified account and active class.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId]);
+  }, [userId, raceClass]);
   useEffect(() => {
     if (!draft || draft.ended) return;
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -144,7 +145,8 @@ export default function StageRecordingPage({ userId, setupId }: { userId: string
     void perform(async () => {
       const id = crypto.randomUUID();
       const next: RecordingDraft = { owner: userId, session: id, recorder: id, track: null, started: new Date().toISOString(),
-        ended: null, acknowledged: 0, interruptions: [], mode: 'stage', setupId: setupId ?? undefined, mountOrientation: orientation };
+        ended: null, acknowledged: 0, interruptions: [], mode: 'stage', raceClass,
+        setupId: stageChoices.data?.find(stage => stage.id === setupId)?.id, mountOrientation: orientation };
       await putDraft(next);
       if (!alive.current) return;
       activeDraft.current = next;
@@ -195,7 +197,7 @@ export default function StageRecordingPage({ userId, setupId }: { userId: string
     }, 'The recording could not be saved. Your local draft is available to retry. If its stage was removed, save it as an independent recording.');
   }
 
-  const endReview = draft?.ended ? { id: draft.session, started_at: draft.started, ended_at: draft.ended, setup_id: draft.setupId ?? null, samples: samples.current } : null;
+  const endReview = draft?.ended ? { id: draft.session, started_at: draft.started, ended_at: draft.ended, setup_id: draft.setupId ?? null, race_class: raceClass, samples: samples.current } : null;
   const motion = gps.motionSnapshot.lateralG == null && gps.motionSnapshot.longitudinalG == null ? latest : gps.motionSnapshot;
   const { accelG, brakingG } = splitVehicleLongitudinalG(motion?.longitudinalG);
   const motionActive = motion?.lateralG != null || motion?.longitudinalG != null;
@@ -217,7 +219,7 @@ export default function StageRecordingPage({ userId, setupId }: { userId: string
         <Card className="space-y-4 rounded-2xl p-4 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl font-bold">Stage Recording</h2>
             <span role="status" className="rounded-lg bg-muted px-3 py-1 text-sm font-semibold">{gps.state === 'active' ? 'Recording' : gps.running ? 'Acquiring GPS' : draft ? 'GPS paused' : 'Ready'}</span></div>
-          <p className="text-sm text-muted-foreground">Start and end recording while stationary.</p>
+          <p className="text-sm text-muted-foreground">{raceClass} · Start and end recording while stationary.</p>
           {!draft ? <PhoneOrientationCalibration selectedOrientation={orientation} onChange={setOrientation} warning={null} /> : <>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div><div className="text-xs text-muted-foreground">Live speed</div><div className="text-3xl font-bold tabular-nums">{speedMph == null ? '—' : `${Math.round(speedMph)} mph`}</div></div>

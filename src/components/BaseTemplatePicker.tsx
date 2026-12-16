@@ -1,6 +1,7 @@
 import { setupClassLabel } from '@/lib/setupLibrary';
 import { areSetupSheetsCompatible } from '@/lib/setupLibrary';
 import { canAccessSetupClass } from '@/lib/setupLibraryAccess';
+import { isOffroadBetaClass } from '@/lib/offroadRally';
 import React, { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { User } from '@supabase/supabase-js';
@@ -61,7 +62,7 @@ const BaseTemplatePicker: React.FC<BaseTemplatePickerProps> = ({ user, refreshKe
             <p className="text-xs text-[#6B7280] truncate">
               {templates.length === 0
                 ? 'No saved base templates yet. Create one in the "Create Base Setup" tab.'
-                : `Apply a saved chassis baseline to this ${raceClass === 'Trophy Truck' ? 'Stage 1' : 'Hot Laps'} setup (${templates.length} available).`}
+                : `Apply a saved chassis baseline to this ${isOffroadBetaClass(raceClass) ? 'Stage 1' : 'Hot Laps'} setup (${templates.length} available).`}
             </p>
           </div>
         </div>

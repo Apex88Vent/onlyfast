@@ -32,7 +32,7 @@ import TimingDataDisplay from './TimingDataDisplay';
 import ActiveOnlyLapsSessionLinkSlot from './ActiveOnlyLapsSessionLinkSlot';
 import TrackTraceEntry from '@/features/track-trace/TrackTraceEntry';
 import OffroadDriverFeedback, { OffroadSetupAssist } from './OffroadDriverFeedback';
-import { isOffroadClass, OFFROAD_FEEDBACK_KEY, restoreOffroadCustomFields } from '@/lib/offroadRally';
+import { isOffroadBetaClass, isOffroadClass, OFFROAD_FEEDBACK_KEY, restoreOffroadCustomFields, TROPHY_TRUCK } from '@/lib/offroadRally';
 import { trackTraceEnabled } from '@/features/track-trace/api';
 import { attachTimingDataToSession, type TimingData } from '@/lib/timingData';
 import { buildPerformanceSummary, parsePerformancePosition } from '@/lib/performanceSummary';
@@ -419,7 +419,8 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     setActiveView('home');
     setResumeAttempted(true);
   }, [landingRequest]);
-  const stateStorageKey = STATE_STORAGE_KEY + ':' + (user?.id || 'guest');
+  const legacyStateStorageKey = STATE_STORAGE_KEY + ':' + (user?.id || 'guest');
+  const stateStorageKey = legacyStateStorageKey + (offroadVehicle ? ':' + selectedCar : '');
   const [pendingCount, setPendingCount] = useState<number>(() => {
     try { return readPendingQueue(user?.id).length; } catch { return 0; }
   });
@@ -602,12 +603,13 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
   }, [stateLoaded, initialSheet]);
 
   // Capture mount-time sheet compatibility. Account changes remount this workspace.
-  const initialDraftScope = useRef({ stateStorageKey, selectedCar, classLocksEnabled });
+  const initialDraftScope = useRef({ stateStorageKey, legacyStateStorageKey, selectedCar, classLocksEnabled });
   // Load persisted state on mount
   useEffect(() => {
-    const { stateStorageKey, selectedCar, classLocksEnabled } = initialDraftScope.current;
+    const { stateStorageKey, legacyStateStorageKey, selectedCar, classLocksEnabled } = initialDraftScope.current;
     try {
-      const raw = localStorage.getItem(stateStorageKey);
+      const raw = localStorage.getItem(stateStorageKey) ??
+        (selectedCar === TROPHY_TRUCK ? localStorage.getItem(legacyStateStorageKey) : null);
       if (raw) {
         const parsed = JSON.parse(raw);
         const draftClass = parsed.setups?.base?.raceClass;
@@ -628,6 +630,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
         if (parsed.sessionOrders) setSessionOrders(parsed.sessionOrders);
         if (parsed.deletedSessionSlots) setDeletedSessionSlots(parsed.deletedSessionSlots);
         if (parsed.addedSessionSlots) setAddedSessionSlots(parsed.addedSessionSlots);
+        if (isOffroadClass(selectedCar) && Array.isArray(parsed.customFields)) setCustomFields(parsed.customFields);
         if (parsed.savedMeta) {
           // Migrate older shape {base:{id,name},heat:{id,name},main:{id,name}} → unified
           if (parsed.savedMeta.ids !== undefined) {
@@ -652,7 +655,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
 
   // Persist state on any change (only after initial load)
   useEffect(() => {
-    if (!stateLoaded) return;
+    if (!stateLoaded || (offroadVehicle && !offroad)) return;
     try {
       localStorage.setItem(stateStorageKey, JSON.stringify({
         setups, savedMeta, customFields, activeTab,
@@ -661,7 +664,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
         timestamp: Date.now(),
       }));
     } catch {}
-  }, [setups, savedMeta, customFields, activeTab, sessionLabels, sessionOrders, deletedSessionSlots, addedSessionSlots, stateLoaded, stateStorageKey]);
+  }, [setups, savedMeta, customFields, activeTab, sessionLabels, sessionOrders, deletedSessionSlots, addedSessionSlots, stateLoaded, stateStorageKey, offroadVehicle, offroad]);
 
   useEffect(() => {
     if (!stateLoaded) return;
@@ -1790,6 +1793,8 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     let earliestCreatedAt: string | undefined;
 
     const loadSiblingRow = (row: any) => {
+      if (isOffroadClass(setup.race_class) && (row.race_class !== setup.race_class ||
+        (setup.race_weekend_id && row.race_weekend_id !== setup.race_weekend_id))) return;
       if (!isValidSavedRaceSession(row as RaceWeekendSessionRow)) return;
       if (row.created_at && (!earliestCreatedAt || row.created_at < earliestCreatedAt)) earliestCreatedAt = row.created_at;
       const t = ALL_SLOTS.includes(row.setup_type as SetupType) ? (row.setup_type as SetupType) : 'base';
@@ -1825,7 +1830,9 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
           .from('race_setups')
           .select('*')
           .eq('user_id', user.id);
-        if (raceScheduleId) {
+        if (isOffroadClass(setup.race_class) && setup.race_weekend_id) {
+          siblingQuery = siblingQuery.eq('race_weekend_id', setup.race_weekend_id);
+        } else if (raceScheduleId) {
           siblingQuery = siblingQuery.eq('race_schedule_id', raceScheduleId);
         } else if (setup.race_date && setup.track_name) {
           siblingQuery = siblingQuery
@@ -2586,6 +2593,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     if (linkedResult.error) throw linkedResult.error;
     if (trackResult.error) throw trackResult.error;
     const candidateRows = [...(linkedResult.data || []), ...(trackResult.data || [])]
+      .filter(row => offroadVehicle ? row.race_class === selectedCar : !isOffroadClass(row.race_class))
       .reduce<RaceWeekendSessionRow[]>((rows, row) => {
         const id = normalizedText(row.id);
         return id && rows.some(existing => normalizedText(existing.id) === id) ? rows : [...rows, row];
@@ -2631,7 +2639,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     // Re-query whenever the home view is re-entered so session changes from
     // Saved Setups, another tab, or a completed save cannot leave stale labels.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeView, displayedRaceDate, displayedRaceQueryKey, displayedRaceTrack, refreshTrigger, user]);
+  }, [activeView, displayedRaceDate, displayedRaceQueryKey, displayedRaceTrack, refreshTrigger, user, selectedCar]);
 
   const defaultWeekendSessions = createNewRaceWeekendSessions(selectedCar)
     .map(session => ({ label: session.label, status: session.status }));
@@ -2735,12 +2743,12 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
           .eq('user_id', user.id)
           .eq('id', lastId)
           .maybeSingle();
-        if (data) {
+        if (data && (!offroadVehicle || data.race_class === selectedCar)) {
           await handleLoadSetup(data);
           return;
         }
-        const { data: lockState } = await supabase.rpc('get_setup_class_lock_state', { p_setup_id: lastId });
-        if ((lockState as any)?.locked) {
+        const lockState = data ? null : (await supabase.rpc('get_setup_class_lock_state', { p_setup_id: lastId })).data;
+        if (lockState?.locked) {
           setClassLockNoticeOpen(true);
           return;
         }
@@ -2752,10 +2760,12 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     }
 
     try {
-      const { data } = await supabase
+      let query = supabase
         .from('race_setups')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('user_id', user.id);
+      if (offroadVehicle) query = query.eq('race_class', selectedCar);
+      const { data } = await query
         .order('updated_at', { ascending: false })
         .order('created_at', { ascending: false })
         .limit(20);
@@ -2905,7 +2915,8 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     setRaceSetupPicker({
       race,
       label: 'no saved data for this race, choose setup to load',
-      choices: buildRaceSetupChoices((data || []) as RaceWeekendSessionRow[]),
+      choices: buildRaceSetupChoices(((data || []) as RaceWeekendSessionRow[])
+        .filter(row => offroadVehicle ? row.race_class === selectedCar : !isOffroadClass(normalizedText(row.race_class)))),
       linkChoiceToRace: true,
     });
   };
@@ -3255,11 +3266,11 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
                     )}
                   </div>
 
-                  <p className="text-[#6B7280] text-sm mt-1">
+                  {!offroad && <p className="text-[#6B7280] text-sm mt-1">
                     {activeTab === 'base' && 'Your starting hot laps / practice setup'}
                     {activeTab === 'heat' && 'Adjustments made for heat races'}
                     {activeTab === 'main' && 'Final setup for the main event feature'}
-                  </p>
+                  </p>}
                   <div className="flex items-center gap-2 mt-2 flex-wrap">
                     <span className="inline-flex items-center bg-[#F5F5F7] text-[#4B5563] px-2.5 py-1 rounded-full text-xs font-semibold border border-[#E5E7EB]">
                       Class: {setupClassLabel(currentSetup.raceClass || selectedCar)}
@@ -3284,7 +3295,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
                         {savedMeta.name}
                       </span>
                       <span className="text-[10px] text-[#9CA3AF]">
-                        Saving applies to all 3 tabs
+                        {offroad ? 'Saving applies to all stages' : 'Saving applies to all 3 tabs'}
                       </span>
                       {lastAutoSave && (
                         <span className="text-[10px] text-[#9CA3AF]">
@@ -3539,9 +3550,10 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
 
 
               <fieldset disabled={sportsmanReadOnly || currentClassSaveRestricted} className="min-w-0" aria-label="Setup Assist">
-              {offroad ? <>
+              {isOffroadBetaClass(setupClass) ? <>
                 <OffroadDriverFeedback stage={labelForTab(activeTab)} value={currentSetup[OFFROAD_FEEDBACK_KEY] || ''} onChange={value => handleChange(OFFROAD_FEEDBACK_KEY, value)} />
-                <div className="mt-4"><OffroadSetupAssist /></div>
+                <div className="mt-4"><OffroadSetupAssist raceClass={setupClass} stageName={labelForTab(activeTab)}
+                  setupId={selectedSessionId} state={currentSetup} userId={user?.id} /></div>
               </> : <HandlingFeedback
                 entryHandling={currentSetup.entry_handling}
                 midHandling={currentSetup.mid_handling}

@@ -4,6 +4,7 @@ import {
   type RaceWeekendSessionRow,
 } from './raceWeekendSessions.ts';
 import type { ScheduleRaceEntry } from './scheduleSelection.ts';
+import { isOffroadClass } from './offroadRally.ts';
 
 export type RaceSetupResolutionSource = 'linked' | 'exact-date-track' | 'date-window' | 'track-recent' | 'none';
 
@@ -114,9 +115,13 @@ export const buildRaceSetupChoices = (rows: RaceWeekendSessionRow[]): RaceSetupC
 
     // A schedule UUID is the parent identity. Legacy per-session setup names
     // must never split rows that already belong to the same scheduled race.
-    const key = scheduleId
+    const eventKey = scheduleId
       ? `schedule:${scheduleId}`
       : `legacy:${raceDate}|${trackName}|${setupName}`;
+    const raceClass = normalizedText(row.race_class);
+    const key = isOffroadClass(raceClass)
+      ? `offroad:${raceClass}:${normalizedText(row.race_weekend_id) || eventKey}`
+      : eventKey;
     groups.set(key, [...(groups.get(key) || []), row]);
   });
 

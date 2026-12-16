@@ -7,7 +7,7 @@ import React, { useState, useEffect, useCallback, useId, useRef } from 'react';
 import { areSetupSheetsCompatible, isDevelopmentClass } from '@/lib/setupLibrary';
 import { canAccessSetupClass } from '@/lib/setupLibraryAccess';
 import { buildLibraryCustomFields, libraryFieldsFromRow } from '@/lib/setupLibraryStorage';
-import { isOffroadClass, restoreOffroadCustomFields } from '@/lib/offroadRally';
+import { isOffroadClass, restoreOffroadCustomFields, TROPHY_TRUCK } from '@/lib/offroadRally';
 import { supabase, supabaseUrl } from '@/lib/supabase';
 import { User } from '@supabase/supabase-js';
 import ChassisSetupForm from './ChassisSetupForm';
@@ -64,6 +64,7 @@ const CreateBaseSetupView: React.FC<CreateBaseSetupViewProps> = ({
   user, selectedCar, onSignInClick, customFields, onCustomFieldsChange, onTemplatesChange, initialTemplate,
 }) => {
   const { template: customCarTemplate } = useCustomCarTemplate();
+  const storageKey = isOffroadClass(selectedCar) ? STORAGE_KEY + ':' + user?.id + ':' + selectedCar : STORAGE_KEY;
   const prefix = useId();
   const [template, setTemplate] = useState<BaseTemplateState>(emptyTemplate());
   const [templates, setTemplates] = useState<any[]>([]);
@@ -98,7 +99,7 @@ const CreateBaseSetupView: React.FC<CreateBaseSetupViewProps> = ({
   // Load draft from localStorage
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(storageKey) ?? (selectedCar === TROPHY_TRUCK ? localStorage.getItem(STORAGE_KEY) : null);
       if (raw) {
         const parsed = JSON.parse(raw);
         const draftClass = parsed.template?.raceClass;
@@ -115,9 +116,11 @@ const CreateBaseSetupView: React.FC<CreateBaseSetupViewProps> = ({
   useEffect(() => {
     if (!loaded) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ template, editingId }));
+      if (!isOffroadClass(selectedCar) || template.raceClass === selectedCar) {
+        localStorage.setItem(storageKey, JSON.stringify({ template, editingId }));
+      }
     } catch {}
-  }, [template, editingId, loaded]);
+  }, [template, editingId, loaded, selectedCar, storageKey]);
 
   // Sync race class
   useEffect(() => {

@@ -14,7 +14,7 @@ import { TrackEditPage } from './views/TrackEditPage';
 import { CornerEditorPage } from './views/CornerEditorPage';
 import { SectorEditorPage } from './views/SectorEditorPage';
 import { getActiveClassState } from '@/lib/activeClass';
-import { canAccessOffroad, isOffroadClass } from '@/lib/offroadRally';
+import { canAccessOffroad, isOffroadBetaClass, isOffroadClass } from '@/lib/offroadRally';
 import { useBetaFeatures } from '@/hooks/useBetaFeatures';
 const StageRecordingPage = lazy(() => import('./StageRecordingPage'));
 
@@ -127,8 +127,9 @@ export default function TrackTracePage() {
   const offroadAccess = !!userId && canAccessOffroad(beta);
   const selection = useQuery({ queryKey: ['track_trace_active_vehicle', userId], enabled: offroadAccess,
     queryFn: ({ signal }) => getActiveClassState(signal), gcTime: 0, retry: false, refetchOnMount: 'always' });
-  if (offroadAccess && isOffroadClass(selection.data?.active_class)) return <Suspense fallback={<p role="status" className="p-5">Opening Stage Recording…</p>}>
-    <StageRecordingPage key={userId} userId={userId!} setupId={params.get('setup')} />
+  const raceClass = selection.data?.active_class;
+  if (offroadAccess && isOffroadBetaClass(raceClass)) return <Suspense fallback={<p role="status" className="p-5">Opening Stage Recording…</p>}>
+    <StageRecordingPage key={userId + ':' + raceClass} userId={userId!} raceClass={raceClass} setupId={params.get('setup')} />
   </Suspense>;
   if (stageRequested || (offroadAccess && selection.isPending)) return <main className="mx-auto max-w-4xl space-y-4 p-5">
     <Link to="/app" className="text-[#007DAE] underline">Back to OnlyFast</Link>
