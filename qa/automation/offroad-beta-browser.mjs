@@ -1,4 +1,4 @@
-// Mobile checks against the real app with a local-only, simulated backend and GPS.
+// Browser checks against the real app with a local-only, simulated backend and GPS.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile } from 'node:fs/promises';
@@ -26,6 +26,7 @@ if (!origin) {
 }
 assert.equal(new URL(origin).hostname, '127.0.0.1');
 const output = resolve(process.env.ONLYFAST_OFFROAD_OUTPUT || 'tmp/offroad-beta-screenshots');
+const [width, height] = (process.env.ONLYFAST_OFFROAD_VIEWPORT || '390x844').split('x').map(Number);
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.ONLYFAST_CHROME_PATH, channel: process.env.ONLYFAST_CHROME_PATH ? undefined : 'chrome', args: ['--no-proxy-server'] });
 const backend = 'https://mfzajhnfonrfuiwxgvhe.supabase.co';
@@ -38,7 +39,7 @@ async function fixture({ beta, onboarding = false }) {
   const state = { active_class: onboarding ? null : 'Dwarf Cars', active_discipline: 'dirt_oval', onboarding_step: onboarding ? 'discipline' : 'complete', tier: 'factory', unlimited: true, can_change: true };
   const tables = { race_setups: [], race_schedule: [], track_trace_stage_recordings: [] };
   const weekends = new Map();
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+  const context = await browser.newContext({ viewport: { width, height }, isMobile: width < 640, deviceScaleFactor: 1, reducedMotion: 'reduce' });
   await context.addInitScript(session => {
     localStorage.setItem('onlyfast_cookie_consent', 'declined');
     localStorage.setItem('onlyfast_analytics_consent_preview_v1', 'denied');
@@ -108,21 +109,32 @@ async function fixture({ beta, onboarding = false }) {
 }
 
 const capture = async (page, name, fullPage = false) => {
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${name} must fit the mobile viewport`);
+  await assertViewport(page, name);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await page.screenshot({ path: resolve(output, `${name}.png`), fullPage, timeout: 30000, animations: 'disabled',
     style: fullPage ? notebookCaptureStyle : undefined });
 };
-const notebookCaptureStyle = 'header.sticky, div.sticky:has(> button) { position: static !important; }';
-const captureSection = (section, name) => section.screenshot({
-  path: resolve(output, name + '.png'), style: notebookCaptureStyle,
-});
+const notebookCaptureStyle = `
+  header.sticky, nav[aria-label="Dashboard navigation"], div.sticky:has(> button), [aria-label="Save setup"] {
+    position: static !important;
+  }
+`;
+async function assertViewport(page, name) {
+  assert.ok(await page.evaluate(expected => document.documentElement.scrollWidth <= expected + 1, width), `${name} must fit the ${width}px viewport`);
+}
+async function captureSection(section, name) {
+  await assertViewport(section.page(), name);
+  await section.page().evaluate(() => document.activeElement?.blur());
+  await section.screenshot({ path: resolve(output, name + '.png'), style: notebookCaptureStyle, animations: 'disabled' });
+}
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const stage = (page, name) => page.getByRole('tab', { name, exact: true });
 const menu = (page, name) => page.getByRole('navigation', { name: 'App sections' }).getByRole('button', { name });
-const summary = (page, name) => page.locator('summary').filter({ hasText: new RegExp('^' + RegExp.escape(name) + '$') });
+const sectionTab = (page, name) => page.getByRole('tablist', { name: 'Setup sections' }).getByRole('tab', { name, exact: true });
+const cornerTab = (page, name) => page.getByRole('tablist', { name: 'Corner selection' }).getByRole('tab', { name, exact: true });
+const panel = (page, name) => page.getByRole('tabpanel', { name, exact: true });
 const setupValues = row => row.custom_fields.onlyfast_setup_library_v1.values;
-const lfRideTube = page => summary(page, 'Left Front (LF)').locator('..')
+const lfRideTube = page => panel(page, 'Left Front (LF)')
   .getByRole('group', { name: /^Bypass Compression/ }).getByLabel('Tube 1 — Ride Zone', { exact: true });
 
 async function switchVehicle(page, previous, next) {
@@ -146,9 +158,11 @@ async function createScheduleEvent(page) {
 
 async function fillVehicleNotebook(page, raceClass, prefix) {
   const buggy = raceClass === 'Class 10';
-  await page.getByRole('heading', { name: buggy ? 'Class 10 Setup Notebook' : 'Unlimited Trophy Truck Setup Notebook' }).waitFor();
+  const notebook = page.getByRole('region', { name: buggy ? 'Class 10 Setup Notebook' : 'Unlimited Trophy Truck Setup Notebook' });
+  await notebook.waitFor();
+  assert.equal(await notebook.locator('details, summary').count(), 0);
+  assert.equal(await sectionTab(page, 'General Chassis').getAttribute('aria-selected'), 'true');
   await capture(page, prefix + '-notebook', true);
-  await summary(page, 'General Chassis').click();
   for (const [label, value] of [['Left Front', '500.5'], ['Right Front', '600'], ['Left Rear', '700'], ['Right Rear', '800']]) {
     await page.getByLabel(label + ' Weight (lb)', { exact: true }).fill(value);
   }
@@ -157,36 +171,45 @@ async function fillVehicleNotebook(page, raceClass, prefix) {
   await page.getByLabel('Deep Sand', { exact: true }).check();
   await page.getByLabel('Rocky Wash', { exact: true }).check();
   await page.getByLabel('Custom Terrain Description').fill('Synthetic course notes');
-  await summary(page, 'General Chassis').click();
-  await summary(page, 'Four Corners').click();
-  const leftFront = summary(page, 'Left Front (LF)');
-  const corner = leftFront.locator('..');
-  await leftFront.click();
+  await captureSection(notebook, prefix + '-general');
+  await sectionTab(page, 'Four Corners').click();
+  const corner = panel(page, 'Left Front (LF)');
+  assert.equal(await cornerTab(page, 'Left Front (LF)').getAttribute('aria-selected'), 'true');
+  assert.equal(await corner.getByLabel('Static Camber (degrees)', { exact: true }).isEditable(), true);
   await corner.getByLabel('Static Camber (degrees)', { exact: true }).fill('-1.25');
-  await corner.getByRole('group', { name: /^Bypass Compression/ }).getByLabel('Tube 1 — Ride Zone', { exact: true }).fill('1/4');
+  await lfRideTube(page).fill('1/4');
   await button(corner, 'Add Compression Tube').click();
   await corner.getByLabel('Compression Tube 4', { exact: true }).fill('0.75');
   await corner.getByLabel('Coil-Over Nitrogen Pressure (PSI)', { exact: true }).fill('0');
-  await leftFront.click();
+  await captureSection(notebook, prefix + '-left-front');
+  await button(corner, 'Copy LF to RF').click();
+  await cornerTab(page, 'Right Front (RF)').click();
+  assert.equal(await panel(page, 'Right Front (RF)').getByLabel('Static Camber (degrees)', { exact: true }).inputValue(), '-1.25');
+  await cornerTab(page, 'Right Rear (RR)').click();
+  await panel(page, 'Right Rear (RR)').getByRole('group', { name: /^Bypass Compression/ }).waitFor();
+  await cornerTab(page, 'Left Rear (LR)').click();
   if (buggy) {
-    await summary(page, 'Left Rear (LR)').click();
-    const geometry = page.getByRole('group', { name: 'Independent Rear Suspension — Boxed Trailing Arm' }).first();
+    const geometry = panel(page, 'Left Rear (LR)').getByRole('group', { name: 'Independent Rear Suspension — Boxed Trailing Arm' });
     await geometry.getByLabel('CV Plunge Clearance at Full Droop (mm)').fill('0');
     await geometry.getByLabel('CV Operating Angle at Full Bump (optional) (degrees)').fill('N/A');
-    await captureSection(geometry, prefix + '-rear');
-    await summary(page, 'Left Rear (LR)').click();
-    assert.equal(await summary(page, 'Rear End & 4-Link Geometry').count(), 0);
+    assert.equal(await sectionTab(page, 'Rear End & 4-Link Geometry').count(), 0);
   } else {
-    const rear = summary(page, 'Rear End & 4-Link Geometry');
-    await rear.click();
-    await page.getByLabel('Lower Trailing Arm Length, Eye-to-Eye (in)').fill('32 1/4');
-    await captureSection(rear.locator('..'), prefix + '-rear');
-    await rear.click();
     assert.equal(await page.getByLabel('CV Plunge Clearance at Full Droop (mm)').count(), 0);
   }
-  await summary(page, 'Four Corners').click();
-  const drivetrain = summary(page, buggy ? 'Engine, Transaxle & Brakes' : 'Drivetrain & Brakes');
-  await drivetrain.click();
+  await captureSection(notebook, prefix + '-left-rear');
+  if (!buggy) {
+    await sectionTab(page, 'Rear End & 4-Link Geometry').click();
+    await page.getByLabel('Lower Trailing Arm Length, Eye-to-Eye (in)').fill('32 1/4');
+    await captureSection(notebook, prefix + '-four-link');
+  }
+  await sectionTab(page, buggy ? 'Sway Bar & Steering' : 'Thermal Management').click();
+  if (buggy) {
+    await page.getByRole('group', { name: 'Front Sway Bar' }).getByLabel('Bar Diameter (in)').fill('1 1/4');
+  } else {
+    await page.getByLabel('Engine Coolant Fan On Temperature (°F)', { exact: true }).fill('190');
+  }
+  await captureSection(notebook, prefix + (buggy ? '-sway-steering' : '-thermal'));
+  await sectionTab(page, buggy ? 'Engine, Transaxle & Brakes' : 'Drivetrain & Brakes').click();
   if (buggy) {
     await page.getByLabel('First Gear Ratio', { exact: true }).fill('2.5');
     await page.getByLabel('Fifth Gear Ratio', { exact: true }).fill('0.75');
@@ -197,8 +220,11 @@ async function fillVehicleNotebook(page, raceClass, prefix) {
     await page.getByLabel('Transmission Model', { exact: true }).fill('Synthetic transmission');
     assert.equal(await page.getByLabel('Transaxle Manufacturer / Model', { exact: true }).count(), 0);
   }
-  await captureSection(drivetrain.locator('..'), prefix + '-drivetrain');
-  await drivetrain.click();
+  await captureSection(notebook, prefix + '-drivetrain');
+  await sectionTab(page, 'Four Corners').click();
+  assert.equal(await cornerTab(page, 'Left Rear (LR)').getAttribute('aria-selected'), 'true');
+  await cornerTab(page, 'Left Front (LF)').click();
+  assert.equal(await lfRideTube(page).inputValue(), '1/4');
 }
 
 try {
@@ -211,6 +237,13 @@ try {
   await normal.page.goto(`${origin}/track-trace?mode=stage`);
   await normal.page.getByText('Stage Recording requires an authorized Offroad/Rally vehicle.').waitFor();
   await normal.context.close();
+
+  const dirt = await fixture({ beta: false });
+  await button(dirt.page, 'Open menu').click();
+  await menu(dirt.page, /^Base Setups/).click();
+  await dirt.page.getByRole('heading', { name: 'General Chassis', exact: true }).waitFor();
+  await capture(dirt.page, 'dirt-oval-comparison', true);
+  await dirt.context.close();
 
   const owner = await fixture({ beta: true, onboarding: true });
   const { page, state, tables } = owner;
@@ -252,6 +285,14 @@ try {
     assert.equal(setupValues(savedBase).offroad_lf_compression_1, '1/4');
     assert.equal(setupValues(savedBase).offroad_lf_coil_nitrogen, '0');
     assert.equal(setupValues(savedBase).offroad_lf_static_camber, '-1.25');
+    assert.equal(setupValues(savedBase).offroad_rf_static_camber, '-1.25');
+    if (buggy) {
+      assert.equal(setupValues(savedBase).offroad_front_bar_diameter, '1 1/4');
+      assert.equal(setupValues(savedBase).offroad_gear_1, '2.5');
+    } else {
+      assert.equal(setupValues(savedBase).offroad_coolant_fan_on, '190');
+      assert.equal(setupValues(savedBase).offroad_transmission_model, 'Synthetic transmission');
+    }
     if (!buggy) await createScheduleEvent(page);
     assert.equal(tables.race_schedule.length, 1);
     await button(page, 'Open menu').click();
@@ -262,8 +303,8 @@ try {
     await button(page, 'Choose Template').click();
     await page.getByRole('button', { name: new RegExp(baseName) }).click();
     await page.getByText('Applied base template: ' + baseName).waitFor();
-    await summary(page, 'Four Corners').click();
-    await summary(page, 'Left Front (LF)').click();
+    await sectionTab(page, 'Four Corners').click();
+    await cornerTab(page, 'Left Front (LF)').click();
     assert.equal(await lfRideTube(page).inputValue(), '1/4');
     await lfRideTube(page).fill('2.5');
     await page.getByLabel('Event or route name').fill('Simulated Desert Test');
@@ -294,6 +335,9 @@ try {
     await button(page, 'Continue Saved Setup').click();
     await stage(page, 'Stage 1').click();
     assert.equal(await page.getByLabel('Driver feedback for Stage 1').inputValue(), 'Simulated Stage 1 driver note');
+    await sectionTab(page, 'Four Corners').click();
+    await cornerTab(page, 'Left Front (LF)').click();
+    assert.equal(await lfRideTube(page).inputValue(), '2.5');
     await stage(page, 'Stage 2').click();
     assert.equal(await page.getByLabel('Driver feedback for Stage 2').inputValue(), 'Simulated Stage 2 driver note');
 
@@ -340,7 +384,7 @@ try {
   assert.equal(new Set(tables.race_setups.filter(row => row.session_label === 'Stage 1').map(row => row.race_weekend_id)).size, 2);
   assert.deepEqual(owner.errors, []);
   await owner.context.close();
-  console.log('Mobile browser passed both notebooks, class switching, independent stages on one event, and simulated recording, linking, and reopening in both classes.');
+  console.log(`${width}x${height} browser passed both notebooks, class switching, independent stages on one event, and simulated recording, linking, and reopening in both classes.`);
 } catch (error) {
   const page = browser.contexts().at(-1)?.pages().at(-1);
   if (page) {
