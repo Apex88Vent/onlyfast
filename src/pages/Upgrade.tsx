@@ -98,6 +98,9 @@ const Upgrade: React.FC = () => {
       {reviewUser === user.id ? <AppleReviewSubscriptions key={user.id} userId={user.id} onBack={goBack} />
         : <button className="m-6 text-sm underline" onClick={goBack}>Back to app</button>}
     </main>;
+    if (release.offering_selection) return <main className="membership-page min-h-screen bg-[#F5F5F7]">
+      <PlanSelection key={user.id} userId={user.id} onComplete={continueFree} onBack={goBack} />
+    </main>;
     return <main className="membership-page min-h-screen bg-[#F5F5F7]">
       {params.get('testPlans') === '1'
         ? <TestSubscriptionGate key={user.id} userId={user.id} onContinue={() => navigate('/', { replace: true })} onBack={goBack}>
