@@ -45,9 +45,10 @@ export async function claimSportsman2027(uid:string) {
   const session = await billingActionSession(uid);
   // No UID, plan, clock, receipt, eligibility or payment data is sent in the body.
   // Bind the mutation to its initiating account even if SDK identity changes during IO.
-  const r = productionBilling
-    ? await supabase.rpc('claim_onlyfast_2027_sportsman')
-    : await supabase.functions.invoke('claim-2027-sportsman-trial',{body:{},headers:{Authorization:'Bearer '+session.access_token}});
+  // Vite replaces this flag at build time so the Preview endpoint stays out of production assets.
+  const r = import.meta.env.ONLYFAST_2027_PREVIEW === true
+    ? await supabase.functions.invoke('claim-2027-sportsman-trial',{body:{},headers:{Authorization:'Bearer '+session.access_token}})
+    : await supabase.rpc('claim_onlyfast_2027_sportsman');
   await verifySession(uid);
   if(r.error)throw new Error('The Sportsman promotion could not be confirmed. Refresh before retrying.');
   return readBilling2027(uid);
