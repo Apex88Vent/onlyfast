@@ -1,5 +1,6 @@
-import { assertTestingBilling, mapRevenueCat2027, mapStripe2027, stripeInvoiceSubscription,
+import { assertTestingBilling, mapRevenueCat2027WithAppleOffer, mapStripe2027, stripeInvoiceSubscription,
   verifyStripe2027Signature, type RegistryProduct, type VerifiedSnapshot } from './subscription-catalog-2027.ts';
+import { appleProMonthly2027, type AppleOfferVerifier } from './billing2027-apple-offer.ts';
 import { authorizationMatches, webhookUserIds } from './revenuecat.ts';
 import { SANDBOX_PRO_TRIALS_2027, sandboxTrialEvidence2027, type SandboxTrialEvidence2027 } from './revenuecat-sandbox-2027.ts';
 
@@ -10,7 +11,8 @@ const headers = {'Content-Type':'application/json','Access-Control-Allow-Origin'
 const json = (value: unknown, status=200) => new Response(JSON.stringify(value),{status,headers});
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function billing2027Handler(action:'claim'|'sync'|'reconcile'|'revenuecat-webhook'|'stripe-webhook', env:Env, createClient:ClientFactory, fetcher:typeof fetch=fetch) {
+export function billing2027Handler(action:'claim'|'sync'|'reconcile'|'revenuecat-webhook'|'stripe-webhook', env:Env, createClient:ClientFactory,
+  fetcher:typeof fetch=fetch, verifyOffer?:AppleOfferVerifier) {
   return async (req:Request):Promise<Response> => {
     // Guard before authentication, database construction OR any provider request.
     try { assertTestingBilling(env); } catch { return json({error:'Testing billing infrastructure is not enabled.'},503); }
@@ -44,7 +46,8 @@ export function billing2027Handler(action:'claim'|'sync'|'reconcile'|'revenuecat
       if(!response.ok)throw new Error('PROVIDER_UNAVAILABLE');
       const body=await response.json(),original=body?.subscriber?.original_app_user_id;
       if(typeof original==='string'&&uuid.test(original)&&original!==uid)throw new Error('CROSS_ACCOUNT_NATIVE_ALIAS_REVIEW_REQUIRED');
-      const snapshot=mapRevenueCat2027(body,rows,Date.now(),{user_id:uid,evidence:[...previous,...(candidate?[candidate]:[])]});
+      const snapshot=await mapRevenueCat2027WithAppleOffer(body,rows,Date.now(),
+        {user_id:uid,evidence:[...previous,...(candidate?[candidate]:[])]},'sandbox',verifyOffer);
       const trials:SandboxTrialEvidence2027[]=candidate&&snapshot.subscriptions.some(s=>s.transaction_id===candidate.transaction_id &&
         rows.some(p=>p.id===s.registry_id&&p.product_id===candidate.product_id)&&s.trial_ends_at!==null)?[candidate]:[];
       return {snapshot,trials};
@@ -143,7 +146,9 @@ export function billing2027Handler(action:'claim'|'sync'|'reconcile'|'revenuecat
             product.product_id===event.product_id && s.transaction_id && s.transaction_id===String(event.transaction_id)) {
             if(typeof event.original_transaction_id==='string'&&event.original_transaction_id)s.lineage_id=event.original_transaction_id;
             if(event.type==='EXPIRATION' && s.status==='expired') s.billing_retry=false;
-            if(['INITIAL_PURCHASE','RENEWAL'].includes(event.type) && event.period_type==='NORMAL' && !event.offer_code &&
+            const appleTrialConversion=product.product_id===appleProMonthly2027 && event.type==='RENEWAL' &&
+              event.period_type==='TRIAL' && event.is_trial_conversion===true && s.status==='active';
+            if(['INITIAL_PURCHASE','RENEWAL'].includes(event.type) && (event.period_type==='NORMAL' || appleTrialConversion) && !event.offer_code &&
               Number.isFinite(event.price_in_purchased_currency)&&event.price_in_purchased_currency>0&&/^[A-Z]{3}$/.test(event.currency||'')) {
               s.price_amount=event.price_in_purchased_currency;s.currency=event.currency;s.price_unit='major';
             }

@@ -1,6 +1,7 @@
 import { billing2027Handler } from './billing2027-handlers.ts';
 import { authorizationMatches, webhookUserIds } from './revenuecat.ts';
-import { mapRevenueCat2027, type RegistryProduct, type VerifiedSubscription } from './subscription-catalog-2027.ts';
+import { mapRevenueCat2027WithAppleOffer, type RegistryProduct, type VerifiedSubscription } from './subscription-catalog-2027.ts';
+import type { AppleOfferVerifier } from './billing2027-apple-offer.ts';
 
 export const PRODUCTION_BILLING_URL = 'https://thpyjvwtfvfxiufchrxn.supabase.co';
 type Action = 'sync' | 'reconcile' | 'revenuecat-webhook';
@@ -18,8 +19,8 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 type AppleTrialVerifier = (env: Env, subscription: VerifiedSubscription, event: object) => Promise<object | null>;
 
 export function nativeBilling2027Handler(action: Action, env: Env, createClient: ClientFactory,
-  fetcher: typeof fetch = fetch, verifyAppleTrial?: AppleTrialVerifier) {
-  if (env('SUPABASE_URL') !== PRODUCTION_BILLING_URL) return billing2027Handler(action, env, createClient, fetcher);
+  fetcher: typeof fetch = fetch, verifyAppleTrial?: AppleTrialVerifier, verifyOffer?: AppleOfferVerifier) {
+  if (env('SUPABASE_URL') !== PRODUCTION_BILLING_URL) return billing2027Handler(action, env, createClient, fetcher, verifyOffer);
 
   return async (req: Request): Promise<Response> => {
     const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY');
@@ -90,7 +91,7 @@ export function nativeBilling2027Handler(action: Action, env: Env, createClient:
       if (!response.ok) throw new Error('PROVIDER_UNAVAILABLE');
       const body = await response.json();
       if (body?.subscriber?.original_app_user_id !== userId) return json({ error: 'Provider ownership requires review' }, 409);
-      const snapshot = mapRevenueCat2027(body, rows, Date.now(), null, 'production');
+      const snapshot = await mapRevenueCat2027WithAppleOffer(body, rows, Date.now(), null, 'production', verifyOffer);
       let appleTrial: VerifiedSubscription | undefined;
 
       if (event) {

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { nativeBilling2027Handler, PRODUCTION_BILLING_URL } from '../supabase/functions/_shared/billing2027-production.ts';
-import { mapRevenueCat2027, TESTING_BILLING_URL, type RegistryProduct } from '../supabase/functions/_shared/subscription-catalog-2027.ts';
+import { mapRevenueCat2027, mapRevenueCat2027WithAppleOffer, TESTING_BILLING_URL, type RegistryProduct } from '../supabase/functions/_shared/subscription-catalog-2027.ts';
+import { matchesTulsaOffer, type AppleOfferPurchase, type AppleOfferVerifier } from '../supabase/functions/_shared/billing2027-apple-offer.ts';
 
 const owner = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const other = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -35,7 +36,7 @@ const request = (authorization: string, body: object = {}) => new Request('https
 });
 
 function fixture(action: Parameters<typeof nativeBilling2027Handler>[0], settings: Record<string, string> = env,
-  subscriber = profile()) {
+  subscriber: object = profile(), registry = [appProduct], verifyOffer?: AppleOfferVerifier) {
   const applies: any[] = [];
   const fetched: string[] = [];
   const clients: string[] = [];
@@ -47,7 +48,7 @@ function fixture(action: Parameters<typeof nativeBilling2027Handler>[0], setting
         admin: { getUserById: async (id: string) => id === owner ? { data: { user: { id } } } : { error: { status: 404 } } },
       },
       rpc: async (name: string, args: any) => {
-        if (name === 'billing2027_registry') return { data: [appProduct] };
+        if (name === 'billing2027_registry') return { data: registry };
         if (name === 'get_onlyfast_2027_billing_status') {
           assert.equal(options.global.headers.Authorization, 'Bearer user-JWT');
           return { data: { user_id: owner, tier: 'pro' } };
@@ -61,7 +62,7 @@ function fixture(action: Parameters<typeof nativeBilling2027Handler>[0], setting
     assert.equal(new Headers(options?.headers).get('Authorization'), 'Bearer provider-fixture');
     fetched.push(String(input));
     return Response.json(subscriber);
-  });
+  }, undefined, verifyOffer);
   return { handler, applies, fetched, clients };
 }
 
@@ -122,4 +123,102 @@ test('production mapping rejects sandbox and unowned active receipts and checks 
   assert.throws(() => mapRevenueCat2027(trial, [intro], now, null, 'production'), /UNEXPECTED_INTRODUCTORY_TRIAL_TERMS/);
   trial.subscriber.subscriptions[sku].expires_date = new Date(Date.parse(start) + 14 * day).toISOString();
   assert.equal(mapRevenueCat2027(trial, [intro], now, null, 'production').subscriptions[0].status, 'trialing');
+});
+
+test('2027 Apple Pro Monthly offer uses the verified store period through sync, cancellation, expiry and paid renewal', async () => {
+  const product: RegistryProduct = { ...appProduct, id: 'prod6cb1efb920',
+    product_id: 'app.onlyfast.2027.pro_monthly', legacy: false, intro_days: 14 };
+  const base = profile();
+  const subscription = base.subscriber.subscriptions[sku];
+  subscription.store_transaction_id = '1000000000000137';
+  const subscriber = { ...base, subscriber: { ...base.subscriber, subscriptions: { [product.product_id]: subscription } } };
+  const entitlement = subscriber.subscriber.entitlements['OnlyFast Pro'];
+  entitlement.product_identifier = product.product_id;
+  const lookedUp: AppleOfferPurchase[] = [];
+  const signed = { bundleId: 'app.onlyfast', environment: 'Production', productId: product.product_id,
+    transactionId: subscription.store_transaction_id, purchaseDate: Date.parse(start), expiresDate: Date.parse(expiration),
+    inAppOwnershipType: 'PURCHASED', offerIdentifier: 'TULSA2027', offerType: 3, offerDiscountType: 'FREE_TRIAL',
+    offerPeriod: 'P1M', price: 0 };
+  const verifyOffer: AppleOfferVerifier = async purchase => {
+    lookedUp.push(purchase);
+    return matchesTulsaOffer(signed, purchase);
+  };
+  const { handler, applies } = fixture('revenuecat-webhook', env, subscriber, [product], verifyOffer);
+  const deliver = (type: string, period_type: string, offer_code: string | null, price_in_purchased_currency: number) =>
+    handler(request('Bearer webhook-fixture', { api_version: '1.0', event: { ...event, type, period_type, offer_code,
+      price_in_purchased_currency, product_id: product.product_id, transaction_id: subscription.store_transaction_id } }));
+
+  for (const period of ['normal', 'promotional', 'trial']) {
+    subscription.period_type = period;
+    assert.equal((await deliver('INITIAL_PURCHASE', period.toUpperCase(), 'TULSA2027', 0)).status, 200);
+    const verified = applies.at(-1).p_snapshot.subscriptions[0];
+    assert.deepEqual([verified.registry_id, verified.status, verified.expires_at, verified.will_renew],
+      [product.id, 'active', expiration, true]);
+    assert.equal(verified.trial_ends_at, null);
+    assert.equal(verified.price_amount, null);
+  }
+  assert.equal(lookedUp.length, 2);
+  const unverified = fixture('revenuecat-webhook', env, subscriber, [product], async () => false);
+  assert.equal((await unverified.handler(request('Bearer webhook-fixture', { api_version: '1.0', event: {
+    ...event, type: 'INITIAL_PURCHASE', period_type: 'TRIAL', offer_code: 'TULSA2027', product_id: product.product_id,
+    transaction_id: subscription.store_transaction_id } }))).status, 502);
+  assert.equal(unverified.applies.length, 0);
+
+  const sync = fixture('sync', env, subscriber, [product], verifyOffer);
+  assert.equal((await sync.handler(request('Bearer user-JWT'))).status, 200);
+  assert.equal(sync.applies[0].p_snapshot.subscriptions[0].status, 'active');
+  const reconcile = fixture('reconcile', env, subscriber, [product], verifyOffer);
+  assert.equal((await reconcile.handler(request('Bearer worker-fixture', { provider: 'revenuecat', user_id: owner }))).status, 200);
+  assert.equal(reconcile.applies[0].p_snapshot.subscriptions[0].status, 'active');
+  const canceled = { ...subscription, unsubscribe_detected_at: new Date(now).toISOString() };
+  subscriber.subscriber.subscriptions[product.product_id] = canceled;
+  assert.equal((await deliver('CANCELLATION', 'PROMOTIONAL', 'TULSA2027', 0)).status, 200);
+  assert.deepEqual([applies.at(-1).p_snapshot.subscriptions[0].status, applies.at(-1).p_snapshot.subscriptions[0].will_renew],
+    ['active', false]);
+  subscriber.request_date_ms = Date.parse(expiration);
+  assert.equal((await mapRevenueCat2027WithAppleOffer(subscriber, [product], subscriber.request_date_ms,
+    null, 'production', verifyOffer)).subscriptions[0].status, 'expired');
+
+  subscriber.request_date_ms = now;
+  subscriber.subscriber.subscriptions[product.product_id] = subscription;
+  subscription.period_type = 'normal';
+  subscription.store_transaction_id = 'first-paid-charge';
+  assert.equal((await deliver('RENEWAL', 'NORMAL', null, 7.99)).status, 200);
+  assert.equal(applies.at(-1).p_snapshot.subscriptions[0].price_amount, 7.99);
+  assert.equal(applies.at(-1).p_snapshot.subscriptions[0].confirmed_trial_conversion, undefined);
+
+  subscription.period_type = 'trial';
+  subscription.is_sandbox = true;
+  subscription.store_transaction_id = signed.transactionId;
+  const sandboxProduct: RegistryProduct = { ...product, environment: 'sandbox' };
+  const accelerated = Date.parse(start) + 300_000;
+  subscription.expires_date = new Date(accelerated).toISOString();
+  subscriber.request_date_ms = Date.parse(start) + 60_000;
+  const sandboxSignature = { ...signed, environment: 'Sandbox', expiresDate: accelerated };
+  const verifySandbox: AppleOfferVerifier = async purchase => matchesTulsaOffer(sandboxSignature, purchase);
+  const sandboxMapping = await mapRevenueCat2027WithAppleOffer(subscriber, [sandboxProduct], subscriber.request_date_ms,
+    null, 'sandbox', verifySandbox);
+  assert.equal(sandboxMapping.subscriptions[0].status, 'active');
+  subscription.period_type = 'promotional';
+  subscription.ownership_type = 'FAMILY_SHARED';
+  assert.throws(() => mapRevenueCat2027(subscriber, [sandboxProduct], subscriber.request_date_ms), /INVALID_PROVIDER_PURCHASE_STATE/);
+  const legacyPromo = profile();
+  legacyPromo.subscriber.subscriptions[sku].period_type = 'promotional';
+  assert.throws(() => mapRevenueCat2027(legacyPromo, [appProduct], now, null, 'production'), /INVALID_PROVIDER_PURCHASE_STATE/);
+});
+
+test('Apple offer verification binds the signed offer to the exact receipt and environment', () => {
+  const purchase: AppleOfferPurchase = { environment: 'production', transactionId: '1000000000000137',
+    purchasedAt: 1798850000000, expiresAt: 1801528400000, refunded: false };
+  const signed = { bundleId: 'app.onlyfast', environment: 'Production', productId: 'app.onlyfast.2027.pro_monthly',
+    transactionId: purchase.transactionId, purchaseDate: purchase.purchasedAt, expiresDate: purchase.expiresAt,
+    inAppOwnershipType: 'PURCHASED', offerIdentifier: 'TULSA2027', offerType: 3, offerDiscountType: 'FREE_TRIAL',
+    offerPeriod: 'P1M', price: 0 };
+  assert.equal(matchesTulsaOffer(signed, purchase), true);
+  for (const mismatch of [{ bundleId: 'other.app' }, { environment: 'Sandbox' }, { productId: sku }, { transactionId: '2' },
+    { purchaseDate: 2 }, { expiresDate: 3 }, { inAppOwnershipType: 'FAMILY_SHARED' }, { offerType: 1 },
+    { offerIdentifier: 'OTHER' }, { offerDiscountType: 'PAY_UP_FRONT' }, { offerPeriod: 'P2W' },
+    { price: 7990 }, { revocationDate: 1798850300000 }]) {
+    assert.equal(matchesTulsaOffer({ ...signed, ...mismatch }, purchase), false, JSON.stringify(mismatch));
+  }
 });
