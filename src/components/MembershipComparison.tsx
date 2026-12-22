@@ -18,7 +18,7 @@ const comparisonFeatures: { label: string; key: keyof TierLimits; kind?: 'ads' |
   { label: 'Multiple disciplines at once', key: 'maxCars', kind: 'vehicles' },
 ];
 
-export default function MembershipComparison({ catalog2027 = false, plans = PLANS }: { catalog2027?: boolean; plans?: PlanMeta[] }) {
+export default function MembershipComparison({ catalog2027 = false, plans = PLANS, children }: { catalog2027?: boolean; plans?: PlanMeta[]; children?: React.ReactNode }) {
   const features = catalog2027 ? comparisonFeatures.map(feature => feature.key === 'timingUploadsPerMonth'
     ? { ...feature, label: 'Timing scans / race weekend', key: 'timingUploadsPerRaceWeekend' as const, kind: 'weekend' as const }
     : feature).concat([{ label: 'Track Trace recording', key: 'onlyLapsEnabled' }]) : comparisonFeatures;
@@ -52,12 +52,13 @@ export default function MembershipComparison({ catalog2027 = false, plans = PLAN
       </div>)}
     </div>
     {catalog2027 ? <>
-      <p className="mt-4 text-xs text-[#6B7280]">Sportsman and Pro use one active car class. Factory includes all Pro functionality across unlimited supported classes. Upcoming disciplines remain unavailable.</p>
-      <p className="mt-2 text-xs text-[#6B7280]">Sportsman retains permanent archives; Pro or Factory is required to access or restore their contents. Locked active setups count toward active-slot limits. Downgrading never deletes saved setups or telemetry.</p>
+      <p className="mt-4 text-xs text-[#6B7280]">Sportsman and Pro use one active car class. Factory includes Pro across unlimited supported classes.</p>
+      <p className="mt-2 text-xs text-[#6B7280]">Pro or Factory is required to open or restore archives. Locked active setups count toward active slots.</p>
     </> : <>
     <p className="mt-4 text-xs text-[#6B7280]">Rookie and Pro use one active car/class at a time. The existing vehicle change rules still apply. Teams covers all supported disciplines; upcoming disciplines remain unavailable.</p>
     <p className="mt-2 text-xs text-[#6B7280]">Rookie includes ads, two timing uploads per month and one Setup Assist per race weekend. Its two race weekend saves lock for editing after 48 hours; saved setups remain viewable.</p>
     <p className="mt-2 text-xs text-[#6B7280]">Setup export, leaderboard uploads and badges, and advanced profiles are locked on Rookie. Pro and Teams unlock them, with no 48-hour editing lock.</p>
     </>}
+    {children}
   </details>;
 }

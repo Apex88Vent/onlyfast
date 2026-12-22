@@ -76,10 +76,10 @@ const button = (v: any, label: string) => v.root.findAllByType('button').find((b
 
 test('2027 acquisition shows exactly Sportsman, Pro, Factory and canonical prices; no Rookie/Teams choice', () => mounted(async (h, mount) => {
   const v = await mount(h.components.Subscription2027PlanCards);
-  assert.deepEqual(v.root.findAllByType('article').map((n: any) => n.props['data-plan']), ['sportsman', 'pro', 'factory']);
+  assert.deepEqual(v.root.findAllByType('article').map((n: any) => n.props['data-plan']), ['factory', 'pro', 'sportsman']);
   const s = text(v.toJSON()); for (const price of ['$4.99', '$7.99', '$14.99', '$60/year']) assert(s.includes(price));
   assert(!s.includes('Rookie')); assert(!s.includes('Teams'));
-  assert.equal(v.root.findAllByProps({ 'data-plan-action': true }).length, 3);
+  assert.equal(v.root.findAllByProps({ 'data-plan-action': true }).length, 1);
   assert(v.root.findAllByProps({ 'data-plan-action': true }).every((n: any) => n.props.disabled));
 }));
 
@@ -95,6 +95,8 @@ test('signed-in QA plan and account screens reach the stock flow and refresh onl
   });
   const v = await mount(h.components.default, { userId: uid });
   assert(button(v, 'Open sandbox store plans'));
+  assert.equal(v.root.findAllByProps({ 'data-plan-action': true }).length, 1);
+  assert.equal(v.root.findAllByType('button').filter((b: any) => text(b) === 'Restore Purchases').length, 1);
   await act(async () => { button(v, 'Open sandbox store plans').props.onClick(); button(v, 'Open sandbox store plans').props.onClick(); });
   assert.deepEqual(h.calls, ['purchase']);
   assert.match(text(v.toJSON()), /Server verification pending/);
@@ -102,13 +104,21 @@ test('signed-in QA plan and account screens reach the stock flow and refresh onl
   assert.deepEqual(h.calls, ['purchase', 'refresh', 'membership-read']);
   assert.match(text(v.toJSON()), /Server confirmed Pro/);
   const account = await mount(h.components.default, { userId: uid, variant: 'account' });
-  await act(async () => button(account, 'Restore sandbox purchases').props.onClick());
+  assert.equal(account.root.findAllByType('button').filter((b: any) => text(b) === 'Restore Purchases').length, 1);
+  assert.equal(account.root.findAllByType('a').filter((a: any) => a.props.href === '/upgrade').length, 1);
+  assert.equal(account.root.findAllByType('select').length, 0);
+  await act(async () => button(account, 'Check subscription').props.onClick());
+  assert.deepEqual(h.calls.slice(-2), ['refresh', 'membership-read']);
+  await act(async () => button(account, 'Restore Purchases').props.onClick());
   assert.deepEqual(h.calls.slice(-2), ['restore', 'membership-read']);
+  h.setStoreAction(async () => ({ message: 'Use Verify store access before trying another store action.', verified: false }));
+  await act(async () => button(account, 'Restore Purchases').props.onClick());
+  assert.match(text(account.toJSON()), /Use Check subscription before trying another store action/);
 }));
 
 test('Pro annual selection changes the actual card period and amount, without changing other prices or access', () => mounted(async (h, mount) => {
   const v = await mount(h.components.Subscription2027PlanCards);
-  await act(async () => button(v, 'Pro annual — $60/year').props.onClick());
+  await act(async () => button(v, 'Annual $60/year').props.onClick());
   const pro = v.root.findByProps({ 'data-plan': 'pro' });
   assert.match(text(pro), /\$60\/year/); assert(!text(pro).includes('$60/month'));
   assert.match(text(v.root.findByProps({ 'data-plan': 'sportsman' })), /\$4.99\/month/);
@@ -118,16 +128,26 @@ test('Pro annual selection changes the actual card period and amount, without ch
 test('trial terms are explicitly conditional on provider eligibility and actual localized authorization', () => mounted(async (h, mount) => {
   const v = await mount(h.components.Subscription2027PlanCards);
   const pro = text(v.root.findByProps({ 'data-plan': 'pro' }));
-  assert.match(pro, /14 days free for eligible new subscribers/); assert.match(pro, /provider determines eligibility/); assert.match(pro, /does not claim a trial/);
-  assert.match(text(v.toJSON()), /Existing subscribers keep their original provider renewal terms/);
+  assert.match(pro, /14 days free for eligible new subscribers, then \$7.99\/month/);
+  const disclosure = text(v.toJSON());
+  assert.match(disclosure, /Your store shows localized prices and determines trial eligibility/);
+  assert.match(disclosure, /Subscriptions renew automatically unless canceled in your store/);
+  assert.match(disclosure, /Existing subscribers keep their original renewal terms/);
+  assert.deepEqual(v.root.findAllByType('a').map((a: any) => a.props.href), ['/privacy-policy', '/terms-of-service']);
+  assert.deepEqual(h.calls, []);
 }));
 
 test('Sportsman restrictions, Pro/Factory telemetry and additional comparison features derive from canonical limits', () => mounted(async (h, mount) => {
   const v = await mount(h.components.Subscription2027PlanCards);
   const s = text(v.root.findByProps({ 'data-plan': 'sportsman' }));
-  for (const phrase of ['One selected racing car class', '2 active base setups', '5 active regular setup slots', '48-hour', '2 timing scans per race weekend', '1 Setup Assist per race weekend', 'Track Trace locked', 'No advertisements']) assert(s.includes(phrase), phrase);
-  for (const tier of ['pro', 'factory']) { const t = text(v.root.findByProps({ 'data-plan': tier })); assert.match(t, /Full Track Trace Telemetry access/); assert.match(t, /Unlimited timing scans/); }
+  for (const phrase of ['One active car class', '2 active base setups', '5 active race setup slots', '48-hour', '2 timing scans', '1 Setup Assist per race weekend']) assert(s.includes(phrase), phrase);
+  const pro = text(v.root.findByProps({ 'data-plan': 'pro' }));
+  assert.match(pro, /Track Trace telemetry/); assert.match(pro, /Unlimited timing scans/);
+  assert.match(text(v.root.findByProps({ 'data-plan': 'factory' })), /Everything in Pro/);
+  const trackTrace = v.root.findAllByProps({ role: 'row' }).find((row: any) => text(row).startsWith('Track Trace recording'));
+  assert.deepEqual(trackTrace.findAllByProps({ role: 'cell' }).map(text), ['FactoryIncluded', 'ProIncluded', 'SportsmanLocked']);
   const all = text(v.toJSON()); for (const feature of ['Setup export', 'Leaderboard badges', 'Advanced profile', 'Timing scans / race weekend']) assert(all.includes(feature));
+  assert.match(all, /Ad-free on all plans/);
   assert(!all.includes('Timing uploads / month'));
 }));
 
@@ -135,8 +155,11 @@ for (const plan of ['pro', 'teams']) test(`existing ${plan} keeps provider ident
   const legacy = { user_id: uid, plan, status: 'active', subscription_source: 'revenuecat', revenuecat_store: 'app_store', revenuecat_expires_at: '2027-02-01T20:00:00Z' };
   const original = structuredClone(legacy);
   const v = await mount(h.components.Subscription2027Management, { state: { ...base, tier: plan === 'teams' ? 'team' : 'pro' }, serverNow: Date.parse(base.server_now), legacy });
-  const s = text(v.toJSON()); assert(s.includes(plan === 'teams' ? 'Factory' : 'Pro')); assert.match(s, new RegExp('Original provider plan: ' + (plan === 'teams' ? 'Teams' : 'Pro'))); assert(!s.includes('free Rookie'));
-  assert.equal(v.root.findByType('a').props.href, 'https://apps.apple.com/account/subscriptions'); assert(!s.includes('$7.99')); assert.match(s, /Not supplied by provider/); assert.deepEqual(legacy, original);
+  const s = text(v.toJSON());
+  assert(s.includes(plan === 'teams' ? 'Factory' : 'Pro'));
+  if (plan === 'teams') assert.match(s, /Original plan · Teams/);
+  assert(!s.includes('free Rookie'));
+  assert.equal(v.root.findByType('a').props.href, 'https://apps.apple.com/account/subscriptions'); assert(!s.includes('$7.99')); assert.doesNotMatch(s, /Monthly|Annual/); assert.deepEqual(legacy, original);
 }));
 
 test('verified expiration overrides legacy paid display and grandfather/renewal evidence is never fabricated', () => mounted(async (h, mount) => {
@@ -146,7 +169,7 @@ test('verified expiration overrides legacy paid display and grandfather/renewal 
 
 test('verified annual trial, canceled renewal and grandfather date are displayed from server facts', () => mounted(async (h, mount) => {
   const v = await mount(h.components.Subscription2027Management, { state: { ...base, tier: 'pro', interval: 'year', trial_ends_at: '2027-02-01T20:00:00Z', will_renew: false, grandfathered: true, protection_ends_at: '2028-01-01T08:00:00Z' }, serverNow: Date.parse(base.server_now) });
-  const s = text(v.toJSON()); assert.match(s, /Annual/); assert.match(s, /Provider-authorized introductory trial/); assert.match(s, /Renewal is canceled/); assert.match(s, /protected through/); assert(!s.includes('$60'));
+  const s = text(v.toJSON()); assert.match(s, /Annual/); assert.match(s, /Trial ends/); assert.match(s, /Renewal is canceled/); assert.match(s, /protected through/); assert(!s.includes('$60'));
 }));
 
 test('continuous legacy Pro protection has no calendar end and never quotes a catalog renewal price', () => mounted(async (h, mount) => {
@@ -175,13 +198,15 @@ test('promotion double clicks make one claim and do not automatically initiate b
   h.bundle.billing = { ...base, tier: 'rookie', claim_eligible: true };
   const v = await mount(h.components.default, { userId: uid }); const claim = button(v, 'Claim your 30 days of Sportsman');
   await act(async () => { void claim.props.onClick(); void claim.props.onClick(); });
-  assert.equal(h.calls.filter(x => x === 'claim').length, 1); assert.match(text(v.toJSON()), /30-day Sportsman promotion/); assert(!button(v, 'Claim your 30 days of Sportsman'));
+  assert.equal(h.calls.filter(x => x === 'claim').length, 1); assert.equal(text(v.root.findByProps({ 'aria-label': 'Current membership' })), 'Current membership Sportsman'); assert(!button(v, 'Claim your 30 days of Sportsman'));
+  const account = await mount(h.components.default, { userId: uid, variant: 'account' });
+  assert.match(text(account.toJSON()), /30-day Sportsman promotion/);
 }));
 
-for (const [tier, targets] of [['sportsman', ['pro', 'factory']], ['pro', ['sportsman', 'factory']], ['factory', ['sportsman', 'pro']]] as const) test(`${tier}: both plan-change destinations are comparisons only, with retention and downgrade guidance`, () => mounted(async (h, mount) => {
+for (const [tier, targets] of [['sportsman', ['factory', 'pro']], ['pro', ['factory', 'sportsman']], ['factory', ['pro', 'sportsman']]] as const) test(`${tier}: both plan-change destinations are comparisons only, with retention and downgrade guidance`, () => mounted(async (h, mount) => {
   const v = await mount(h.components.Subscription2027Changes, { tier });
   assert.deepEqual(v.root.findAllByType('option').slice(1).map((o: any) => o.props.value), targets);
-  for (const target of targets) { await act(async () => v.root.findByType('select').props.onChange({ target: { value: target } })); assert(button(v, 'Plan changes unavailable in testing').props.disabled); if (tier === 'factory') assert.match(text(v.toJSON()), /select one active car class/); if (target === 'sportsman') assert.match(text(v.toJSON()), /setups and telemetry are retained/); }
+  for (const target of targets) { await act(async () => v.root.findByType('select').props.onChange({ target: { value: target } })); assert.match(text(v.toJSON()), /Preview only/); assert.equal(v.root.findAllByType('button').length, 0); if (tier === 'factory') assert.match(text(v.toJSON()), /select one active car class/); if (target === 'sportsman') assert.match(text(v.toJSON()), /setups and telemetry are retained/); }
   assert.deepEqual(h.calls, []);
 }));
 
@@ -212,16 +237,16 @@ test('late A-to-B-to-A results and sign-out cannot restore old subscription stat
   await act(async () => { h.switchUser(other); v.update(React.createElement(h.components.default, { userId: other })); });
   await act(async () => { h.switchUser(uid); v.update(React.createElement(h.components.default, { userId: uid })); });
   await act(async () => resolveOld({ ...h.bundle, billing: { ...base, tier: 'factory' } }));
-  const management = v.root.findByProps({ 'aria-label': '2027 subscription management' }); assert.equal(text(management.findAllByType('dd')[0]), 'Sportsman');
-  await act(async () => h.switchUser('')); assert.equal(v.root.findAllByProps({ 'aria-label': '2027 subscription management' }).length, 0);
+  const membership = v.root.findByProps({ 'aria-label': 'Current membership' }); assert.match(text(membership), /Sportsman$/);
+  await act(async () => h.switchUser('')); assert.equal(v.root.findAllByProps({ 'aria-label': 'Current membership' }).length, 0);
 }));
 
 test('native restoration is visibly held and web cannot initiate a native purchase or external checkout', () => mounted(async (h, mount) => {
   h.native = true; h.bundle.billing = { ...base, provider: 'stripe' };
   const v = await mount(h.components.default, { userId: uid, variant: 'account' });
-  assert(button(v, 'Restore purchases unavailable in testing').props.disabled); assert.match(text(v.toJSON()), /External web checkout remains unavailable inside the native app/);
+  assert(button(v, 'Restore Purchases').props.disabled); assert.match(text(v.toJSON()), /Manage your web subscription in browser Account Settings/);
   h.native = false; await act(async () => v.update(React.createElement(h.components.default, { userId: uid, variant: 'account' })));
-  assert(!button(v, 'Restore purchases unavailable in testing')); assert(!v.root.findAllByType('a').some((n: any) => /stripe|checkout/i.test(n.props.href))); assert.deepEqual(h.calls, []);
+  assert(!button(v, 'Restore Purchases')); assert(!v.root.findAllByType('a').some((n: any) => /stripe|checkout/i.test(n.props.href))); assert.deepEqual(h.calls, []);
 }));
 
 test('2027 PlanSelection replaces the legacy selector instead of appending duplicate acquisition choices', () => mounted(async (h, mount) => {
@@ -238,7 +263,7 @@ test('native pricing renders the 2027 selector when offering selection is active
   h.native = true;
   h.offeringSelection = true;
   const v = await mount(h.load('pages/Upgrade.tsx').default);
-  assert.deepEqual(v.root.findAllByType('article').map((node: any) => node.props['data-plan']), ['sportsman', 'pro', 'factory']);
+  assert.deepEqual(v.root.findAllByType('article').map((node: any) => node.props['data-plan']), ['factory', 'pro', 'sportsman']);
   assert(button(v, 'Continue with current access'));
   assert(!button(v, 'Open store subscriptions'));
 }));
@@ -308,7 +333,10 @@ for (const [action, endpoint] of [
 test('canonical provider state never borrows a stale historical store or expiration from another source', () => mounted(async (h, mount) => {
   const legacy = { user_id: uid, plan: 'teams', subscription_source: 'revenuecat', revenuecat_store: 'app_store', revenuecat_expires_at: '2020-01-01T00:00:00Z' };
   const v = await mount(h.components.Subscription2027Management, { state: { ...base, tier: 'pro', provider: 'stripe', store: 'stripe' }, serverNow: Date.parse(base.server_now), legacy });
-  const s = text(v.toJSON()); assert.match(s, /Stripe web/); assert.match(s, /date has not been supplied/); assert(!s.includes('2020')); assert.equal(v.root.findAllByType('a').length, 0);
+  const s = text(v.toJSON());
+  assert.match(s, /Manage your web subscription in browser Account Settings/);
+  assert.doesNotMatch(s, /2020|Access ended|Access through|App Store/);
+  assert.equal(v.root.findAllByType('a').length, 0);
 }));
 
 test('signed-out pricing renders exactly three plans without dereferencing a missing account or reading account data', () => mounted(async (h, mount) => {

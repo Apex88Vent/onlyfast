@@ -49,6 +49,18 @@
 .membership-disclosures { max-width: 55rem; margin: 1rem auto 0; color: #4b5563; font-size: .75rem; line-height: 1.5; text-align: center; }
 .membership-disclosures p + p { margin-top: .5rem; }
 .membership-page { background: #f5f5f7; padding: max(1.25rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1.5rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+.membership-plans--compact { gap: .65rem; }
+.membership-plans--compact .membership-card { padding: .85rem; }
+.membership-plans--compact .membership-card--pro { padding: calc(.85rem - 1px); }
+.membership-plans--compact .membership-card h3 { font-size: 1.25rem; }
+.membership-plans--compact .membership-card__price { font-size: 1.25rem; }
+.membership-plans--compact .membership-card__heading,
+.membership-plans--compact .membership-card__description { min-height: 0; }
+.membership-plans--compact .membership-card__features { gap: .2rem; margin-bottom: 0; }
+.membership-plans--compact .membership-card--pro .membership-card__features { margin-bottom: .65rem; }
+.membership-plans--compact .membership-card__features svg { width: 1rem; height: 1rem; }
+.membership-plans--compact .membership-card__description:empty,
+.membership-plans--compact .membership-card__support:empty { display: none; }
 @media (min-width: 1024px) {
   .membership-plans { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
   .membership-card { padding: 1.25rem; }
