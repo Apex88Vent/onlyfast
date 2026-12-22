@@ -15,6 +15,8 @@ const text = (n: any): string => n == null ? '' : typeof n === 'string' ? n : (A
 function harness() {
   let current = uid, native = false, nativeQa = false;
   let offeringSelection = false;
+  let reviewRequested = false;
+  let reviewGrant: string | null = null;
   let storeAction = async (_id: string, _action: string) => ({ message: 'Server verification pending', verified: false });
   let bundle: any = { billing: { ...base }, legacy: null, access: { tier: 'sportsman', selection_required: false, active_class: 'Dwarf Cars' } };
   let read: (id: string) => Promise<any> = async id => { assert.equal(id, current); return structuredClone(bundle); };
@@ -30,6 +32,7 @@ function harness() {
     '@/lib/nativeEnvironment': { isNative2027QaContext: () => nativeQa, nativePlatform: () => null },
     '@/lib/nativePurchases': { nativePurchasesEnabled: false },
     '@/hooks/useRelease2027Controls': { useRelease2027Controls: () => ({ offering_selection: offeringSelection }) },
+    '@/lib/appleReviewBilling': { canUseAppleReviewBilling: async (id: string) => id === reviewGrant },
     '@/lib/native2027Billing': { runNative2027Billing: (id: string, action: string) => storeAction(id, action) },
     '@/lib/activeClass': { changeActiveClass: async (car: string, id: string) => { assert.equal(id, current); calls.push('class:' + car); if (failClass) throw Error('Class not confirmed'); bundle.access = { ...bundle.access, active_class: car, selection_required: false }; } },
     '@/lib/setupLibraryAccess': { getDisciplineSetupClasses: (category: string) => category === 'dirt_oval' ? ['Dwarf Cars', 'Modified'] : [] },
@@ -40,7 +43,8 @@ function harness() {
     './AnalyticsPrivacyControl': { default: () => null, __esModule: true },
     './ClassArtwork': { default: () => React.createElement('span', {}, 'Class artwork'), __esModule: true },
     '@/components/AuthModal': { default: () => null, __esModule: true },
-    'react-router-dom': { useNavigate: () => (to: string) => calls.push('navigate:' + to), useSearchParams: () => [new URLSearchParams()], Link: ({ to, children, ...props }: any) => React.createElement('a', { href: to, ...props }, children) },
+    '@/components/AppleReviewSubscriptions': { default: ({ userId }: { userId: string }) => React.createElement('section', { 'data-review-user': userId }), __esModule: true },
+    'react-router-dom': { useNavigate: () => (to: string) => calls.push('navigate:' + to), useSearchParams: () => [new URLSearchParams(reviewRequested ? 'appleReview=1' : '')], Link: ({ to, children, ...props }: any) => React.createElement('a', { href: to, ...props }, children) },
   };
   function load(file: string): any {
     if (cache.has(file)) return cache.get(file);
@@ -62,7 +66,7 @@ function harness() {
     cache.set(file, mod.exports); return mod.exports;
   }
   const components = load('components/Subscription2027Plans.tsx');
-  return { components, load, calls, user, supabase, setRead: (fn: typeof read) => { read = fn; }, get bundle() { return bundle; }, set bundle(value: any) { bundle = value; }, set native(value: boolean) { native = value; }, set failClaim(value: boolean) { failClaim = value; }, set failClass(value: boolean) { failClass = value; }, set nativeQa(value: boolean) { nativeQa = value; }, set offeringSelection(value: boolean) { offeringSelection = value; }, setStoreAction(fn: typeof storeAction) { storeAction = fn; }, switchUser(id: string) { current = id; for (const cb of auth) cb('SIGNED_IN', id ? { user: user() } : null); } };
+  return { components, load, calls, user, supabase, setRead: (fn: typeof read) => { read = fn; }, get bundle() { return bundle; }, set bundle(value: any) { bundle = value; }, set native(value: boolean) { native = value; }, set failClaim(value: boolean) { failClaim = value; }, set failClass(value: boolean) { failClass = value; }, set nativeQa(value: boolean) { nativeQa = value; }, set offeringSelection(value: boolean) { offeringSelection = value; }, requestReview(id: string | null) { reviewRequested = true; reviewGrant = id; }, setStoreAction(fn: typeof storeAction) { storeAction = fn; }, switchUser(id: string) { current = id; for (const cb of auth) cb('SIGNED_IN', id ? { user: user() } : null); } };
 }
 async function mounted(run: (h: ReturnType<typeof harness>, mount: (Component: any, props?: any) => Promise<any>) => Promise<void>) {
   const saved = ['window', 'document'].map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const);
@@ -73,6 +77,17 @@ async function mounted(run: (h: ReturnType<typeof harness>, mount: (Component: a
   finally { try { await act(async () => { for (const v of views) v.unmount(); }); } finally { for (const [name, descriptor] of saved) { if (descriptor) Object.defineProperty(globalThis, name, descriptor); else Reflect.deleteProperty(globalThis, name); } } }
 }
 const button = (v: any, label: string) => v.root.findAllByType('button').find((b: any) => text(b) === label);
+
+test('Apple review pricing requires the signed-in account grant while launch offering is held', () => mounted(async (h, mount) => {
+  h.native = true;
+  h.requestReview(uid);
+  const view = await mount(h.load('pages/Upgrade.tsx').default);
+  assert.equal(view.root.findAllByProps({ 'data-review-user': uid }).length, 1);
+  await act(async () => h.switchUser(other));
+  assert.equal(view.root.findAllByProps({ 'data-review-user': uid }).length, 0);
+  assert.equal(view.root.findAllByProps({ 'data-review-user': other }).length, 0);
+  assert(button(view, 'Back to app'));
+}));
 
 test('2027 acquisition shows exactly Sportsman, Pro, Factory and canonical prices; no Rookie/Teams choice', () => mounted(async (h, mount) => {
   const v = await mount(h.components.Subscription2027PlanCards);

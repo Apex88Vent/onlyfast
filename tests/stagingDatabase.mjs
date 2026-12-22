@@ -84,7 +84,7 @@ test('staging baseline refuses existing Auth accounts even when public schema is
   } finally { await db.close(); }
 });
 
-test('all staged migrations rebuild 23 application tables from empty Auth and preserve billing boundaries', async () => {
+test('all staged migrations rebuild 24 application tables from empty Auth and preserve billing boundaries', async () => {
   const db = new PGlite();
   try {
     await platform(db);
@@ -95,7 +95,8 @@ test('all staged migrations rebuild 23 application tables from empty Auth and pr
     }
     assert.equal((await db.query('select count(*)::int as n from auth.users')).rows[0].n, 0);
     const tables = (await db.query("select c.relname,c.relrowsecurity from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r'")).rows;
-    assert.equal(tables.length, 23);
+    assert.equal(tables.length, 24);
+    assert.ok(tables.some(table => table.relname === 'race_seasons'), 'the staged season migration is included');
     assert.ok(tables.every(t => t.relrowsecurity));
     const expected = JSON.parse(await read('supabase/staging/schema-expectations.json'));
     for (const table of expected.tables) {
@@ -108,7 +109,7 @@ test('all staged migrations rebuild 23 application tables from empty Auth and pr
     }
     assert.equal((await db.query("select attidentity from pg_attribute where attrelid='public.onlylaps_telemetry_samples'::regclass and attname='id'")).rows[0].attidentity, 'd');
     assert.deepEqual((await db.query('select jobname,schedule,command from cron.test_jobs')).rows, [{ jobname: 'onlyfast-expire-revenuecat', schedule: '* * * * *', command: 'select public.onlyfast_expire_revenuecat()' }]);
-    for (const name of ['user_subscriptions','beta_tester_accounts','user_feature_flags','onlylaps_telemetry_samples','revenuecat_webhook_events']) {
+    for (const name of ['user_subscriptions','beta_tester_accounts','user_feature_flags','onlylaps_telemetry_samples','revenuecat_webhook_events','race_seasons']) {
       assert.equal((await db.query(`select count(*)::int as n from public.${name}`)).rows[0].n, 0, 'no customer/account data seeded');
     }
     // Verify account-specific migrations really are unsuitable for an empty Auth database.
