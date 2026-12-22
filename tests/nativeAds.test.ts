@@ -3,6 +3,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import * as trusted from '../src/lib/trustedMembership.ts';
+import type { Billing2027Status } from '../src/lib/billing2027State.ts';
 import * as environment from '../src/lib/nativeEnvironment.ts';
 import * as bannerSafety from '../src/lib/nativeBannerSafety.ts';
 import * as adsMode from '../src/lib/nativeAdsMode.ts';
@@ -72,6 +73,29 @@ test('unknown subscription plans are ambiguous for advertising without changing 
   trusted.setTrustedAuthorization('a', paid('unknown'), {});
   assert.equal(ads.shouldShowAds({ id: 'a' }), false);
   assert.equal(trusted.getTrustedMembership()?.membership_tier, 'rookie');
+});
+
+test('2027 billing keeps Sportsman, Pro, Factory, and read-only accounts ad-free', () => {
+  const now = new Date();
+  const expires = new Date(now.getTime() + 60_000).toISOString();
+  const billing: Billing2027Status = {
+    version: 1, user_id: 'a', server_now: now.toISOString(), tier: 'rookie', valid_until: null,
+    provider: null, store: null, interval: null, status: null, expires_at: null, trial_ends_at: null,
+    will_renew: null, promo_claimed_at: null, promo_expires_at: null,
+    claim_window_start: expires, claim_window_end: expires, claim_eligible: false,
+    grandfathered: false, protection_status: null, protection_ends_at: null,
+  };
+  for (const tier of ['sportsman', 'pro', 'factory', 'unsubscribed'] as const) {
+    trusted.setTrustedAuthorization('a', null, {}, null, tier, { ...billing, tier });
+    assert.equal(ads.shouldShowAds({ id: 'a' }), false, tier);
+    assert.equal(trusted.getTrustedAdvertisingMembership('a', Date.now(), false), null, tier);
+  }
+  trusted.setTrustedAuthorization('a', null, {}, 'rookie', 'rookie', {
+    ...billing, provider: 'revenuecat', status: 'active', expires_at: expires,
+  });
+  assert.equal(ads.shouldShowAds({ id: 'a' }), false, 'a verified receipt survives a Rookie test override');
+  trusted.setTrustedAuthorization('a', null, {}, null, 'rookie', billing);
+  assert.equal(ads.shouldShowAds({ id: 'a' }), true, 'verified Rookie retains its existing ad eligibility');
 });
 
 async function fixture(storage = new Map<string, string>(), useTrustedMembership = false,
