@@ -7,11 +7,12 @@ import LegalModal from './LegalModal';
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onAuthenticated?: () => void;
 }
 
 type AuthMode = 'login' | 'signup' | 'reset';
 
-const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
+const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAuthenticated = onClose }) => {
   const [mode, setMode] = useState<AuthMode>('login');
   const [email, setEmail] = useState('');
   const [nickname, setNickname] = useState('');
@@ -142,13 +143,13 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
         if (data?.session) {
           setTimeout(() => {
             window.dispatchEvent(new CustomEvent('onlyfast-menu', { detail: { action: 'home' } }));
-            onClose();
+            onAuthenticated();
           }, 600);
         }
       } else if (mode === 'login') {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        onClose();
+        onAuthenticated();
       } else if (mode === 'reset') {
         if (!email.trim()) {
           setError('Please enter your email address.');

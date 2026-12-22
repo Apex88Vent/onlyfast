@@ -7,6 +7,7 @@ interface HowOnlyFastWorksProps {
   onComplete: () => void;
   onSkip?: () => void;
   onLogin?: () => void;
+  canSkipFromStart?: boolean;
   isReplay?: boolean;
   pending?: boolean;
 }
@@ -22,7 +23,7 @@ const slides = [
   { label: 'Your next chapter', title: ['FASTER', 'STARTS HERE.'], text: 'Better information. Smarter adjustments. More confidence every time you hit the track.' },
 ] as const;
 
-export default function HowOnlyFastWorks({ onComplete, onSkip, onLogin, isReplay = false, pending = false }: HowOnlyFastWorksProps) {
+export default function HowOnlyFastWorks({ onComplete, onSkip, onLogin, canSkipFromStart = false, isReplay = false, pending = false }: HowOnlyFastWorksProps) {
   const [index, setIndex] = useState(0);
   const [hidden, setHidden] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -95,7 +96,7 @@ export default function HowOnlyFastWorks({ onComplete, onSkip, onLogin, isReplay
         </div>
         <nav className="of-intro-navigation" aria-label="Introduction navigation">
           <button type="button" className="of-intro-back" onClick={() => move(-1)} disabled={index === 0 || pending} aria-label="Previous slide"><ArrowLeft size={18} aria-hidden="true" /><span>Back</span></button>
-          <div className="of-intro-skip-slot">{index >= 4 && <button type="button" className="of-intro-skip" disabled={pending} onClick={() => { if (!pending) (onSkip || onComplete)(); }}>Skip Intro</button>}</div>
+          <div className="of-intro-skip-slot">{(canSkipFromStart || index >= 4) && <button type="button" className="of-intro-skip" disabled={pending} onClick={() => { if (!pending) (onSkip || onComplete)(); }}>Skip Intro</button>}</div>
           <button type="button" className="of-intro-next" disabled={pending} onClick={() => { if (pending) return; if (final) onComplete(); else move(1); }}>
             {pending ? 'Saving…' : final ? (isReplay ? 'Back to OnlyFast' : 'LET’S GET FASTER') : 'Next'}<ArrowRight size={18} aria-hidden="true" />
           </button>
