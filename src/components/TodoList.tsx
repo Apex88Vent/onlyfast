@@ -1,10 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { User } from '@supabase/supabase-js';
-import { supabase } from '@/lib/supabase';
 import {
   daysFromToday,
   getNextScheduledRace,
-  sortScheduleEntriesByDate,
   type ScheduleRaceEntry,
 } from '@/lib/scheduleSelection';
 
@@ -67,60 +64,25 @@ const raceFromSchedule = (race: ScheduleRaceEntry | null): UpcomingRace => ({
 });
 
 interface TodoListProps {
-  user?: User | null;
+  scheduleRaces: ScheduleRaceEntry[];
+  scheduleLoading: boolean;
   onClose?: () => void;
   variant?: 'panel' | 'page';
 }
 
-const TodoList: React.FC<TodoListProps> = ({ user, onClose, variant = 'page' }) => {
+const TodoList: React.FC<TodoListProps> = ({ scheduleRaces, scheduleLoading, onClose, variant = 'page' }) => {
   const [todos, setTodos] = useState<TodoItem[]>(() => loadTodos());
-  const [race, setRace] = useState<UpcomingRace>(() => loadRace());
+  const [manualRace, setManualRace] = useState<UpcomingRace>(() => loadRace());
   const [raceDraft, setRaceDraft] = useState<UpcomingRace>(() => loadRace());
   const [raceWasManuallySet, setRaceWasManuallySet] = useState(() => loadRaceManual());
-  const [scheduleRaces, setScheduleRaces] = useState<ScheduleRaceEntry[]>([]);
-  const [scheduleLoading, setScheduleLoading] = useState(false);
+  const race = raceWasManuallySet ? manualRace : raceFromSchedule(getNextScheduledRace(scheduleRaces));
   const [raceEditOpen, setRaceEditOpen] = useState(false);
   const [newTodo, setNewTodo] = useState('');
   const [raceMsg, setRaceMsg] = useState('');
 
   useEffect(() => {
-    try { localStorage.setItem(TODO_KEY, JSON.stringify(todos)); } catch {}
+    try { localStorage.setItem(TODO_KEY, JSON.stringify(todos)); } catch { /* Storage can be unavailable. */ }
   }, [todos]);
-
-  useEffect(() => {
-    if (!user) {
-      setScheduleRaces([]);
-      return;
-    }
-
-    let cancelled = false;
-    setScheduleLoading(true);
-    (async () => {
-      try {
-        const { data, error } = await supabase
-          .from('race_schedule')
-          .select('id,race_date,track,organization,finishing_position')
-          .eq('user_id', user.id)
-          .order('race_date', { ascending: true });
-        if (error) throw error;
-        if (!cancelled) setScheduleRaces(sortScheduleEntriesByDate(data || []));
-      } catch {
-        if (!cancelled) setScheduleRaces([]);
-      } finally {
-        if (!cancelled) setScheduleLoading(false);
-      }
-    })();
-
-    return () => { cancelled = true; };
-  }, [user]);
-
-  useEffect(() => {
-    if (raceWasManuallySet) return;
-    const nextRace = raceFromSchedule(getNextScheduledRace(scheduleRaces));
-    setRace(nextRace);
-    setRaceDraft(nextRace);
-    try { localStorage.setItem(RACE_KEY, JSON.stringify(nextRace)); } catch {}
-  }, [raceWasManuallySet, scheduleRaces]);
 
   const addTodo = () => {
     const text = newTodo.trim();
@@ -145,10 +107,13 @@ const TodoList: React.FC<TodoListProps> = ({ user, onClose, variant = 'page' }) 
   };
 
   const saveRace = () => {
-    setRace(raceDraft);
-    try { localStorage.setItem(RACE_KEY, JSON.stringify(raceDraft)); } catch {}
+    const override = { ...raceDraft, scheduleId: undefined };
+    setManualRace(override);
     setRaceWasManuallySet(true);
-    try { localStorage.setItem(RACE_MANUAL_KEY, 'true'); } catch {}
+    try {
+      localStorage.setItem(RACE_KEY, JSON.stringify(override));
+      localStorage.setItem(RACE_MANUAL_KEY, 'true');
+    } catch { /* Keep the override for the current view. */ }
     setRaceEditOpen(false);
     setRaceMsg('Saved upcoming race');
     setTimeout(() => setRaceMsg(''), 2500);

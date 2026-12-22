@@ -217,7 +217,8 @@ test('actual schedule handler only logs after a successful database operation', 
     const events: string[] = []; const noop = () => {};
     const save = componentFunction('RaceSchedule.tsx', 'handleSave', {
       supabase: { from: () => ({ insert: async () => ({ error: fails ? Error('offline') : null }) }) },
-      readOnly: false, setSaving: noop, setFormError: noop, setFormOpen: noop, setEditing: noop, fetchRaces: async () => {},
+      canEdit: true, seasonId: 'fixture-season', setSaving: noop, setFormError: noop,
+      setFormOpen: noop, setEditing: noop, setRaceRevision: noop,
       errorMessage: (error: Error) => error.message, onScheduleChanged: noop, trackEvent: (name: string) => events.push(name),
     });
     await save({ race_date: '2026-11-11', track: 'Private Track' });

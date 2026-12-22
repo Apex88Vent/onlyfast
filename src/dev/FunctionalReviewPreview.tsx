@@ -76,6 +76,7 @@ function Review() {
   </>;
 }
 async function startReview() {
+  if (new URLSearchParams(location.search).get('seasonPreview') === '1') previewBackend.seedSeasonReview();
   if (location.pathname === '/' && new URLSearchParams(location.search).get('profileMenu') === '1') {
     const { data } = await previewBackend.rpc('get_active_race_class_state');
     if (data && data.onboarding_step !== 'complete') {

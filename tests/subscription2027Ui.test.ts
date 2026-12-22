@@ -14,6 +14,7 @@ const base: Billing2027Status = { version: 1, user_id: uid, server_now: '2027-01
 const text = (n: any): string => n == null ? '' : typeof n === 'string' ? n : (Array.isArray(n) ? n : n.children || []).map(text).join('');
 function harness() {
   let current = uid, native = false, nativeQa = false;
+  let offeringSelection = false;
   let storeAction = async (_id: string, _action: string) => ({ message: 'Server verification pending', verified: false });
   let bundle: any = { billing: { ...base }, legacy: null, access: { tier: 'sportsman', selection_required: false, active_class: 'Dwarf Cars' } };
   let read: (id: string) => Promise<any> = async id => { assert.equal(id, current); return structuredClone(bundle); };
@@ -28,7 +29,7 @@ function harness() {
     '@/lib/paymentVisibility': { get hideExternalPayments() { return native; }, get isNativeApp() { return native; }, isMedianIOSApp: false },
     '@/lib/nativeEnvironment': { isNative2027QaContext: () => nativeQa, nativePlatform: () => null },
     '@/lib/nativePurchases': { nativePurchasesEnabled: false },
-    '@/hooks/useRelease2027Controls': { useRelease2027Controls: () => ({}) },
+    '@/hooks/useRelease2027Controls': { useRelease2027Controls: () => ({ offering_selection: offeringSelection }) },
     '@/lib/native2027Billing': { runNative2027Billing: (id: string, action: string) => storeAction(id, action) },
     '@/lib/activeClass': { changeActiveClass: async (car: string, id: string) => { assert.equal(id, current); calls.push('class:' + car); if (failClass) throw Error('Class not confirmed'); bundle.access = { ...bundle.access, active_class: car, selection_required: false }; } },
     '@/lib/setupLibraryAccess': { getDisciplineSetupClasses: (category: string) => category === 'dirt_oval' ? ['Dwarf Cars', 'Modified'] : [] },
@@ -61,7 +62,7 @@ function harness() {
     cache.set(file, mod.exports); return mod.exports;
   }
   const components = load('components/Subscription2027Plans.tsx');
-  return { components, load, calls, user, supabase, setRead: (fn: typeof read) => { read = fn; }, get bundle() { return bundle; }, set bundle(value: any) { bundle = value; }, set native(value: boolean) { native = value; }, set failClaim(value: boolean) { failClaim = value; }, set failClass(value: boolean) { failClass = value; }, set nativeQa(value: boolean) { nativeQa = value; }, setStoreAction(fn: typeof storeAction) { storeAction = fn; }, switchUser(id: string) { current = id; for (const cb of auth) cb('SIGNED_IN', id ? { user: user() } : null); } };
+  return { components, load, calls, user, supabase, setRead: (fn: typeof read) => { read = fn; }, get bundle() { return bundle; }, set bundle(value: any) { bundle = value; }, set native(value: boolean) { native = value; }, set failClaim(value: boolean) { failClaim = value; }, set failClass(value: boolean) { failClass = value; }, set nativeQa(value: boolean) { nativeQa = value; }, set offeringSelection(value: boolean) { offeringSelection = value; }, setStoreAction(fn: typeof storeAction) { storeAction = fn; }, switchUser(id: string) { current = id; for (const cb of auth) cb('SIGNED_IN', id ? { user: user() } : null); } };
 }
 async function mounted(run: (h: ReturnType<typeof harness>, mount: (Component: any, props?: any) => Promise<any>) => Promise<void>) {
   const saved = ['window', 'document'].map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const);
@@ -231,6 +232,15 @@ test('2027 PlanSelection replaces the legacy selector instead of appending dupli
 test('upgrade current-access navigation opens landing without selecting Rookie or invoking legacy billing', () => mounted(async (h, mount) => {
   const v = await mount(h.load('pages/Upgrade.tsx').default);
   await act(async () => button(v, 'Continue with current access').props.onClick()); assert.deepEqual(h.calls, ['navigate:/app']);
+}));
+
+test('native pricing renders the 2027 selector when offering selection is active', () => mounted(async (h, mount) => {
+  h.native = true;
+  h.offeringSelection = true;
+  const v = await mount(h.load('pages/Upgrade.tsx').default);
+  assert.deepEqual(v.root.findAllByType('article').map((node: any) => node.props['data-plan']), ['sportsman', 'pro', 'factory']);
+  assert(button(v, 'Continue with current access'));
+  assert(!button(v, 'Open store subscriptions'));
 }));
 
 test('actual 2027 Account Settings shows canonical management instead of the free Rookie fallback', () => mounted(async (h, mount) => {

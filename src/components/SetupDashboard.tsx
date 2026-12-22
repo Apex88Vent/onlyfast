@@ -41,6 +41,7 @@ import {
 import HomeLanding, { HomeAction } from './HomeLanding';
 import PartsReference from './PartsReference';
 import RaceSchedule from './RaceSchedule';
+import { readSchedulePages, type SeasonalRaceEntry } from '@/lib/raceSeasons';
 
 const HandlingFeedback = deferredFeature(() => import('./HandlingFeedback'), 'Setup Assist').Component;
 const ScanTimingScreen = deferredFeature(() => import('./ScanTimingScreen'), 'timing scanner').Component;
@@ -418,7 +419,8 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
   const [activeView, setActiveView] = useState<DashboardView>('home');
 
   const [savedSetupsList, setSavedSetupsList] = useState<any[]>([]);
-  const [scheduleRows, setScheduleRows] = useState<any[]>([]);
+  const [scheduleRows, setScheduleRows] = useState<SeasonalRaceEntry[]>([]);
+  const [scheduleLoading, setScheduleLoading] = useState(Boolean(user));
   const [scheduleToday, setScheduleToday] = useState(() => new Date());
   const [displayedRaceKey, setDisplayedRaceKey] = useState('');
   const [queriedWeekendSessions, setQueriedWeekendSessions] = useState<QueriedWeekendSessions | null>(null);
@@ -776,43 +778,55 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     return () => window.removeEventListener('car-number-updated', handler);
   }, [user]);
 
-  const loadScheduleRows = useCallback(() => scheduleRead.current(true), []);
+  const loadScheduleRows = useCallback((archivedSeasonId?: string) => {
+    if (archivedSeasonId) {
+      const archivedAt = new Date().toISOString();
+      setScheduleRows(rows => rows.map(row => row.season_id === archivedSeasonId
+        ? { ...row, race_seasons: { archived_at: archivedAt } }
+        : row));
+    }
+    return scheduleRead.current(true);
+  }, []);
   useEffect(() => {
     if (!dashboardOwner) {
       setScheduleRows([]);
+      setScheduleLoading(false);
       return;
     }
 
     const controller = new AbortController();
     let pending: Promise<void> | undefined;
     let refreshQueued = false;
-    let failed = false;
-    const read = async (signal: AbortSignal) => {
+    const read = (signal: AbortSignal) => readSchedulePages<SeasonalRaceEntry>(async (from, to) => {
       const currentSchema = await supabase
         .from('race_schedule')
-        .select('id,race_date,race_end_date,track,organization,finishing_position')
+        .select('id,season_id,race_date,race_end_date,track,organization,finishing_position,race_seasons(archived_at)')
         .eq('user_id', dashboardOwner)
         .order('race_date', { ascending: true })
+        .order('id').range(from, to)
         .retry(false)
-        .abortSignal(signal);
+        .abortSignal(signal)
+        .returns<SeasonalRaceEntry[]>();
 
       if (!currentSchema.error) return currentSchema.data || [];
 
       // Keep existing accounts usable while the optional multi-day column is
       // rolling out. PostgREST returns schema errors instead of throwing them.
       const errorText = `${currentSchema.error.code || ''} ${currentSchema.error.message || ''}`;
-      if (!/race_end_date|42703|pgrst204/i.test(errorText)) throw failedRead(currentSchema.error, currentSchema.status);
+      if (!/race_end_date/i.test(errorText)) throw failedRead(currentSchema.error, currentSchema.status);
 
       const legacySchema = await supabase
         .from('race_schedule')
-        .select('id,race_date,track,organization,finishing_position')
+        .select('id,season_id,race_date,track,organization,finishing_position,race_seasons(archived_at)')
         .eq('user_id', dashboardOwner)
         .order('race_date', { ascending: true })
+        .order('id').range(from, to)
         .retry(false)
-        .abortSignal(signal);
+        .abortSignal(signal)
+        .returns<SeasonalRaceEntry[]>();
       if (legacySchema.error) throw failedRead(legacySchema.error, legacySchema.status);
       return (legacySchema.data || []).map(row => ({ ...row, race_end_date: null }));
-    };
+    });
     const load = (afterMutation = false) => {
       if (pending) {
         refreshQueued ||= afterMutation;
@@ -820,15 +834,14 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
       }
       setScheduleUnavailable(false);
       pending = startupRead('dashboard-schedule', read, controller.signal).then(rows => {
-        failed = false;
-        if (!controller.signal.aborted) setScheduleRows(rows);
+        if (!controller.signal.aborted && !refreshQueued) setScheduleRows(rows);
       }).catch(() => {
         if (!controller.signal.aborted) {
-          failed = true;
           setScheduleUnavailable(true);
         }
       }).finally(() => {
         pending = undefined;
+        if (!controller.signal.aborted) setScheduleLoading(false);
         if (refreshQueued && !controller.signal.aborted) {
           refreshQueued = false;
           return load();
@@ -838,7 +851,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     };
     scheduleRead.current = load;
     void load();
-    const stopResume = watchStartupResume(() => { if (failed) void load(); });
+    const stopResume = watchStartupResume(() => { void load(); });
     return () => {
       controller.abort();
       stopResume();
@@ -1941,17 +1954,17 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     }
 
     try {
-      if (options.onlyIfMissing) {
-        const { data: current, error: currentError } = await supabase
-          .from('race_schedule')
-          .select('id,finishing_position')
-          .eq('user_id', user.id)
-          .eq('id', decision.raceScheduleId)
-          .maybeSingle();
-        if (currentError) throw currentError;
-        if (!current) throw new Error('The linked schedule event no longer exists.');
-        if (!isBlankScheduleFinishingPosition(current.finishing_position)) return 'already-populated' as const;
-      }
+      const { data: current, error: currentError } = await supabase
+        .from('race_schedule')
+        .select('id,finishing_position,race_seasons(archived_at)')
+        .eq('user_id', user.id)
+        .eq('id', decision.raceScheduleId)
+        .maybeSingle()
+        .returns<SeasonalRaceEntry>();
+      if (currentError) throw currentError;
+      if (!current) throw new Error('The linked schedule event no longer exists.');
+      if (current.race_seasons?.archived_at) return 'archived-season' as const;
+      if (options.onlyIfMissing && !isBlankScheduleFinishingPosition(current.finishing_position)) return 'already-populated' as const;
 
       const { data, error } = await supabase
         .from('race_schedule')
@@ -1963,6 +1976,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
         .eq('id', decision.raceScheduleId)
         .select('id,race_date,track,finishing_position');
 
+      if (error?.code === '42501' && error.message.startsWith('This season is archived')) return 'archived-season' as const;
       if (error) throw error;
       if (!data || data.length === 0) throw new Error('The linked schedule event could not be updated.');
 
@@ -2535,10 +2549,12 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     return 'not-started' as const;
   };
   const currentWeekendSessions = orderedSessions;
+  const archivedRaceIds = new Set(scheduleRows.filter(row => row.race_seasons?.archived_at).map(row => row.id));
+  const activeScheduleRows = scheduleRows.filter(row => !row.race_seasons?.archived_at);
   const activeWeekend = (() => {
     const source = setups[activeTab] || setups.base;
     const hasCurrentWeekend = Boolean(savedMeta.name) || existingSessionCount > 0;
-    if (!hasCurrentWeekend) return null;
+    if (!hasCurrentWeekend || (savedMeta.raceScheduleId && archivedRaceIds.has(savedMeta.raceScheduleId))) return null;
 
     return {
       raceScheduleId: savedMeta.raceScheduleId,
@@ -2552,7 +2568,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     };
   })();
 
-  const sortedScheduleRows = sortScheduleEntriesByDate(scheduleRows)
+  const sortedScheduleRows = sortScheduleEntriesByDate(activeScheduleRows)
     .filter(row => Boolean(normalizedText(row.track)));
   const automaticRaceNavigation = getRaceRolloverSelection(sortedScheduleRows, scheduleToday);
   const automaticRaceKey = getScheduleRaceKey(automaticRaceNavigation.center);
@@ -2579,7 +2595,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     previousAutomaticRaceKeyRef.current = automaticRaceKey;
   }, [automaticRaceKey, displayedRaceKey, sortedScheduleRows]);
 
-  const fetchScheduledRaceSetupGroups = async (race: ScheduleRaceEntry) => {
+  const fetchScheduledRaceSetupGroups = async (race: ScheduleRaceEntry, archived = false) => {
     if (!user) {
       return {
         choice: null,
@@ -2618,7 +2634,8 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
       .reduce<RaceWeekendSessionRow[]>((rows, row) => {
         const id = normalizedText(row.id);
         return id && rows.some(existing => normalizedText(existing.id) === id) ? rows : [...rows, row];
-      }, []);
+      }, [])
+      .filter(row => archived || !archivedRaceIds.has(normalizedText(row.race_schedule_id)));
     const resolution = resolveRaceSetupForEvent(race, candidateRows);
     return {
       ...resolution,
@@ -2668,8 +2685,9 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     displayedRace &&
     activeWeekend &&
     (
-      (savedMeta.raceScheduleId && savedMeta.raceScheduleId === displayedRace.id) ||
-      (
+      savedMeta.raceScheduleId
+      ? savedMeta.raceScheduleId === displayedRace.id
+      : (
         normalizeRaceDate(activeWeekend.date) === normalizeRaceDate(displayedRace.race_date) &&
         normalizeRaceTrack(activeWeekend.trackName) === normalizeRaceTrack(displayedRace.track)
       )
@@ -2733,7 +2751,7 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     : raceSlideDirection === 'left'
       ? '-translate-x-6 opacity-0'
       : 'translate-x-6 opacity-0';
-  const upcomingEvents = getUpcomingScheduleEntries(scheduleRows, scheduleToday)
+  const upcomingEvents = getUpcomingScheduleEntries(activeScheduleRows, scheduleToday)
     .slice(0, 3)
     .map(r => ({
       id: r.id,
@@ -2960,6 +2978,17 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
     setAddedSessionSlots({});
     setActiveTab('base');
     setActiveView('setup');
+  };
+
+  const openArchivedRace = async (race: ScheduleRaceEntry) => {
+    const resolution = await fetchScheduledRaceSetupGroups(race, true);
+    if (!resolution.choice || !['linked', 'exact-date-track'].includes(resolution.source)) {
+      throw new Error('No saved setup or timing results are linked to this race.');
+    }
+    const choice = await hydrateRaceSetupChoice(resolution.choice);
+    const setup = choice.rows.find(row => row.setup_type === 'main') || choice.rows[0];
+    if (!setup) throw new Error('This race no longer has any saved sessions.');
+    await handleLoadSetup({ ...setup, __groupSetups: choice.rows });
   };
 
   const openScheduledRaceWeekend = async (
@@ -3221,11 +3250,12 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
             />
           </div>
         ) : activeView === 'todo' ? (
-          <TodoList user={user} variant="page" />
+          <TodoList scheduleRaces={activeScheduleRows} scheduleLoading={scheduleLoading} variant="page" />
         ) : activeView === 'parts' ? (
           <PartsReference user={user} onSignInClick={onSignInClick} />
         ) : activeView === 'schedule' ? (
-          <RaceSchedule user={user} activeCarClass={selectedCar} onSignInClick={onSignInClick} onScheduleChanged={loadScheduleRows} />
+          <RaceSchedule user={user} activeCarClass={selectedCar} onSignInClick={onSignInClick}
+            onScheduleChanged={loadScheduleRows} onOpenArchivedRace={openArchivedRace} />
         ) : activeView === 'create-base' ? (
           <CreateBaseSetupView
             user={user}

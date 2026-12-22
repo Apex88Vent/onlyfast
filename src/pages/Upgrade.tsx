@@ -79,6 +79,9 @@ const Upgrade: React.FC = () => {
 
   if (isNativeApp) {
     const goBack = () => safeBack(navigate);
+    if (release.offering_selection) return <main className="membership-page min-h-screen bg-[#F5F5F7]">
+      <PlanSelection key={user.id} userId={user.id} onComplete={continueFree} onBack={goBack} />
+    </main>;
     return <main className="membership-page min-h-screen bg-[#F5F5F7]">
       {params.get('testPlans') === '1'
         ? <TestSubscriptionGate key={user.id} userId={user.id} onContinue={() => navigate('/', { replace: true })} onBack={goBack}>
