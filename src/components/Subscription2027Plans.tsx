@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft } from 'lucide-react';
-import { PLANS_2027, SUBSCRIPTION_2027, subscription2027Price, subscription2027TierName, type Tier2027 } from '@/lib/subscription2027Catalog';
-import { Billing2027RequestGuard, billing2027ClaimAvailable, billing2027TierAt, type Billing2027Status } from '@/lib/billing2027State';
+import { PLANS_2027, SUBSCRIPTION_2027, native2027PackageId, subscription2027Price, subscription2027TierName, type Native2027PackageId, type Tier2027 } from '@/lib/subscription2027Catalog';
+import { Billing2027RequestGuard, billing2027ClaimAvailable, billing2027TierAt, hasBilling2027ProviderSubscription, type Billing2027Status } from '@/lib/billing2027State';
 import { readSubscription2027Account, claimSportsman2027 } from '@/lib/subscription2027Billing';
-import { syncMembershipFromSubscription, type UserSubscriptionRow } from '@/lib/subscription';
+import { isActivePaidRow, syncMembershipFromSubscription, type UserSubscriptionRow } from '@/lib/subscription';
 import { supabase, supabaseUrl } from '@/lib/supabase';
 import { isNativeApp } from '@/lib/paymentVisibility';
-import { isNative2027QaContext } from '@/lib/nativeEnvironment';
+import { isNative2027QaContext, nativeSubscriptionManagementUrl } from '@/lib/nativeEnvironment';
 import type { Native2027BillingAction } from '@/lib/native2027Billing';
 import { useRelease2027Controls } from '@/hooks/useRelease2027Controls';
 import { nativePurchasesEnabled } from '@/lib/nativePurchases';
@@ -32,11 +32,18 @@ const cardFeatures = {
   factory: ['Everything in Pro', 'Unlimited supported car classes'],
 };
 
-export function Subscription2027PlanCards({ initialInterval = 'month', currentTier, storeAction, restoreAction, recovery, planChanges }: {
+export function Subscription2027PlanCards({ initialInterval = 'month', currentTier, onPurchase, busy = false, nativeQa = false, storeAction, restoreAction, recovery, planChanges }: {
   initialInterval?: 'month' | 'year'; currentTier?: string; storeAction?: React.ReactNode;
+  onPurchase?: (identifier: Native2027PackageId) => void; busy?: boolean; nativeQa?: boolean;
   restoreAction?: React.ReactNode; recovery?: React.ReactNode; planChanges?: React.ReactNode;
 }) {
   const [interval, setInterval] = useState(initialInterval);
+  const [selection, setSelection] = useState<Tier2027 | null>(null);
+  const selectable = !!onPurchase || !!storeAction;
+  const selectInterval = (value: 'month' | 'year') => {
+    setInterval(value);
+    if (selectable) setSelection('pro');
+  };
   return <section aria-label="2027 subscription plans" className="space-y-4">
     <header className="space-y-1 text-center">
       <h2 className="text-2xl font-bold text-[#1A1B23]">Choose your 2027 plan</h2>
@@ -47,7 +54,9 @@ export function Subscription2027PlanCards({ initialInterval = 'month', currentTi
       {displayPlans.map(plan => {
         const pro = plan.tier === 'pro';
         const price = subscription2027Price(plan.tier, pro ? interval : 'month');
-        return <MembershipPlanCard key={plan.tier} plan={{
+        const selected = selection === plan.tier;
+        return <MembershipPlanCard key={plan.tier} selected={selectable ? selected : undefined}
+          onClick={selectable && !busy ? () => setSelection(plan.tier) : undefined} plan={{
           ...plan,
           badge: pro ? 'Recommended' : undefined,
           description: plan.tier === 'factory' ? '' : 'One active car class',
@@ -57,16 +66,24 @@ export function Subscription2027PlanCards({ initialInterval = 'month', currentTi
         }}>
           {pro && <>
             <div className="grid grid-cols-2 gap-1 rounded-xl border border-[#C8DEF1] bg-white p-1 text-sm font-semibold" role="group" aria-label="Pro billing interval">
-              <button type="button" aria-pressed={interval === 'month'} onClick={() => setInterval('month')} className="min-h-11 rounded-lg px-2 text-[#075B7A] aria-pressed:bg-[#D9F2FC]">Monthly</button>
-              <button type="button" aria-pressed={interval === 'year'} onClick={() => setInterval('year')} className="min-h-11 rounded-lg px-2 text-[#075B7A] aria-pressed:bg-[#D9F2FC]">Annual <span className="block text-xs">{subscription2027Price('pro', 'year')}</span></button>
+              <button type="button" disabled={busy} aria-pressed={interval === 'month'} onClick={() => selectInterval('month')} className="min-h-11 rounded-lg px-2 text-[#075B7A] aria-pressed:bg-[#D9F2FC]">Monthly</button>
+              <button type="button" disabled={busy} aria-pressed={interval === 'year'} onClick={() => selectInterval('year')} className="min-h-11 rounded-lg px-2 text-[#075B7A] aria-pressed:bg-[#D9F2FC]">Annual <span className="block text-xs">{subscription2027Price('pro', 'year')}</span></button>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-[#475569]">14 days free for eligible new subscribers, then {price}.</p>
           </>}
+          {selectable && <button type="button" aria-label={`Select ${plan.displayName}`} aria-pressed={selected} disabled={busy}
+            onClick={() => setSelection(plan.tier)} className="membership-card__select">{selected ? 'Selected' : `Select ${plan.displayName}`}</button>}
         </MembershipPlanCard>;
       })}
     </div>
     <div className="mx-auto flex max-w-sm flex-col gap-2 text-center">
-      {storeAction ?? <button type="button" data-plan-action className="membership-cta disabled:opacity-60" disabled>Purchases unavailable</button>}
+      {storeAction ?? (onPurchase ? <>
+        {selection && <p className="text-sm text-[#475569]">{subscription2027TierName(selection)} · {subscription2027Price(selection, selection === 'pro' ? interval : 'month')}</p>}
+        <button type="button" data-plan-action className="membership-cta !bg-[#007DAE] !text-white disabled:opacity-60"
+          disabled={busy || !selection} onClick={() => { if (selection) onPurchase(native2027PackageId(selection, interval)); }}>{busy ? 'Working…' : 'Continue'}</button>
+        {!selection && <p className="text-sm text-[#475569]">Select a plan to continue.</p>}
+        {nativeQa && <p className="text-xs text-[#475569]">Confirm the store sheet says Sandbox.</p>}
+      </> : <button type="button" data-plan-action className="membership-cta disabled:opacity-60" disabled>Purchases unavailable</button>)}
       {restoreAction}
       {recovery}
     </div>
@@ -159,6 +176,7 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
   const [loaded, setLoaded] = useState<{ userId: string; account: Account } | null>(null);
   const [error, setError] = useState(''), [busy, setBusy] = useState(false), [retry, setRetry] = useState(0), [now, setNow] = useState(Date.now());
   const [storeNotice, setStoreNotice] = useState('');
+  const [storeFailed, setStoreFailed] = useState(false);
   const guard = useRef(new Billing2027RequestGuard()), pending = useRef<symbol | null>(null), owner = useRef(userId), clock = useRef(0), mounted = useRef(false);
   owner.current = userId;
   const account = loaded && loaded.userId === userId ? loaded.account : null;
@@ -194,18 +212,19 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
     const timer = setInterval(() => setNow(Date.now() + clock.current), 1000);
     return () => { active = false; mounted.current = false; requestGuard.begin(null); auth.data.subscription.unsubscribe(); clearInterval(timer); window.removeEventListener('focus', focus); window.removeEventListener('membership-updated', focus); };
   }, [userId, retry]);
-  const run = async (action: 'claim' | 'continue' | 'class' | Native2027BillingAction, car?: string) => {
+  const run = async (action: 'claim' | 'continue' | 'class' | Native2027BillingAction, car?: string, selectedPackage?: Native2027PackageId) => {
     if (!userId || pending.current) return;
     const uid = userId, revision = guard.current.begin(uid);
     const operation = Symbol();
-    pending.current = operation; setBusy(true); setError(''); setStoreNotice('');
+    pending.current = operation; setBusy(true); setError(''); setStoreNotice(''); setStoreFailed(false);
+    const storeAction = action === 'purchase' || action === 'restore' || action === 'refresh';
     let verifiedStoreNotice = '';
     try {
-      if (action === 'purchase' || action === 'restore' || action === 'refresh') {
-        if (!loadNativeBilling || (action === 'purchase' ? !purchaseAvailable : !restoreAvailable)) return;
+      if (storeAction) {
+        if (!loadNativeBilling || (action === 'purchase' ? !purchaseAvailable : !restoreAvailable)) throw new Error('Store subscriptions are unavailable in this environment.');
         const { runNative2027Billing } = await loadNativeBilling();
         if (!guard.current.current(uid, revision)) return;
-        const result = await runNative2027Billing(uid, action);
+        const result = await runNative2027Billing(uid, action, selectedPackage);
         if (!guard.current.current(uid, revision)) return;
         if (!result.verified) { setStoreNotice(result.message); return; }
         verifiedStoreNotice = result.message;
@@ -230,10 +249,25 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
       clock.current = Date.parse(next.billing.server_now) - Date.now(); setNow(Date.now() + clock.current); setLoaded({ userId: uid, account: next });
       await syncMembershipFromSubscription();
       if (verifiedStoreNotice && guard.current.current(uid, revision)) setStoreNotice(verifiedStoreNotice);
-    } catch (reason) { if (guard.current.current(uid, revision)) setError(reason instanceof Error ? reason.message : 'The action could not be confirmed.'); }
+    } catch (reason) {
+      if (guard.current.current(uid, revision)) {
+        const message = reason instanceof Error ? reason.message : 'The action could not be confirmed. Please try again.';
+        if (storeAction) { setStoreFailed(true); setStoreNotice(message); }
+        else setError(message);
+      }
+    }
     finally { if (mounted.current && owner.current === uid && pending.current === operation) { pending.current = null; setBusy(false); } }
   };
   const tier = account ? billing2027TierAt(account.billing, now) : undefined;
+  const activeSubscription = account && (hasBilling2027ProviderSubscription(account.billing, now) || isActivePaidRow(account.legacy));
+  const originalStore = account?.billing.provider ? account.billing.store
+    : account?.legacy?.subscription_source === 'revenuecat' ? account.legacy.revenuecat_store : null;
+  const manageUrl = originalStore ? nativeSubscriptionManagementUrl(null, originalStore) : null;
+  const managementAction = activeSubscription && isNativeApp ? manageUrl
+    ? <a data-plan-action className="membership-cta !bg-[#007DAE] !text-white" href={manageUrl} target="_blank" rel="noopener noreferrer">
+      Change plan in {originalStore === 'app_store' ? 'App Store' : 'Google Play'}</a>
+    : <p role="status" className="text-sm text-[#475569]">Change your existing subscription through the provider you originally purchased from.</p>
+    : undefined;
   const restoreAction = account && (restoreAvailable || isNativeApp) ? <button type="button"
     className="min-h-11 w-full rounded-xl px-3 text-sm font-semibold text-[#007DAE] underline disabled:cursor-not-allowed disabled:opacity-60"
     disabled={busy || !restoreAvailable} onClick={() => void run('restore')}>Restore Purchases</button> : undefined;
@@ -241,7 +275,7 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
     className="min-h-11 px-3 text-sm font-semibold text-[#007DAE] underline disabled:opacity-60"
     disabled={busy} onClick={() => void run('refresh')}>{label}</button>;
   const recovery = restoreAvailable && account ? <div className="text-center text-sm text-[#475569]">
-    {storeNotice && <p role="status">{storeNotice}</p>}
+    {storeNotice && <p role={storeFailed ? 'alert' : 'status'}>{storeNotice}</p>}
     <details open={storeNotice ? true : undefined}>
       <summary className="inline-flex min-h-11 cursor-pointer items-center px-3 underline">Store help</summary>
       <div>{checkSubscription('Verify store access')}</div>
@@ -255,11 +289,8 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
     {userId && !account && !error && <p role="status" className="text-sm">Checking your membership…</p>}
     {error && <div role="alert" className="space-y-2 rounded-xl border border-red-200 bg-white p-4"><p>{error}</p><button type="button" className={actionClass} disabled={busy} onClick={() => setRetry(value => value + 1)}>Refresh subscription status</button></div>}
     {variant === 'plans' && <Subscription2027PlanCards currentTier={tier}
-      storeAction={purchaseAvailable && account ? <div>
-        <button type="button" data-plan-action className="membership-cta !bg-[#007DAE] !text-white disabled:opacity-60" disabled={busy}
-          onClick={() => void run('purchase')}>{nativeQa ? 'Open sandbox store plans' : 'Open store plans'}</button>
-        {nativeQa && <p className="mt-2 text-xs text-[#475569]">Confirm the store sheet says Sandbox.</p>}
-      </div> : undefined}
+      busy={busy} nativeQa={nativeQa} storeAction={managementAction}
+      onPurchase={purchaseAvailable && account && !activeSubscription ? identifier => void run('purchase', undefined, identifier) : undefined}
       restoreAction={restoreAction} recovery={recovery}
       planChanges={tier && <Subscription2027Changes key={userId + ':' + tier} tier={tier} />} />}
     {account && <>
@@ -268,7 +299,7 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
           {restoreAction}
           {restoreAvailable && <div className="text-center">
             {checkSubscription('Check subscription')}
-            {storeNotice && <p role="status" className="text-sm text-[#475569]">{storeNotice.replace('Verify store access', 'Check subscription')}</p>}
+            {storeNotice && <p role={storeFailed ? 'alert' : 'status'} className="text-sm text-[#475569]">{storeNotice.replace('Verify store access', 'Check subscription')}</p>}
           </div>}
         </>}
         viewPlans={<a href="/upgrade" className="flex min-h-11 items-center justify-center rounded-xl bg-[#007DAE] px-3 text-center text-sm font-semibold text-white">View plans</a>} />}

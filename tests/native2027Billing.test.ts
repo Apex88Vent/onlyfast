@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import ts from 'typescript';
 import { NativePurchaseController, NativePurchaseError, type NativeResult } from '../src/lib/nativePurchaseController.ts';
-import type { Billing2027Status } from '../src/lib/billing2027State.ts';
+import { hasBilling2027ProviderSubscription, type Billing2027Status } from '../src/lib/billing2027State.ts';
+import type { Native2027PackageId } from '../src/lib/subscription2027Catalog.ts';
 import { isNative2027QaContext } from '../src/lib/nativeEnvironment.ts';
 import { loadConfigFromFile } from 'vite';
 
@@ -16,7 +17,7 @@ const source = ts.transpileModule(readFileSync(new URL('../src/lib/native2027Bil
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
 
-function harness() {
+function harness(supportsDirectPurchase = true) {
   const calls: string[] = [];
   const markers = new Map<string, string>();
   const auth = new Set<(event: string, session: { user: { id: string } }) => void>();
@@ -30,7 +31,8 @@ function harness() {
     configure: async ({ appUserID }) => { calls.push('identify:' + appUserID); return { success: true }; },
     login: async () => ({ success: true }), logout: async () => ({ success: true }),
     getOfferings: async () => { calls.push('offerings'); return { identifiers }; },
-    presentPaywall: async () => { calls.push('purchase'); return store(); },
+    purchase: supportsDirectPurchase ? async ({ identifier }) => { calls.push('purchase:' + identifier); return store(); } : undefined,
+    presentPaywall: async () => { throw Error('A generic paywall must never replace the chosen product'); },
     restorePurchases: async () => { calls.push('restore'); return store(); },
   }), () => 'appl_fixture', () => available);
   const modules: Record<string, unknown> = {
@@ -39,6 +41,8 @@ function harness() {
     } } } },
     './nativePurchases': { isNative2027BillingQa: () => available, identifyNative2027BillingUser: (id: string) => controller.setUser(id), nativePurchases: controller },
     './nativePurchaseController': { NativePurchaseError },
+    './billing2027State': { hasBilling2027ProviderSubscription },
+    './subscription2027Catalog': { NATIVE_2027_PACKAGE_IDS: { sportsman: expected[0], proMonthly: expected[1], proAnnual: expected[2], factory: expected[3] } },
     './subscription': { fetchUserSubscription: async () => ({ active: legacyPaid }), isActivePaidRow: (row: { active: boolean }) => row.active },
     './subscription2027Billing': { reconcileNative2027: async (id: string) => { assert.equal(id, uid); calls.push('sync'); return reconcile(); } },
   };
@@ -46,7 +50,8 @@ function harness() {
   const storage = { getItem: (key: string) => markers.get(key), setItem: (key: string, value: string) => markers.set(key, value), removeItem: (key: string) => markers.delete(key) };
   new Function('require', 'exports', 'localStorage', source)((key: string) => modules[key], exports, storage);
   return {
-    run: (action: 'purchase' | 'restore' | 'refresh') => exports.runNative2027Billing(uid, action), calls, markers,
+    run: (action: 'purchase' | 'restore' | 'refresh', identifier: Native2027PackageId = '$rc_monthly') =>
+      exports.runNative2027Billing(uid, action, action === 'purchase' ? identifier : undefined), calls, markers,
     setAvailable: (value: boolean) => { available = value; },
     setPackages: (value: string[]) => { identifiers = value; },
     setLegacyPaid: () => { legacyPaid = true; },
@@ -74,7 +79,7 @@ test('the stock controller rejects legacy, partial, duplicated or extra packages
     local.setPackages(packages);
     await assert.rejects(local.run('purchase'), /expected store plans are unavailable/);
     await assert.rejects(local.run('restore'), /expected store plans are unavailable/);
-    assert(!local.calls.includes('purchase') && !local.calls.includes('restore'));
+    assert(!local.calls.some(call => call.startsWith('purchase:')) && !local.calls.includes('restore'));
     assert.equal(local.markers.size, 0);
   }
 });
@@ -87,7 +92,7 @@ test('native purchase waits for Phase 3F confirmation and a rapid restore tap ca
   const result = local.run('purchase');
   await opened.promise;
   assert.equal(local.calls[0], 'sync');
-  assert.equal(local.calls.at(-1), 'purchase');
+  assert.equal(local.calls.at(-1), 'purchase:$rc_monthly');
   assert.equal(local.markers.size, 1);
   await assert.rejects(local.run('restore'), /already in progress/);
   local.setReconcile(async () => paid);
@@ -107,14 +112,14 @@ test('a duplicate purchase is blocked for provider-verified or existing legacy a
   local.setReconcile(async () => empty);
   local.setLegacyPaid();
   assert.match((await local.run('purchase')).message, /original provider/);
-  assert(!local.calls.includes('purchase'));
+  assert(!local.calls.some(call => call.startsWith('purchase:')));
 });
 
 test('cancel and known store failure release the lock without syncing; pending waits for provider evidence', async () => {
   const local = harness();
   local.setStore(async () => ({ success: false, error: { code: '1' } }));
   assert.deepEqual(await local.run('purchase'), { message: 'Store action canceled.', verified: false });
-  assert.equal(local.calls.at(-1), 'purchase');
+  assert.equal(local.calls.at(-1), 'purchase:$rc_monthly');
   assert.equal(local.markers.size, 0);
   local.setStore(async () => ({ success: false, error: { code: '99', message: 'Store error' } }));
   await assert.rejects(local.run('purchase'), /Store error/);
@@ -127,18 +132,42 @@ test('cancel and known store failure release the lock without syncing; pending w
   local.setReconcile(async () => paid);
   assert.equal((await local.run('refresh')).verified, true);
   assert.equal(local.markers.size, 0);
-  assert.equal(local.calls.filter(call => call === 'purchase').length, 3);
+  assert.equal(local.calls.filter(call => call === 'purchase:$rc_monthly').length, 3);
 });
 
-test('restore success with delayed or failed reconciliation retains the lock and retries server sync only', async () => {
+test('restore with delayed reconciliation leaves the account free of a new checkout lock', async () => {
   const local = harness();
   local.setStore(async () => { local.setReconcile(async () => { throw new Error('Webhook delay'); }); return { success: true }; });
   assert.match((await local.run('restore')).message, /awaiting server/);
-  assert.equal(local.markers.size, 1);
+  assert.equal(local.markers.size, 0);
   await assert.rejects(local.run('refresh'), /Webhook delay/);
   local.setReconcile(async () => paid);
   assert.equal((await local.run('refresh')).verified, true);
   assert.equal(local.calls.filter(call => call === 'restore').length, 1);
+});
+
+test('each selection invokes Median purchase with exactly that package and never substitutes a paywall', async () => {
+  for (const identifier of expected as Native2027PackageId[]) {
+    const local = harness();
+    local.setStore(async () => ({ success: false, error: { code: '1' } }));
+    assert.equal((await local.run('purchase', identifier)).message, 'Store action canceled.');
+    assert.deepEqual(local.calls, ['sync', 'identify:' + uid, 'offerings', 'purchase:' + identifier]);
+  }
+  const unsupported = harness(false);
+  await assert.rejects(unsupported.run('purchase'), /Update OnlyFast/);
+  assert.equal(unsupported.markers.size, 0);
+  assert.equal((await unsupported.run('restore')).verified, true);
+});
+
+test('a restore with no receipt leaves purchase available and cannot erase an existing pending purchase', async () => {
+  const local = harness();
+  assert.match((await local.run('restore')).message, /no active store subscription/);
+  assert.equal(local.markers.size, 0);
+  local.setStore(async () => ({ success: false, error: { code: '20' } }));
+  assert.match((await local.run('purchase')).message, /pending/);
+  local.setStore(async () => ({ success: true }));
+  assert.match((await local.run('restore')).message, /awaiting server/);
+  assert.equal(local.markers.size, 1);
 });
 
 test('switching accounts, including A to B to A, stops native callbacks before a second sync', async () => {

@@ -33,3 +33,7 @@ export class Billing2027RequestGuard {
   begin(uid:string|null) {this.uid=uid;return ++this.revision;}
   current(uid:string,revision:number) {return this.uid===uid&&this.revision===revision;}
 }
+export function hasBilling2027ProviderSubscription(state: Billing2027Status, at = Date.parse(state.server_now)) {
+  return Boolean(state.provider && ['active', 'trialing', 'grace'].includes(state.status ?? '') &&
+    state.expires_at && Date.parse(state.expires_at) > at);
+}

@@ -6,6 +6,7 @@ import path from 'node:path';
 import ts from 'typescript';
 import React from 'react';
 import type { Billing2027Status } from '../src/lib/billing2027State.ts';
+import { nativeSubscriptionManagementUrl } from '../src/lib/nativeEnvironment.ts';
 const require = createRequire(import.meta.url);
 const { create, act } = require('react-test-renderer');
 const uid = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -15,7 +16,7 @@ const text = (n: any): string => n == null ? '' : typeof n === 'string' ? n : (A
 function harness() {
   let current = uid, native = false, nativeQa = false;
   let offeringSelection = false;
-  let storeAction = async (_id: string, _action: string) => ({ message: 'Server verification pending', verified: false });
+  let storeAction = async (_id: string, _action: string, _identifier?: string) => ({ message: 'Server verification pending', verified: false });
   let bundle: any = { billing: { ...base }, legacy: null, access: { tier: 'sportsman', selection_required: false, active_class: 'Dwarf Cars' } };
   let read: (id: string) => Promise<any> = async id => { assert.equal(id, current); return structuredClone(bundle); };
   let failClaim = false, failClass = false;
@@ -25,12 +26,12 @@ function harness() {
   const modules: Record<string, any> = {
     '@/lib/supabase': { supabase, supabaseUrl: 'https://mfzajhnfonrfuiwxgvhe.supabase.co', supabaseKey: 'fixture' },
     '@/lib/subscription2027Billing': { readSubscription2027Account: (id: string) => read(id), claimSportsman2027: async () => { calls.push('claim'); if (failClaim) throw Error('Claim not confirmed'); bundle.billing = { ...bundle.billing, tier: 'sportsman', claim_eligible: false, promo_claimed_at: base.server_now, promo_expires_at: '2027-02-24T20:00:00Z' }; } },
-    '@/lib/subscription': { syncMembershipFromSubscription: async () => { calls.push('membership-read'); }, fetchUserSubscription: async () => { throw Error('2027 Settings must use the canonical account reader'); } },
+    '@/lib/subscription': { isActivePaidRow: (row: any) => row?.status === 'active', syncMembershipFromSubscription: async () => { calls.push('membership-read'); }, fetchUserSubscription: async () => { throw Error('2027 Settings must use the canonical account reader'); } },
     '@/lib/paymentVisibility': { get hideExternalPayments() { return native; }, get isNativeApp() { return native; }, isMedianIOSApp: false },
-    '@/lib/nativeEnvironment': { isNative2027QaContext: () => nativeQa, nativePlatform: () => null },
+    '@/lib/nativeEnvironment': { isNative2027QaContext: () => nativeQa, nativePlatform: () => null, nativeSubscriptionManagementUrl },
     '@/lib/nativePurchases': { nativePurchasesEnabled: false },
     '@/hooks/useRelease2027Controls': { useRelease2027Controls: () => ({ offering_selection: offeringSelection }) },
-    '@/lib/native2027Billing': { runNative2027Billing: (id: string, action: string) => storeAction(id, action) },
+    '@/lib/native2027Billing': { runNative2027Billing: (id: string, action: string, identifier?: string) => storeAction(id, action, identifier) },
     '@/lib/activeClass': { changeActiveClass: async (car: string, id: string) => { assert.equal(id, current); calls.push('class:' + car); if (failClass) throw Error('Class not confirmed'); bundle.access = { ...bundle.access, active_class: car, selection_required: false }; } },
     '@/lib/setupLibraryAccess': { getDisciplineSetupClasses: (category: string) => category === 'dirt_oval' ? ['Dwarf Cars', 'Modified'] : [] },
     '@/lib/analytics': { trackEvent() {}, trackScreen() {}, enterAnalyticsScreen: () => () => {} },
@@ -86,18 +87,22 @@ test('2027 acquisition shows exactly Sportsman, Pro, Factory and canonical price
 test('signed-in QA plan and account screens reach the stock flow and refresh only server-confirmed membership', () => mounted(async (h, mount) => {
   h.native = true;
   h.nativeQa = true;
-  h.setStoreAction(async (id, action) => {
+  h.setStoreAction(async (id, action, identifier) => {
     assert.equal(id, uid);
     h.calls.push(action);
-    if (action === 'purchase') return { message: 'Server verification pending', verified: false };
+    if (action === 'purchase') {
+      assert.equal(identifier, '$rc_annual');
+      return { message: 'Server verification pending', verified: false };
+    }
     h.bundle = { ...h.bundle, billing: { ...base, tier: 'pro' }, access: { ...h.bundle.access, tier: 'pro' } };
     return { message: 'Server confirmed Pro', verified: true };
   });
   const v = await mount(h.components.default, { userId: uid });
-  assert(button(v, 'Open sandbox store plans'));
+  assert(button(v, 'Continue').props.disabled);
   assert.equal(v.root.findAllByProps({ 'data-plan-action': true }).length, 1);
   assert.equal(v.root.findAllByType('button').filter((b: any) => text(b) === 'Restore Purchases').length, 1);
-  await act(async () => { button(v, 'Open sandbox store plans').props.onClick(); button(v, 'Open sandbox store plans').props.onClick(); });
+  await act(async () => button(v, 'Annual $60/year').props.onClick());
+  await act(async () => { button(v, 'Continue').props.onClick(); button(v, 'Continue').props.onClick(); });
   assert.deepEqual(h.calls, ['purchase']);
   assert.match(text(v.toJSON()), /Server verification pending/);
   await act(async () => button(v, 'Verify store access').props.onClick());
@@ -296,6 +301,37 @@ test('2027 client reads bind status, legacy identity and class access to the sam
   const account = await mod.exports.readSubscription2027Account(uid); assert.equal(account.access.active_class, ''); assert.equal(account.billing.user_id, uid); assert(rpcNames.includes('get_onlyfast_2027_account_access'));
   swap = true; await assert.rejects(() => mod.exports.readSubscription2027Account(uid), /account changed/);
 });
+
+test('selection reaches the chosen monthly package and store errors are shown next to the controls', () => mounted(async (h, mount) => {
+  h.native = true;
+  h.nativeQa = true;
+  h.setStoreAction(async (_id, action, identifier) => {
+    h.calls.push(`${action}:${identifier}`);
+    throw Error('The store could not open this plan.');
+  });
+  const v = await mount(h.components.default, { userId: uid });
+  for (const [plan, identifier] of [['factory', '$rc_custom_factory_monthly'], ['sportsman', '$rc_custom_sportsman_monthly'], ['pro', '$rc_monthly']]) {
+    await act(async () => v.root.findByProps({ 'data-plan': plan }).props.onClick());
+    assert.equal(v.root.findByProps({ 'data-plan': plan }).props['data-selected'], true);
+    assert.equal(v.root.findAllByType('article').filter((card: any) => card.props['data-selected']).length, 1);
+    await act(async () => button(v, 'Continue').props.onClick());
+    assert.equal(h.calls.at(-1), `purchase:${identifier}`);
+    assert.match(text(v.root.findByProps({ role: 'alert' })), /store could not open/);
+  }
+}));
+
+test('an existing subscriber can compare plans, open the original store, and leave with current access', () => mounted(async (h, mount) => {
+  h.native = true;
+  h.nativeQa = true;
+  h.bundle = { ...h.bundle, billing: { ...base, provider: 'revenuecat', store: 'app_store', status: 'active', expires_at: '2027-02-10T20:00:00Z', tier: 'pro', interval: 'month' } };
+  const v = await mount(h.components.default, { userId: uid, onContinue: () => { h.calls.push('continue'); } });
+  assert.equal(button(v, 'Continue'), undefined);
+  await act(async () => button(v, 'Select Factory').props.onClick());
+  assert.equal(v.root.findByProps({ 'data-plan': 'factory' }).props['data-selected'], true);
+  assert.equal(v.root.findByProps({ 'data-plan-action': true }).props.href, 'https://apps.apple.com/account/subscriptions');
+  await act(async () => button(v, 'Continue with current access').props.onClick());
+  assert.deepEqual(h.calls, ['continue']);
+}));
 
 for (const [action, endpoint] of [
   ['claimSportsman2027', 'claim-2027-sportsman-trial'],

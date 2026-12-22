@@ -3,12 +3,13 @@ import { Check } from 'lucide-react';
 import type { PlanMeta } from '@/lib/membership';
 
 /** Presentation only. Each existing entry point supplies its own action. */
-export default function MembershipPlanCard({ plan, children, onClick }: {
+export default function MembershipPlanCard({ plan, children, onClick, selected }: {
   plan: PlanMeta;
   children: React.ReactNode;
   onClick?: React.MouseEventHandler<HTMLElement>;
+  selected?: boolean;
 }) {
-  return <article className={`membership-card membership-card--${plan.tier}`} data-plan={plan.tier} onClick={onClick} aria-label={`${plan.displayName} plan`}>
+  return <article className={`membership-card membership-card--${plan.tier}`} data-plan={plan.tier} data-selected={selected} onClick={onClick} aria-label={`${plan.displayName} plan`}>
     <div className="membership-card__heading">
       <div className="membership-card__title">
         <h3>{plan.displayName}</h3>

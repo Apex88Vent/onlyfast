@@ -10,6 +10,7 @@ export interface RevenueCatBridge {
   login(params: { appUserID: string }): Promise<NativeResult>;
   logout(): Promise<NativeResult>;
   presentPaywall(): Promise<NativeResult>;
+  purchase?(params: { identifier: string }): Promise<NativeResult>;
   getOfferings?(): Promise<{ identifiers: string[] }>;
   restorePurchases(): Promise<NativeResult>;
 }
@@ -27,6 +28,7 @@ export type NativePaywallStage = 'bridge-available' | 'sdk-check' | 'sdk-configu
 type ObservePaywall = (stage: NativePaywallStage) => void;
 type StoreActionGuard = {
   packages: readonly string[];
+  selectedPackage?: string;
   beforeStoreAction: () => void | Promise<void>;
 };
 
@@ -177,6 +179,12 @@ export class NativePurchaseController {
       await this.enqueue(async () => {
         if (!this.enabled()) throw new Error('Store subscriptions are unavailable in this build.');
         const bridge = await this.identify(userId, revision, observe);
+        const selectedPackage = action === 'purchase' && typeof offering === 'object' ? offering.selectedPackage : undefined;
+        if (selectedPackage && typeof offering === 'object' && !offering.packages.includes(selectedPackage)) {
+          throw new NativeOfferingError('The selected plan is unavailable in this store offering.');
+        }
+        const purchase = bridge.purchase?.bind(bridge);
+        if (selectedPackage && !purchase) throw new Error('Update OnlyFast to continue with the selected plan.');
         if (typeof offering === 'object' || (action === 'purchase' && offering)) {
           observe?.('offering-request');
           await this.requireOffering(bridge, typeof offering === 'string' ? offering : offering.packages);
@@ -189,11 +197,10 @@ export class NativePurchaseController {
         }
         let result: NativeResult;
         if (action === 'purchase') {
-          // The stock paywall loads the current offering and performs the selected
-          // purchase itself. Do not fetch/rebuild its catalog or purchase twice.
           observe?.('paywall-request');
           try {
-            result = await this.call(bridge.presentPaywall(), 300_000);
+            result = await this.call(selectedPackage && purchase
+              ? purchase({ identifier: selectedPackage }) : bridge.presentPaywall(), 300_000);
           } finally {
             observe?.('paywall-result');
           }

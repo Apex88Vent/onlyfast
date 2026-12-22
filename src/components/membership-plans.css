@@ -61,6 +61,11 @@
 .membership-plans--compact .membership-card__features svg { width: 1rem; height: 1rem; }
 .membership-plans--compact .membership-card__description:empty,
 .membership-plans--compact .membership-card__support:empty { display: none; }
+.membership-plans--compact .membership-card[data-selected] { cursor: pointer; }
+.membership-plans--compact .membership-card[data-selected="true"] { outline: 2px solid #007dae; outline-offset: -2px; }
+.membership-card__select { min-height: 2.75rem; border-radius: .6rem; padding: .4rem .65rem; color: #075b7a; font-size: .875rem; font-weight: 600; }
+.membership-card__select[aria-pressed="true"] { background: #d9f2fc; }
+.membership-card__select:focus-visible { outline: 2px solid #007dae; }
 @media (min-width: 1024px) {
   .membership-plans { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
   .membership-card { padding: 1.25rem; }
