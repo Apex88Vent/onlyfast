@@ -130,6 +130,8 @@ export default function TrackTraceRecorder({ userId, sessionId, onSaved }: { use
   }, [userId, sessionId]);
 
   async function arm() {
+    // Keep the screen awake through journal and server setup, before the first fix.
+    gps.requestWake();
     setBusy(true); setError('');
     try {
       let d = draft.current;
@@ -155,7 +157,10 @@ export default function TrackTraceRecorder({ userId, sessionId, onSaved }: { use
       else interrupt();
       gps.start(); redraw(v => v + 1);
     } catch { if (mounted.current) setError('Recording could not start. Check access and connectivity, then retry. The prepared session and any retained recording remain available.'); }
-    finally { if (mounted.current) setBusy(false); }
+    finally {
+      gps.releaseIfIdle();
+      if (mounted.current) setBusy(false);
+    }
   }
   async function save() {
     const d = draft.current, e = engine.current;

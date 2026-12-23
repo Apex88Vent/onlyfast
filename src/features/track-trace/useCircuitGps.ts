@@ -1,3 +1,4 @@
+import { idleWakeMessage, startScreenWakeLock } from './screenWakeLock';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GpsPoint } from './circuit/onlylapsTrackScanUtils';
 import { emptyMotionTelemetry, normalizeMotionTelemetry, normalizeOrientationTelemetry } from './circuit/telemetryMath';
@@ -9,12 +10,12 @@ export function useCircuitGps(onPoint: (point: GpsPoint, motion: MotionTelemetry
   const callbacks = useRef({ onPoint, onInterrupt }); callbacks.current = { onPoint, onInterrupt };
   const watch = useRef<number | null>(null);
   const motion = useRef(emptyMotionTelemetry());
-  const lock = useRef<WakeLockSentinel | null>(null);
+  const stopWake = useRef<(() => void) | null>(null);
   const active = useRef(false);
   const alive = useRef(true);
   const [fix, setFix] = useState<GpsPoint | null>(null);
   const [error, setError] = useState('');
-  const [wake, setWake] = useState('Keep this screen visible and the phone unlocked.');
+  const [wake, setWake] = useState(idleWakeMessage);
   const [running, setRunning] = useState(false);
   const [state,setState]=useState<'idle'|'requesting'|'active'|'stale'|'denied'|'error'>('idle');
   const [errorCode,setErrorCode]=useState<number|null>(null);
@@ -27,33 +28,30 @@ export function useCircuitGps(onPoint: (point: GpsPoint, motion: MotionTelemetry
     if(Date.now()-lastMotionUi.current>=80){lastMotionUi.current=Date.now();setMotionSnapshot(motion.current);}
   }, [mountOrientation]);
   const orientationHandler=useCallback((event:DeviceOrientationEvent)=>{motion.current=normalizeOrientationTelemetry(event,motion.current);},[]);
-  const keepAwake = useCallback(async () => {
-    if (!active.current || document.visibilityState !== 'visible') return;
-    if (lock.current && !lock.current.released) return;
-    try {
-      if (!navigator.wakeLock) { setWake('Wake lock unavailable. Keep this screen visible and the phone unlocked.'); return; }
-      const sentinel = await navigator.wakeLock.request('screen');
-      if (!active.current) { await sentinel.release(); return; }
-      lock.current = sentinel; setWake('Screen wake lock active.');
-      sentinel.addEventListener('release', () => { if (lock.current === sentinel) lock.current = null; if (alive.current) setWake('Wake lock released. Keep the phone unlocked; GPS may pause in the background.'); });
-    } catch { if (alive.current) setWake('Wake lock unavailable. Keep this screen visible and the phone unlocked.'); }
+  const requestWake = useCallback(() => {
+    stopWake.current ??= startScreenWakeLock(setWake);
+  }, []);
+  const releaseIfIdle = useCallback(() => {
+    if (active.current || !stopWake.current) return;
+    stopWake.current?.();
+    stopWake.current = null;
+    if (alive.current) setWake(idleWakeMessage);
   }, []);
   const stop = useCallback(() => {
     active.current = false;
+    releaseIfIdle();
     if (watch.current !== null) navigator.geolocation.clearWatch(watch.current);
     watch.current = null;
     window.removeEventListener('devicemotion', motionHandler);
     window.removeEventListener('deviceorientation',orientationHandler);
     motion.current=emptyMotionTelemetry();
-    const sentinel = lock.current; lock.current = null;
-    if (sentinel && !sentinel.released) void sentinel.release().catch(() => undefined);
     if (alive.current) {setRunning(false);setState('idle');setMotionSnapshot(motion.current);}
-  }, [motionHandler,orientationHandler]);
+  }, [motionHandler,orientationHandler,releaseIfIdle]);
   const start = useCallback(() => {
     if (active.current) return;
     if (!window.isSecureContext || !navigator.geolocation) { setState('error');setError('GPS requires a secure HTTPS page and location support. No location monitoring started.'); return; }
     active.current = true; setError('');setErrorCode(null);lastFix.current=null;watchStarted.current=Date.now();setFix(null);setState('requesting');setRunning(true);
-    void keepAwake();
+    requestWake();
     try {
       watch.current = navigator.geolocation.watchPosition(position => {
         if (!active.current) return;
@@ -76,7 +74,7 @@ export function useCircuitGps(onPoint: (point: GpsPoint, motion: MotionTelemetry
         setError(cause.code === 1 ? 'Location permission denied. Enable precise location, then resume GPS.' : `GPS service error ${cause.code}: ${cause.message || 'Location unavailable or timed out'}. No new GPS fixes are being recorded. Retained samples are safe.`);
       }, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
     } catch { stop();setState('error');setError('GPS monitoring could not start. Retained samples are safe.'); }
-  }, [keepAwake, stop]);
+  }, [requestWake, stop]);
   const enableMotion = useCallback(async () => {
     if (!window.DeviceMotionEvent) {setMotionPermission('unsupported');setMotionStatus('Motion sensors unavailable on this device.'); return; }
     const event = window.DeviceMotionEvent as typeof DeviceMotionEvent & { requestPermission?: () => Promise<string> };
@@ -95,8 +93,7 @@ export function useCircuitGps(onPoint: (point: GpsPoint, motion: MotionTelemetry
     alive.current = true;
     const visibility = () => {
       if (!active.current) return;
-      if (document.visibilityState === 'visible') void keepAwake();
-      else {callbacks.current.onInterrupt();setState('stale');setError('App hidden: GPS may pause. The incomplete lap is reset; completed laps and samples are retained.');}
+      if (document.visibilityState !== 'visible') {callbacks.current.onInterrupt();setState('stale');setError('App hidden: GPS may pause. The incomplete lap is reset; completed laps and samples are retained.');}
     };
     const beforeUnload = (event: BeforeUnloadEvent) => { if (active.current) { event.preventDefault(); event.returnValue = ''; } };
     document.addEventListener('visibilitychange', visibility); window.addEventListener('beforeunload', beforeUnload);
@@ -106,6 +103,6 @@ export function useCircuitGps(onPoint: (point: GpsPoint, motion: MotionTelemetry
       else if(lastFix.current!==null&&Date.now()-lastFix.current>10000){setState('stale');callbacks.current.onInterrupt();lastFix.current=null;watchStarted.current=Date.now();setError('GPS signal stale. The incomplete lap has been reset; waiting for a current fix.');}
     },1000);
     return () => { alive.current = false; stop();window.clearInterval(stale);document.removeEventListener('visibilitychange', visibility); window.removeEventListener('beforeunload', beforeUnload); };
-  }, [keepAwake, stop]);
-  return {fix,error,wake,running,state,errorCode,watchId:watch.current,start,stop,enableMotion,motionStatus,motionSnapshot,motionPermission};
+  }, [stop]);
+  return {fix,error,wake,requestWake,releaseIfIdle,running,state,errorCode,watchId:watch.current,start,stop,enableMotion,motionStatus,motionSnapshot,motionPermission};
 }
