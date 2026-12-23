@@ -5,7 +5,7 @@
     }
   },
   "framework": "vite",
-  "buildCommand": "npm run release:check",
+  "buildCommand": "node wake-beta/build.mjs",
   "installCommand": "npm ci",
   "outputDirectory": "dist",
   "redirects": [
