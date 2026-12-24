@@ -1,3 +1,4 @@
+import type { SessionStart } from './sessionStart';
 import { idleWakeMessage, startScreenWakeLock } from './screenWakeLock';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GpsPoint } from './circuit/onlylapsTrackScanUtils';
@@ -12,6 +13,7 @@ export function useCircuitGps(onPoint: (point: GpsPoint, motion: MotionTelemetry
   const motion = useRef(emptyMotionTelemetry());
   const stopWake = useRef<(() => void) | null>(null);
   const active = useRef(false);
+  const generation = useRef(0);
   const alive = useRef(true);
   const [fix, setFix] = useState<GpsPoint | null>(null);
   const [error, setError] = useState('');
@@ -39,6 +41,7 @@ export function useCircuitGps(onPoint: (point: GpsPoint, motion: MotionTelemetry
   }, []);
   const stop = useCallback(() => {
     active.current = false;
+    generation.current++;
     releaseIfIdle();
     if (watch.current !== null) navigator.geolocation.clearWatch(watch.current);
     watch.current = null;
@@ -47,11 +50,30 @@ export function useCircuitGps(onPoint: (point: GpsPoint, motion: MotionTelemetry
     motion.current=emptyMotionTelemetry();
     if (alive.current) {setRunning(false);setState('idle');setMotionSnapshot(motion.current);}
   }, [motionHandler,orientationHandler,releaseIfIdle]);
-  const start = useCallback(() => {
+  const start = useCallback((sensors?: SessionStart) => {
     if (active.current) return;
     if (!window.isSecureContext || !navigator.geolocation) { setState('error');setError('GPS requires a secure HTTPS page and location support. No location monitoring started.'); return; }
     active.current = true; setError('');setErrorCode(null);lastFix.current=null;watchStarted.current=Date.now();setFix(null);setState('requesting');setRunning(true);
     requestWake();
+    if (sensors) {
+      const run = ++generation.current;
+      const current = () => active.current && generation.current === run;
+      setMotionPermission('idle');
+      void sensors.motion.then(granted => {
+        if (!current()) return;
+        if (!granted) {
+          setMotionPermission(window.DeviceMotionEvent ? 'denied' : 'unsupported');
+          setMotionStatus('Motion unavailable. GPS recording continues.');
+          return;
+        }
+        window.addEventListener('devicemotion', motionHandler);
+        setMotionPermission('granted');
+        setMotionStatus('Motion enabled.');
+        void sensors.rotation.then(allowed => {
+          if (allowed && current()) window.addEventListener('deviceorientation', orientationHandler);
+        });
+      });
+    }
     try {
       watch.current = navigator.geolocation.watchPosition(position => {
         if (!active.current) return;
@@ -74,21 +96,7 @@ export function useCircuitGps(onPoint: (point: GpsPoint, motion: MotionTelemetry
         setError(cause.code === 1 ? 'Location permission denied. Enable precise location, then resume GPS.' : `GPS service error ${cause.code}: ${cause.message || 'Location unavailable or timed out'}. No new GPS fixes are being recorded. Retained samples are safe.`);
       }, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
     } catch { stop();setState('error');setError('GPS monitoring could not start. Retained samples are safe.'); }
-  }, [requestWake, stop]);
-  const enableMotion = useCallback(async () => {
-    if (!window.DeviceMotionEvent) {setMotionPermission('unsupported');setMotionStatus('Motion sensors unavailable on this device.'); return; }
-    const event = window.DeviceMotionEvent as typeof DeviceMotionEvent & { requestPermission?: () => Promise<string> };
-    try {
-      const orientation=window.DeviceOrientationEvent as typeof DeviceOrientationEvent & {requestPermission?:()=>Promise<string>};
-      // Start both iOS permission requests inside the user's click gesture.
-      const [motionResult,orientationResult]=await Promise.all([event.requestPermission?.()??'granted',orientation?.requestPermission?.()??'granted']);
-      if(motionResult!=='granted'){setMotionPermission('denied');setMotionStatus('Motion permission denied. GPS remains available.');return;}
-      if (!alive.current || !active.current) return;
-      window.addEventListener('devicemotion', motionHandler);
-      if(orientationResult==='granted')window.addEventListener('deviceorientation',orientationHandler);
-      setMotionPermission('granted');setMotionStatus(`Motion enabled · phone orientation: ${mountOrientation.replace('_',' ')}.`);
-    } catch {setMotionPermission('denied');setMotionStatus('Motion permission unavailable. GPS remains available.'); }
-  }, [motionHandler,orientationHandler,mountOrientation]);
+  }, [requestWake, stop, motionHandler, orientationHandler]);
   useEffect(() => {
     alive.current = true;
     const visibility = () => {
@@ -104,5 +112,5 @@ export function useCircuitGps(onPoint: (point: GpsPoint, motion: MotionTelemetry
     },1000);
     return () => { alive.current = false; stop();window.clearInterval(stale);document.removeEventListener('visibilitychange', visibility); window.removeEventListener('beforeunload', beforeUnload); };
   }, [stop]);
-  return {fix,error,wake,requestWake,releaseIfIdle,running,state,errorCode,watchId:watch.current,start,stop,enableMotion,motionStatus,motionSnapshot,motionPermission};
+  return {fix,error,wake,requestWake,releaseIfIdle,running,state,errorCode,watchId:watch.current,start,stop,motionStatus,motionSnapshot,motionPermission};
 }
