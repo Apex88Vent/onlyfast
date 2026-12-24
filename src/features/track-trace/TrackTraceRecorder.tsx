@@ -213,6 +213,8 @@ export default function TrackTraceRecorder({ userId, sessionId, onSaved, initial
   return <section className="min-w-0 space-y-3" aria-label="Live circuit recorder">
     {gps.running && d ? (
       <RunningSession started={d.started} motion={gps.motionSnapshot}
+        speed={gps.state === 'active' ? gps.fix?.speed : null}
+        timed={!!e?.track} lapStarted={e?.lapStarted} lastLap={e?.laps.at(-1)?.lapTimeMs}
         gpsError={gps.error} onEnd={confirmEnd}/>
     ) : completed ? (
       <Button onClick={()=>onSaved(sessionId)}>Review saved recording</Button>
