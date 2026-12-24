@@ -1,38 +1,35 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { traceRpc, type TraceContext } from './api';
 import { CircuitRecorder, samplePoint, type RecordingTrack } from './circuit/recorder';
 import { emptyMotionTelemetry } from './circuit/telemetryMath';
 
 import { listDrafts, loadSamples, putDraft, putSample, removeDraft, type RecordingDraft } from './recordingJournal';
 import { useCircuitGps } from './useCircuitGps';
-import {LiveCircuitReadouts} from './LiveCircuitReadouts';
+import { RunningSession } from './RunningSession';
+import { requestSessionStart, type SessionStart } from './sessionStart';
 import {Button} from '@/components/ui/button';
 import {Card} from '@/components/ui/card';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 
 import type { PhoneMountOrientation } from './circuit/types';
 import { PhoneOrientationCalibration } from './views/PhoneOrientationCalibration';
-import GpsReadiness from './GpsReadiness';
 
 const button = 'min-h-12 rounded-lg bg-[#007DAE] px-4 py-3 font-semibold text-white disabled:opacity-50';
-export default function TrackTraceRecorder({ userId, sessionId, onSaved }: { userId: string; sessionId: string; onSaved: (id: string) => void }) {
+export default function TrackTraceRecorder({ userId, sessionId, onSaved, initialStart }: { initialStart?: SessionStart; userId: string; sessionId: string; onSaved: (id: string) => void }) {
   const draft = useRef<RecordingDraft | null>(null);
   const engine = useRef<CircuitRecorder | null>(null);
   const localWrites = useRef(Promise.resolve());
-  const uploading = useRef(false);
+  const uploading = useRef<Promise<void> | null>(null);
   const mounted = useRef(true);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [sync, setSync] = useState('');
-  const [version, redraw] = useState(0);
   const [confirmCode, setConfirmCode] = useState('');
   const [answer, setAnswer] = useState('');
   const [completed, setCompleted] = useState(false);
-  const [name, setName] = useState('Circuit session');
   const [canStart, setCanStart] = useState(false);
-  const [, setNow] = useState(Date.now());
-  const [mountOrientation,setMountOrientation]=useState<PhoneMountOrientation|null>(null);
+  const [mountOrientation,setMountOrientation]=useState<PhoneMountOrientation>(initialStart?.orientation ?? 'top_forward');
   function interrupt() {
     if (!draft.current || !engine.current) return;
     const index = engine.current.samples.length;
@@ -45,17 +42,14 @@ export default function TrackTraceRecorder({ userId, sessionId, onSaved }: { use
     const sample = engine.current.add(point, motion);
     if (!sample) return;
     Object.assign(sample,{phoneMountOrientation:mountOrientation??'top_forward'});
-    localWrites.current = localWrites.current.then(() => putSample(draft.current!, sample)).then(() => {
-      if (mounted.current) redraw(v => v + 1);
-    }).catch(storageError);
+    localWrites.current = localWrites.current.then(() => putSample(draft.current!, sample)).catch(storageError);
   }, interrupt,mountOrientation??'top_forward');
   function storageError() {
     gps.stop();
     if (mounted.current) setError('Local storage failed. GPS stopped to protect your recording. Keep this page open; download the retained recording or retry saving.');
   }
-  async function upload() {
-    if (uploading.current || !draft.current || !engine.current) return;
-    uploading.current = true;
+  const uploadSamples = useCallback(async () => {
+    if (!draft.current || !engine.current) return;
     const d = draft.current;
     try {
       await localWrites.current;
@@ -69,14 +63,23 @@ export default function TrackTraceRecorder({ userId, sessionId, onSaved }: { use
       }
       if (mounted.current && d.acknowledged>0) setSync(`${d.acknowledged} samples saved on server.`);
     } catch { if (mounted.current) setSync('Upload pending. Samples are retained on this device; reconnect and retry. Access changes may also prevent uploading.'); }
-    finally { uploading.current = false; }
-  }
+  }, []);
+  const upload = useCallback(() => {
+    return uploading.current ??= uploadSamples().finally(() => { uploading.current = null; });
+  }, [uploadSamples]);
+  // Consume the tap for this keyed recorder once. Changes to the live GPS
+  // snapshot must never restart the session or reload its journal.
+  const launch = useRef(initialStart ? () => arm(initialStart) : null);
+  const { requestWake, releaseIfIdle } = gps;
   useEffect(() => {
     mounted.current = true;
+    let cancelled = false;
+    if (launch.current) requestWake();
     void (async () => {
       try {
         const detail = await traceRpc<TraceContext>('get_track_trace_session', { p_session_id: sessionId });
         let existing = (await listDrafts(userId)).find(d => d.session === sessionId);
+        if (cancelled) return;
         const server = detail.session.device_info?.track_trace_recording as {recorder:string;started:string;status:string;track:RecordingTrack|null}|undefined;
         if (!existing && server?.status === 'recording') {
           existing = { owner:userId,session:sessionId,recorder:server.recorder,started:server.started,track:server.track,ended:null,acknowledged:0,interruptions:[] };
@@ -96,7 +99,7 @@ export default function TrackTraceRecorder({ userId, sessionId, onSaved }: { use
         }
         if (existing && !existing.track && server?.track) existing.track=server.track;
         if (!mounted.current) return;
-        setName(detail.session.session_name || detail.session.name);
+
         setCanStart(!detail.session.started_at && !detail.session.ended_at || !!existing);
         if (existing) {
           const retained=await loadSamples(userId, sessionId);
@@ -116,26 +119,41 @@ export default function TrackTraceRecorder({ userId, sessionId, onSaved }: { use
             existing.interruptions.push(restored.samples.length); restored.interrupt();
             await putDraft(existing);
           }
-          redraw(v => v + 1);
         }
-        setCompleted(!!detail.session.ended_at && !existing); setReady(true);
-      } catch { if (mounted.current) setError('This recording could not be loaded. Retained local data has not been removed.'); }
+        if (cancelled) return;
+        setCompleted(!!detail.session.ended_at && !existing);
+        setReady(true);
+        const start = launch.current;
+        launch.current = null;
+        if (start && !existing && !detail.session.started_at && !detail.session.ended_at) {
+          void start();
+        } else {
+          releaseIfIdle();
+        }
+      } catch {
+        if (cancelled) return;
+        releaseIfIdle();
+        setError('This recording could not be loaded. Retained local data has not been removed.');
+      }
     })();
-    const clock = window.setInterval(() => setNow(Date.now()), 1000);
     const timer = window.setInterval(() => { void upload(); }, 3000);
     const online = () => void upload(); window.addEventListener('online', online);
-    return () => { mounted.current = false; window.clearInterval(clock); window.clearInterval(timer); window.removeEventListener('online', online); };
+    return () => { cancelled = true; mounted.current = false; window.clearInterval(timer); window.removeEventListener('online', online); };
     // This component is keyed by owner/session. Draft and upload refs hold the
     // current journal; permission changes unmount it and stop GPS.
-  }, [userId, sessionId]);
+  }, [userId, sessionId, requestWake, releaseIfIdle, upload]);
 
-  async function arm() {
+  async function arm(sensors: SessionStart) {
+    // Keep the screen awake through journal and server setup, before the first fix.
+    gps.requestWake();
     setBusy(true); setError('');
     try {
       let d = draft.current;
       if (!d) {
         d = { owner: userId, session: sessionId, recorder: crypto.randomUUID(), started: new Date().toISOString(), track: null, ended: null, acknowledged: 0, interruptions: [],mountOrientation:mountOrientation??'top_forward' };
-        await putDraft(d); draft.current = d;
+        await putDraft(d);
+        if (!mounted.current) return;
+        draft.current = d;
       }
       const response = await traceRpc<{ track: RecordingTrack | null; status: string }>('begin_track_trace_recording', { p_session_id: sessionId, p_recorder_id: d.recorder, p_started_at: d.started });
       const previousTrack = d.track;
@@ -153,13 +171,16 @@ export default function TrackTraceRecorder({ userId, sessionId, onSaved }: { use
         }
       }
       else interrupt();
-      gps.start(); redraw(v => v + 1);
+      gps.start(sensors);
     } catch { if (mounted.current) setError('Recording could not start. Check access and connectivity, then retry. The prepared session and any retained recording remain available.'); }
-    finally { if (mounted.current) setBusy(false); }
+    finally {
+      gps.releaseIfIdle();
+      if (mounted.current) setBusy(false);
+    }
   }
   async function save() {
     const d = draft.current, e = engine.current;
-    if (!d || !e || (confirmCode && answer !== confirmCode)) return;
+    if (!d || !e || busy || (!d.ended && (!confirmCode || answer !== confirmCode))) return;
     if(!e.samples.length){
       gps.stop();setConfirmCode('');setAnswer('');
       setError('No GPS recording was captured. No samples were received, so this session has not been completed. Resume GPS after checking location access, or download diagnostics.');
@@ -171,6 +192,9 @@ export default function TrackTraceRecorder({ userId, sessionId, onSaved }: { use
       await localWrites.current;
       // Retry all buffered fixes too, including a prior local-storage failure.
       await putDraft(d); for (const sample of e.samples) await putSample(d, sample);
+      // An in-flight batch can predate the final GPS fixes. Wait for its
+      // acknowledgement before taking the final snapshot and completing.
+      await uploading.current;
       await upload();
       if (d.acknowledged !== e.samples.length) throw new Error('Upload is incomplete.');
       const result = await traceRpc<{ saved: boolean }>('complete_track_trace_recording', { p_session_id: d.session, p_recorder_id: d.recorder, p_ended_at: d.ended,
@@ -186,24 +210,58 @@ export default function TrackTraceRecorder({ userId, sessionId, onSaved }: { use
     const link=document.createElement('a'); link.href=url; link.download=`track-trace-${sessionId}.json`; link.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   const e=engine.current, d=draft.current;
-  const controls=<Card className="space-y-3 rounded-2xl p-4">
-    <p role="status" className="text-sm">{gps.running?gps.state==='active'?'GPS recording active':'Waiting for GPS · no current fix':d?.ended?'Recording stopped · save pending':d?'Retained recording · GPS paused':'Ready to arm GPS'}</p>
-    {!d&&<><PhoneOrientationCalibration selectedOrientation={mountOrientation} onChange={setMountOrientation} warning={null}/><GpsReadiness/></>}
-    <div className="flex flex-wrap gap-3">
-      {!gps.running&&!d?.ended&&<Button className={button} disabled={!ready||busy||!canStart} onClick={()=>void arm()}>{busy?'Starting…':d?'Resume GPS':'Arm and start GPS'}</Button>}
-      {gps.running&&<Button variant="outline" className="min-h-12" onClick={()=>void gps.enableMotion()}>Enable motion sensors</Button>}
-      {d&&!d.ended&&<Button variant="outline" className="min-h-12" disabled={busy} onClick={()=>{setAnswer('');setConfirmCode(String(1000+crypto.getRandomValues(new Uint32Array(1))[0]%9000));}}>End and save session</Button>}
-      {d?.ended&&<Button className={button} disabled={busy} onClick={()=>void save()}>Retry save</Button>}
-      {d&&<Button variant="outline" className="min-h-11" onClick={download}>Download retained recording</Button>}
-    </div><p className="text-xs leading-5 text-muted-foreground">{gps.wake} Background GPS may pause; interrupted laps restart at a valid crossing.</p><p className="text-xs text-muted-foreground">{gps.motionStatus}</p>
-  </Card>;
-  return <section className="min-w-0 space-y-3" aria-label="Live circuit recorder" data-recording-revision={version}>
-    {!ready&&!error&&<p role="status">Loading recording…</p>}
-    <LiveCircuitReadouts engine={e} started={d?.started??null} name={name} running={gps.running} fix={gps.state==='active'?gps.fix:null} error={gps.error} userId={userId} sessionId={sessionId} controls={completed?<Button onClick={()=>onSaved(sessionId)}>Review saved recording</Button>:controls}/>
-    <p className="text-xs text-muted-foreground">G-force visual guide: 0.75 G yellow · 1.50 G red. Actual measured numbers are preserved.</p>
-    <Dialog open={!!confirmCode} onOpenChange={open=>{if(!open)setConfirmCode('');}}><DialogContent className="max-h-[85dvh] overflow-y-auto rounded-2xl"><DialogHeader><DialogTitle>End recording</DialogTitle><DialogDescription>GPS continues until you confirm. Recorded samples are retained.</DialogDescription></DialogHeader><form className="space-y-3" aria-label="Confirm end session" onSubmit={event=>{event.preventDefault();void save();}}><p>To end this session, enter <strong className="font-mono">{confirmCode}</strong>.</p><label htmlFor="trace-end-code" className="block">Four-digit confirmation</label><input id="trace-end-code" inputMode="numeric" maxLength={4} pattern="[0-9]{4}" autoComplete="off" className="min-h-12 w-full rounded-lg border p-3" value={answer} onChange={e=>setAnswer(e.target.value)}/><div className="flex flex-wrap gap-3"><Button className={button} disabled={answer!==confirmCode||busy||!e?.samples.length}>Confirm end and save</Button><Button variant="outline" type="button" onClick={()=>setConfirmCode('')}>Keep recording</Button></div>{!e?.samples.length&&<p className="text-sm text-amber-900">No GPS samples have arrived. Resume GPS and wait for a fix before saving.</p>}</form></DialogContent></Dialog>
-    {sync&&!!e?.samples.length&&<p role="status" className="text-sm">{sync} <Button variant="link" onClick={()=>void upload()}>Retry sync</Button></p>}
-    {(error||gps.error)&&<p role="alert" className="text-sm text-red-700">{error||gps.error}</p>}
+  function confirmEnd() {
+    setAnswer('');
+    setConfirmCode(String(1000 + crypto.getRandomValues(new Uint32Array(1))[0] % 9000));
+  }
+  return <section className="min-w-0 space-y-3" aria-label="Live circuit recorder">
+    {gps.running && d ? (
+      <RunningSession started={d.started} motion={gps.motionSnapshot}
+        speed={gps.state === 'active' ? gps.fix?.speed : null}
+        timed={!!e?.track} lapStarted={e?.lapStarted} lastLap={e?.laps.at(-1)?.lapTimeMs}
+        gpsError={gps.error} onEnd={confirmEnd}/>
+    ) : completed ? (
+      <Button onClick={()=>onSaved(sessionId)}>Review saved recording</Button>
+    ) : !ready || busy ? (
+      <p role="status">{error || (d?.ended ? 'Saving session…' : 'Starting session…')}</p>
+    ) : <Card className="space-y-3 rounded-2xl p-4">
+      {!d && <details>
+        <summary>Phone orientation</summary>
+        <PhoneOrientationCalibration selectedOrientation={mountOrientation} onChange={setMountOrientation} warning={null}/>
+      </details>}
+      {!d?.ended && <Button className={button} disabled={!canStart}
+        onClick={()=>void arm(requestSessionStart(mountOrientation))}>{d?'Resume Session':'Start Session'}</Button>}
+      {d && !d.ended && <Button variant="outline" onClick={confirmEnd}>End Session</Button>}
+      {d?.ended && <Button className={button} onClick={()=>void save()}>Retry save</Button>}
+      {d && <Button variant="outline" onClick={download}>Download retained recording</Button>}
+    </Card>}
+    <Dialog open={!!confirmCode} onOpenChange={open => { if (!open) setConfirmCode(''); }}>
+      <DialogContent className="max-h-[85dvh] overflow-y-auto rounded-2xl">
+        <DialogHeader>
+          <DialogTitle>End Session</DialogTitle>
+          <DialogDescription>Enter the safety code to stop recording.</DialogDescription>
+        </DialogHeader>
+        <form className="space-y-3" aria-label="Confirm end session"
+          onSubmit={event => { event.preventDefault(); void save(); }}>
+          <p className="text-center"><strong className="font-mono text-3xl tracking-widest">{confirmCode}</strong></p>
+          <label htmlFor="trace-end-code" className="block">Four-digit safety code</label>
+          <input id="trace-end-code" inputMode="numeric" maxLength={4} pattern="[0-9]{4}" autoComplete="off"
+            className="min-h-12 w-full rounded-lg border p-3 text-center text-xl tracking-widest"
+            value={answer} onChange={event => setAnswer(event.target.value)}/>
+          <div className="flex flex-wrap gap-3">
+            <Button className={button} disabled={answer !== confirmCode || busy}>
+              {e?.samples.length ? 'Confirm end and save' : 'Stop without samples'}
+            </Button>
+            <Button variant="outline" type="button" onClick={()=>setConfirmCode('')}>Keep recording</Button>
+          </div>
+          {!e?.samples.length && <p className="text-sm text-amber-900">
+            No GPS samples yet. Stopping now will leave the session available to resume.
+          </p>}
+        </form>
+      </DialogContent>
+    </Dialog>
+    {!gps.running&&sync&&!!e?.samples.length&&<p role="status" className="text-sm">{sync} <Button variant="link" onClick={()=>void upload()}>Retry sync</Button></p>}
+    {!gps.running&&ready&&(error||gps.error)&&<p role="alert" className="text-sm text-red-700">{error||gps.error}</p>}
   </section>;
 }
 export function TrackTraceRecovery({userId,onResume}:{userId:string;onResume:(id:string)=>void}) {

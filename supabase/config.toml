@@ -436,3 +436,13 @@ verify_jwt = false
 # Validate the bearer token with auth.getUser in the handler (supports current keys).
 [functions.sync-revenuecat-subscription]
 verify_jwt = false
+
+# The native billing handlers validate user, webhook, or worker credentials.
+[functions.billing-2027-sync]
+verify_jwt = false
+
+[functions.billing-2027-revenuecat-webhook]
+verify_jwt = false
+
+[functions.billing-2027-reconcile]
+verify_jwt = false

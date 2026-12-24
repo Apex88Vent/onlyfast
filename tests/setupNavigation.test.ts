@@ -104,7 +104,8 @@ test('only a newly saved Main timing result syncs to Schedule and picker linking
   assert.match(scanTiming, /setupType: updated\.setup_type,[\s\S]*raceScheduleId: updated\.race_schedule_id/);
   assert.match(dashboard, /stableSetupType !== 'main'[\s\S]*session\.raceScheduleId/);
   assert.doesNotMatch(dashboard, /setRefreshTrigger\(prev => prev \+ 1\);\s*const mainSessionId[\s\S]*syncMainEventResultToSchedule/);
-  assert.match(dashboard, /if \(options\.onlyIfMissing\)[\s\S]*isBlankScheduleFinishingPosition/);
+  assert.match(dashboard, /if \(options\.onlyIfMissing && !isBlankScheduleFinishingPosition/);
+  assert.match(dashboard, /if \(current\.race_seasons\?\.archived_at\) return 'archived-season'/);
   assert.match(dashboard, /\.eq\('id', decision\.raceScheduleId\)/);
   assert.match(dashboard, /if \(mainTiming\)[\s\S]*onlyIfMissing: true/);
   assert.match(dashboard, /setScheduleRows\(prev => prev\.map/);

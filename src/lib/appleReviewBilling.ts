@@ -16,14 +16,18 @@ export async function canUseAppleReviewBilling(userId: string) {
   const host = window as NativeHost;
   const bridge = host.median?.deviceInfo ? host.median : host.gonative;
   if (!bridge?.deviceInfo) return false;
-  currentBuild ??= Promise.race([
-    bridge.deviceInfo().then(info => info.appVersion === '1.0.3' && String(info.appBuild) === '74'),
-    new Promise<boolean>(resolve => setTimeout(() => resolve(false), 3000)),
-  ]).catch(() => false);
-  if (!await currentBuild) return false;
-  const session = await supabase.auth.getSession();
-  if (session.data.session?.user.id !== userId) return false;
-  const grant = await supabase.rpc('get_onlyfast_apple_review_access');
-  const current = await supabase.auth.getSession();
-  return !grant.error && grant.data === true && current.data.session?.user.id === userId;
+  try {
+    currentBuild ??= Promise.race([
+      bridge.deviceInfo().then(info => info.appVersion === '1.0.3' && String(info.appBuild) === '74'),
+      new Promise<boolean>(resolve => setTimeout(() => resolve(false), 3000)),
+    ]).catch(() => false);
+    if (!await currentBuild) return false;
+    const session = await supabase.auth.getSession();
+    if (session.data.session?.user.id !== userId) return false;
+    const grant = await supabase.rpc('get_onlyfast_apple_review_access');
+    const current = await supabase.auth.getSession();
+    return !grant.error && grant.data === true && current.data.session?.user.id === userId;
+  } catch {
+    return false;
+  }
 }

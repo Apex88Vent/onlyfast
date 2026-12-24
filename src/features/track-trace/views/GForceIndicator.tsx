@@ -12,7 +12,7 @@ type GForceIndicatorProps = {
   maxAccelG?: number | null;
   maxBrakingG?: number | null;
   active?: boolean;
-  size?: "normal" | "large";
+  size?: "normal" | "large" | "session";
 };
 
 type QuarterSegment = "frontLeft" | "frontRight" | "rearLeft" | "rearRight";
@@ -173,7 +173,7 @@ export function GForceIndicator({
     Math.hypot(displayedLoad.lateral, displayedLoad.longitudinal)
   );
   const sizeClassName =
-    size === "large"
+    size === "session" ? "aspect-square w-full max-h-full" : size === "large"
       ? "aspect-square w-full max-w-[141px] overflow-visible sm:max-w-[174px]"
       : "aspect-square w-full max-w-[94px] overflow-visible sm:max-w-[116px]";
 
@@ -303,6 +303,9 @@ export function GForceIndicator({
         />
         <line x1="24" y1="80" x2="136" y2="80" stroke="rgba(71,85,105,0.25)" strokeWidth="1" />
         <line x1="80" y1="24" x2="80" y2="136" stroke="rgba(71,85,105,0.25)" strokeWidth="1" />
+        {size === "session" ? (
+          <circle cx="80" cy="80" r="22" fill="none" stroke="rgba(71,85,105,0.25)" strokeWidth="1.5" />
+        ) : <>
         <circle cx="80" cy="80" r="22" fill="#F9FAFB" stroke="rgba(71,85,105,0.25)" strokeWidth="1.5" />
         <text x="80" y="78" textAnchor="middle" className="fill-foreground text-[18px] font-semibold">
           {hasMotion ? formatNumber(displayedTotalG, 1) : "--"}
@@ -322,6 +325,7 @@ export function GForceIndicator({
         <text x="146" y="83" textAnchor="middle" className="fill-[#9CE2FF] text-[7px] font-semibold">
           R
         </text>
+        </>}
         {hasMotion ? (
           <>
             <line
@@ -352,7 +356,9 @@ export function GForceIndicator({
             <circle cx={dotX} cy={dotY} r="2.25" fill="#F9FAFB" opacity="0.82" />
           </>
         ) : (
-          <circle cx="80" cy="80" r="5" fill="#1A1B23" opacity="0.54" />
+          size === "session"
+            ? <text x="80" y="83" textAnchor="middle" fontSize="8" fill="#475569">No motion data</text>
+            : <circle cx="80" cy="80" r="5" fill="#1A1B23" opacity="0.54" />
         )}
       </svg>
     </div>

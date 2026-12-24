@@ -1,6 +1,7 @@
 // Imported only by the standalone review build. No production client or keys.
 import { CAR_CLASSES } from '../lib/classConfigs.ts';
 import { EXPANDED_CLASS_CONFIGS } from '../lib/setupLibrary.ts';
+import { getRecurringRaceDates } from '../lib/recurringRaceSeries.ts';
 
 type Row = Record<string, any>;
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
@@ -43,11 +44,31 @@ export function createPreviewBackend(storage: Store) {
       onboarding_race_class: s.onboarding_race_class };
   };
   const validClass = (car: string) => CAR_CLASSES.includes(car) || Boolean(EXPANDED_CLASS_CONFIGS[car]);
+  const calendarYear = () => new Date().getUTCFullYear();
+  const seasons = () => db.tables.race_seasons ||= [];
+  const races = () => db.tables.race_schedule ||= [];
+  const createSeason = (year: number) => {
+    const sequence = Math.max(0, ...seasons().filter(row => row.season_year === year).map(row => row.year_sequence)) + 1;
+    const season = { id: crypto.randomUUID(), user_id: db.user.id, season_year: year, year_sequence: sequence, archived_at: null };
+    seasons().push(season);
+    return season;
+  };
+  const ensureSeason = () => {
+    const active = seasons().find(row => !row.archived_at);
+    if (active) return active;
+    const latestRace = races().map(row => row.race_date).sort().at(-1);
+    const season = createSeason(latestRace ? Number(latestRace.slice(0, 4)) : calendarYear());
+    races().forEach(row => { row.season_id ||= season.id; });
+    return season;
+  };
 
   class Query implements PromiseLike<ReturnType<typeof ok> | ReturnType<typeof fail>> {
     private filters: ((row: Row) => boolean)[] = [];
     private orders: { key: string; ascending: boolean }[] = [];
     private max = Infinity;
+    private offset = 0;
+    private relatedSeason = false;
+    private signal?: AbortSignal;
     private one = false;
     private head = false;
     private action = 'select';
@@ -55,7 +76,11 @@ export function createPreviewBackend(storage: Store) {
     private conflict = 'id';
     private table: string;
     constructor(table: string) { this.table = table; }
-    select(_columns?: string, options?: Row) { this.head = options?.head || false; return this; }
+    select(columns?: string, options?: Row) {
+      this.head = options?.head || false;
+      this.relatedSeason = Boolean(columns?.includes('race_seasons('));
+      return this;
+    }
     eq(key: string, value: any) { this.filters.push(row => row[key] === value); return this; }
     neq(key: string, value: any) { this.filters.push(row => row[key] !== value); return this; }
     in(key: string, values: any[]) { this.filters.push(row => values.includes(row[key])); return this; }
@@ -71,6 +96,10 @@ export function createPreviewBackend(storage: Store) {
     lt(key: string, value: any) { this.filters.push(row => row[key] < value); return this; }
     order(key: string, options?: Row) { this.orders.push({ key, ascending: options?.ascending !== false }); return this; }
     limit(value: number) { this.max = value; return this; }
+    range(from: number, to: number) { this.offset = from; this.max = to - from + 1; return this; }
+    retry() { return this; }
+    abortSignal(signal: AbortSignal) { this.signal = signal; return this; }
+    returns() { return this; }
     single() { this.one = true; return this; }
     maybeSingle() { this.one = true; return this; }
     insert(value: Row | Row[]) { this.action = 'insert'; this.payload = structuredClone(Array.isArray(value) ? value : [value]); return this; }
@@ -78,10 +107,17 @@ export function createPreviewBackend(storage: Store) {
     update(value: Row) { this.action = 'update'; this.payload = [structuredClone(value)]; return this; }
     delete() { this.action = 'delete'; return this; }
     execute() {
+      if (this.signal?.aborted) return fail('Canceled.');
       if (!db.signedIn) return fail('Sign in to the local preview account.');
       const rows = db.tables[this.table] ||= [];
       const matches = (row: Row) => (!row.user_id || row.user_id === db.user.id) && this.filters.every(filter => filter(row));
       let result = rows.filter(matches);
+      if (this.table === 'race_schedule' && this.action !== 'select') {
+        const targets = this.action === 'insert' ? this.payload : result;
+        const active = ensureSeason();
+        if (this.action === 'insert') targets.forEach(row => { row.season_id ||= active.id; });
+        if (targets.some(row => row.season_id !== active.id)) return fail('This season is archived or unavailable.');
+      }
       if (this.action === 'insert' || this.action === 'upsert') {
         if (this.table === 'race_setups' && this.payload.some(row => !validClass(row.race_class) || (!unlimited() && row.race_class !== subscription().active_race_class))) return fail('CLASS_LOCKED');
         result = this.payload.map(value => {
@@ -95,10 +131,17 @@ export function createPreviewBackend(storage: Store) {
       } else if (this.action === 'delete') {
         db.tables[this.table] = rows.filter(row => !matches(row));
       }
-      for (const order of [...this.orders].reverse()) result.sort((a, b) => String(a[order.key] ?? '').localeCompare(String(b[order.key] ?? '')) * (order.ascending ? 1 : -1));
+      for (const order of [...this.orders].reverse()) result.sort((a, b) => {
+        const left = a[order.key];
+        const right = b[order.key];
+        const difference = typeof left === 'number' && typeof right === 'number'
+          ? left - right : String(left ?? '').localeCompare(String(right ?? ''));
+        return difference * (order.ascending ? 1 : -1);
+      });
       persist();
       const count = result.length;
-      result = result.slice(0, this.max);
+      result = result.slice(this.offset, this.offset + this.max);
+      if (this.relatedSeason) result = result.map(row => ({ ...row, race_seasons: seasons().find(season => season.id === row.season_id) }));
       return ok(this.head ? null : this.one ? result[0] || null : result, count);
     }
     then<TResult1 = ReturnType<typeof ok> | ReturnType<typeof fail>, TResult2 = never>(onfulfilled?: ((value: ReturnType<typeof ok> | ReturnType<typeof fail>) => TResult1 | PromiseLike<TResult1>) | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | null): PromiseLike<TResult1 | TResult2> {
@@ -108,6 +151,40 @@ export function createPreviewBackend(storage: Store) {
   const rpc = async (name: string, args: Row = {}) => {
     if (!db.signedIn) return fail('CLASS_AUTH_REQUIRED');
     const s = subscription();
+    if (name === 'ensure_race_season') {
+      const active = ensureSeason();
+      persist();
+      return ok(active.id);
+    }
+    if (name === 'archive_race_season') {
+      const season = seasons().find(row => row.id === args.p_season_id);
+      if (!season) return fail('This season is unavailable.');
+      if (!season.archived_at) {
+        season.archived_at = new Date().toISOString();
+        createSeason(calendarYear());
+        persist();
+      }
+      return ok(null);
+    }
+    if (name === 'create_recurring_race_series') {
+      const count = races().filter(row => row.recurring_series_id === args.p_series_id).length;
+      if (count) return ok(count);
+      const active = ensureSeason();
+      if (args.p_season_id && args.p_season_id !== active.id) return fail('This season has ended.');
+      const dates = getRecurringRaceDates(args.p_start_date, args.p_end_date, args.p_repeat_weeks);
+      if (!dates.dateAt) return fail(dates.error);
+      const entries = Array.from({ length: dates.count }, (_, index) => ({
+        user_id: db.user.id, season_id: active.id, race_date: dates.dateAt(index), track: args.p_track,
+        organization: args.p_organization, race_name: args.p_name, race_class: args.p_race_class,
+        recurring_series_id: args.p_series_id, finishing_position: 'TBD',
+      }));
+      if (entries.some(entry => races().some(row => row.season_id === active.id &&
+        row.race_date === entry.race_date && row.track.toLowerCase().trim() === entry.track.toLowerCase().trim()))) {
+        return fail('A race at this track is already scheduled for one of these dates.');
+      }
+      const result = await new Query('race_schedule').insert(entries);
+      return result.error ? result : ok(entries.length);
+    }
     if (name === 'get_active_race_class_state') return ok(state());
     if (name === 'save_racing_onboarding_progress') {
       if (args.p_class && (!validClass(args.p_class) || category(args.p_class) !== args.p_discipline)) return fail('CLASS_INVALID');
@@ -158,6 +235,26 @@ export function createPreviewBackend(storage: Store) {
     storage: { from: () => ({ upload: async () => fail('Uploads require the live backend.'), getPublicUrl: () => ({ data: { publicUrl: '' } }) }) },
   };
   return { supabase, reset: () => { db = fresh(); pendingStorePlan = undefined; persist(); }, updateUser, rpc,
+    seedSeasonReview: () => {
+      if (seasons().length || races().length) return;
+      const date = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+      const pastRaceId = crypto.randomUUID();
+      const raceClass = 'road_gt3';
+      Object.assign(subscription(), { active_race_class: raceClass, active_racing_discipline: category(raceClass), onboarding_step: 'complete' });
+      races().push(
+        { id: pastRaceId, user_id: db.user.id, race_date: date(-14), track: 'Riverside Raceway', race_class: raceClass, finishing_position: '3' },
+        { id: crypto.randomUUID(), user_id: db.user.id, race_date: date(7), track: 'Pine Ridge Circuit', race_class: raceClass, finishing_position: 'TBD' },
+      );
+      db.tables.race_setups = [{
+        id: crypto.randomUUID(), user_id: db.user.id, race_schedule_id: pastRaceId, setup_type: 'main',
+        setup_name: 'Riverside race setup', race_class: raceClass, race_date: date(-14), track_name: 'Riverside Raceway',
+        notes: 'Baseline rear grip held through the race.',
+        timing_data: { starting_position: 6, finishing_position: 3, fastest_lap_time: '1:24.680' },
+        created_at: new Date().toISOString(),
+      }];
+      ensureSeason();
+      persist();
+    },
     stageStoreVerification: (plan: PreviewPaidPlan | null) => { pendingStorePlan = plan; },
     getPlan: () => subscription().plan as 'free' | 'pro' | 'teams',
     setPlan: (plan: 'free' | 'pro' | 'teams') => {

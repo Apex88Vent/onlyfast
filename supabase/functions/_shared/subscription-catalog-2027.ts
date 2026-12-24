@@ -1,5 +1,6 @@
 // Server-only catalog contracts. Prices and display labels never authorize access.
 import { SANDBOX_PRO_TRIALS_2027, validateSandboxTrial2027, type SandboxTrialEvidence2027 } from './revenuecat-sandbox-2027.ts';
+import { appleProMonthly2027, type AppleOfferPurchase, type AppleOfferVerifier } from './billing2027-apple-offer.ts';
 export const TESTING_BILLING_URL = 'https://mfzajhnfonrfuiwxgvhe.supabase.co';
 export const LAUNCH_2027 = '2027-01-01T08:00:00Z';
 export const ROOKIE_CLAIM_END = '2027-01-31T08:00:00Z';
@@ -49,6 +50,27 @@ export type VerifiedSnapshot = {
   provider: 'revenuecat' | 'stripe'; environment: 'sandbox' | 'production'; observed_at: string;
   subscriptions: VerifiedSubscription[];
 };
+type SandboxTrialContext = { user_id: string; evidence: SandboxTrialEvidence2027[] } | null;
+
+class AppleOfferVerificationRequired extends Error {
+  readonly purchase: AppleOfferPurchase;
+
+  constructor(message: string, purchase: AppleOfferPurchase) {
+    super(message);
+    this.purchase = purchase;
+  }
+}
+
+export async function mapRevenueCat2027WithAppleOffer(body: unknown, rows: RegistryProduct[], now: number,
+  trialContext: SandboxTrialContext, environment: VerifiedSnapshot['environment'], verifyOffer?: AppleOfferVerifier) {
+  try {
+    return mapRevenueCat2027(body, rows, now, trialContext, environment);
+  } catch (error) {
+    if (!(error instanceof AppleOfferVerificationRequired) || !verifyOffer || !await verifyOffer(error.purchase)) throw error;
+    return mapRevenueCat2027(body, rows, now, trialContext, environment, error.purchase.transactionId);
+  }
+}
+
 const record = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v);
 const date = (v: unknown) => {
   if (typeof v !== 'string' || !Number.isFinite(Date.parse(v))) throw new Error('INVALID_PROVIDER_DATE');
@@ -58,8 +80,8 @@ const date = (v: unknown) => {
 // Input is fetched by server secret for ONE authenticated UUID. Never a request body.
 // A full native snapshot replaces this user's native stream atomically in SQL.
 export function mapRevenueCat2027(body: any, rows: RegistryProduct[], now = Date.now(),
-  trialContext: { user_id: string; evidence: SandboxTrialEvidence2027[] } | null = null,
-  environment: VerifiedSnapshot['environment'] = 'sandbox'): VerifiedSnapshot {
+  trialContext: SandboxTrialContext = null, environment: VerifiedSnapshot['environment'] = 'sandbox',
+  verifiedAppleOfferTransactionId?: string): VerifiedSnapshot {
   if (!record(body?.subscriber?.entitlements) || !record(body?.subscriber?.subscriptions) ||
       !Number.isSafeInteger(body.request_date_ms) || Math.abs(body.request_date_ms - now) > 300_000) {
     throw new Error('INVALID_REVENUECAT_SNAPSHOT');
@@ -99,22 +121,41 @@ export function mapRevenueCat2027(body: any, rows: RegistryProduct[], now = Date
     const end = matched && entitlement.grace_period_expires_date ? date(entitlement.grace_period_expires_date) : null;
     const expires_at = new Date(Math.max(Date.parse(expiration), ...[grace,end].filter(Boolean).map(x=>Date.parse(x!)))).toISOString();
     const period = String(raw.period_type).toLowerCase();
-    if (!['normal','trial','intro'].includes(period) || Date.parse(expiration) <= Date.parse(lastPurchase) ||
+    const transaction = raw.store_transaction_id;
+    const verifiedPurchase = raw.ownership_type === 'PURCHASED' &&
+      (typeof transaction === 'string' && !!transaction.trim() || Number.isSafeInteger(transaction) && transaction > 0);
+    const appleProMonthly = store === 'app_store' && sku === appleProMonthly2027 && p.tier === 'pro' && !p.legacy;
+    if ((!['normal','trial','intro'].includes(period) && !(appleProMonthly && period === 'promotional')) ||
+      Date.parse(expiration) <= Date.parse(lastPurchase) ||
       Date.parse(started_at) > Date.parse(lastPurchase) || Date.parse(lastPurchase) > now + 300000 ||
       !p.legacy && period === 'intro') throw new Error('INVALID_PROVIDER_PURCHASE_STATE');
-    const trial = period === 'trial';
+
+    const offerPurchase: AppleOfferPurchase | null = appleProMonthly && verifiedPurchase && /^\d+$/.test(String(transaction))
+      ? { environment, transactionId: String(transaction), purchasedAt: Date.parse(lastPurchase),
+        expiresAt: Date.parse(expiration), refunded: Boolean(raw.refunded_at) } : null;
+    const verifiedAppleOffer = offerPurchase !== null && offerPurchase.transactionId === verifiedAppleOfferTransactionId;
+    if (period === 'promotional' && !verifiedAppleOffer) {
+      if (!offerPurchase) throw new Error('INVALID_PROVIDER_PURCHASE_STATE');
+      throw new AppleOfferVerificationRequired('UNVERIFIED_APPLE_OFFER', offerPurchase);
+    }
+    const trial = period === 'trial' && !verifiedAppleOffer;
     if (trial && !p.legacy) {
       if (p.tier !== 'pro') throw new Error('UNEXPECTED_INTRODUCTORY_TRIAL_TERMS');
       if (environment === 'sandbox' && SANDBOX_PRO_TRIALS_2027[sku]) {
-        validateSandboxTrial2027(sku,raw,trialContext?.user_id,trialContext?.evidence || [],now);
+        try {
+          validateSandboxTrial2027(sku,raw,trialContext?.user_id,trialContext?.evidence || [],now);
+        } catch (error) {
+          if (!offerPurchase || !(error instanceof Error) ||
+              !['SANDBOX_TRIAL_EVIDENCE_REQUIRED','UNVERIFIED_SANDBOX_TRIAL'].includes(error.message)) throw error;
+          throw new AppleOfferVerificationRequired(error.message, offerPurchase);
+        }
       } else if (Date.parse(expiration)-Date.parse(lastPurchase) !== 14*DAY_MS) {
+        if (offerPurchase) throw new AppleOfferVerificationRequired('UNEXPECTED_INTRODUCTORY_TRIAL_TERMS', offerPurchase);
         throw new Error('UNEXPECTED_INTRODUCTORY_TRIAL_TERMS');
       }
     }
     const active = matched && Date.parse(expires_at) > now;
-    const transaction = raw.store_transaction_id;
-    if (environment === 'production' && active && !raw.refunded_at && (raw.ownership_type !== 'PURCHASED' ||
-      !(typeof transaction === 'string' && transaction.trim() || Number.isSafeInteger(transaction) && transaction > 0))) {
+    if (environment === 'production' && active && !raw.refunded_at && !verifiedPurchase) {
       throw new Error('UNVERIFIED_PRODUCTION_TRANSACTION');
     }
     subscriptions.push({ registry_id:p.id, provider_key:store+':'+sku,

@@ -1,4 +1,8 @@
-import { useRef, useState } from 'react';
+import { requestSessionStart, type SessionStart } from './sessionStart';
+import { startScreenWakeLock } from './screenWakeLock';
+import { PhoneOrientationCalibration } from './views/PhoneOrientationCalibration';
+import type { PhoneMountOrientation } from './circuit/types';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { TRACK_TRACE_NAME, traceRpc, getTraceAssistStatus, type TraceSession, type TraceTrack } from './api';
@@ -16,10 +20,17 @@ import { SectorEditorPage } from './views/SectorEditorPage';
 
 // Keyed by identity/membership revision: switching accounts or tiers unmounts
 // all session data and pending writes before any new access decision is shown.
-function TraceWorkspace({ userId, revision, setupId, canRecord, trackId, unlinked = false, mode = 'all', onSelectTrack, onRecord, initialSessionId }: { userId: string; revision: string; setupId: string | null; canRecord: boolean; trackId: string | null; unlinked?: boolean; mode?: 'all' | 'start' | 'review'; onSelectTrack: (trackId: string | null) => void; onRecord:(id:string)=>void; initialSessionId?:string|null }) {
+function TraceWorkspace({ userId, revision, setupId, canRecord, trackId, unlinked = false, mode = 'all', onSelectTrack, onRecord, initialSessionId }: { userId: string; revision: string; setupId: string | null; canRecord: boolean; trackId: string | null; unlinked?: boolean; mode?: 'all' | 'start' | 'review'; onSelectTrack: (trackId: string | null) => void; onRecord:(id:string,start?:SessionStart)=>void; initialSessionId?:string|null }) {
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState<string | null>(initialSessionId ?? null);
   const [name, setName] = useState('');
+  const [defaultName] = useState(() => new Date().toLocaleString());
+  const [orientation, setOrientation] = useState<PhoneMountOrientation>('top_forward');
+  const pending = useRef<(() => void) | null>(null);
+  useEffect(() => () => {
+    pending.current?.();
+    pending.current = null;
+  }, []);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [choosingTrack, setChoosingTrack] = useState(false);
@@ -45,20 +56,32 @@ function TraceWorkspace({ userId, revision, setupId, canRecord, trackId, unlinke
     (setupAccess.data.editable === true || (!('editable' in setupAccess.data) && typeof (setupAccess.data as { created_at?: unknown }).created_at === 'string'))));
   if(mode==='review'&&!setupId&&!selected)return <ReviewSessionsPage/>;
   async function create(event: React.FormEvent) {
-    event.preventDefault(); setSaving(true); setError('');
+    event.preventDefault();
+    if (pending.current) return;
+    setSaving(true); setError('');
     if (!canPrepare) { setSaving(false); setError('This setup is read-only.'); return; }
+    const start = requestSessionStart(orientation);
+    const release = startScreenWakeLock(() => {});
+    pending.current = release;
     try {
-      const input = { p_setup_id: setupId, p_name: name.trim(), p_track_map_id: trackId };
+      const input = { p_setup_id: setupId, p_name: name.trim() || defaultName, p_track_map_id: trackId };
       const serialized = JSON.stringify(input);
       if (import.meta.env.ONLYFAST_2027_RELEASE && preparation.current?.input !== serialized) {
         preparation.current = { input: serialized, id: crypto.randomUUID() };
       }
       const id = await traceRpc<string>('create_track_trace_session', { ...input,
         ...(preparation.current ? { p_session_id: preparation.current.id } : {}) });
+      if (pending.current !== release) return;
       preparation.current = undefined;
-      setSelected(id); setName(''); onRecord(id);
+      setSelected(id); setName(''); onRecord(id, start);
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Session could not be saved.'); }
-    finally { setSaving(false); }
+    finally {
+      if (pending.current === release) {
+        release();
+        pending.current = null;
+        setSaving(false);
+      }
+    }
   }
   return <div className="space-y-5">
     {(mode!=='review'||!canRecord)&&<p className="text-sm text-slate-600">{canRecord ? 'Pro and Factory include the same circuit timing and telemetry access, with no session limit.' : 'Your saved telemetry is read-only. Pro or Factory is required to record sessions or change telemetry. Archived setup contents remain restricted.'}</p>}
@@ -80,8 +103,8 @@ function TraceWorkspace({ userId, revision, setupId, canRecord, trackId, unlinke
       </>}
     </section>}
     {mode !== 'review' && canRecord && ((setupId || unlinked) && canPrepare ? <section className="rounded-2xl border bg-white p-5">
-      <div className="flex flex-wrap items-center gap-2"><h2 className="font-bold">Prepare a circuit session</h2><TrackTraceBetaBadge /></div>
-      <p className="mt-1 text-sm text-slate-600">{unlinked ? 'Prepare an owned recording without a setup. It will be available in Review Session and can be linked to an exact setup session later.' : 'Prepare a recording linked to this exact race setup.'} Arm GPS on the next screen.</p>
+      <div className="flex flex-wrap items-center gap-2"><h2 className="font-bold">Recording options</h2><TrackTraceBetaBadge /></div>
+      <p className="mt-1 text-sm text-slate-600">GPS and motion start together. Allow sensor access if prompted.</p>
       <fieldset className="mt-4 space-y-2"><legend className="text-sm font-semibold">Circuit track</legend>
         <label className="flex items-start gap-2 text-sm"><input type="radio" name="trace-track" checked={!trackId&&!choosingTrack} onChange={() => {setChoosingTrack(false);setSelectedTrack(null);onSelectTrack(null);}} className="mt-1" /><span><span className="font-semibold">Free Record</span><span className="block text-[#6B7280]">Capture circuit GPS without a saved map. Automatic lap timing requires a saved start/finish line.</span></span></label>
         <label className="flex items-start gap-2 text-sm"><input type="radio" name="trace-track" checked={!!trackId||choosingTrack} onChange={() => setChoosingTrack(true)} className="mt-1" /><span className="font-semibold">Saved circuit track</span></label>
@@ -89,9 +112,12 @@ function TraceWorkspace({ userId, revision, setupId, canRecord, trackId, unlinke
       {trackId && <p className="mt-2 text-sm">{selectedTrack ? `${selectedTrack.track_name||selectedTrack.name} · Version ${selectedTrack.version}${selectedTrack.track_length_meters!=null ? ` · ${selectedTrack.track_length_meters} m` : ''}` : 'A saved circuit is selected for this session.'}</p>}
       {(trackId||choosingTrack) && <button type="button" onClick={() => setChoosingTrack(x=>!x)} className="mt-2 text-sm text-[#007DAE] underline">{choosingTrack ? 'Close track selection' : 'Change selected track'}</button>}
       {choosingTrack && <div className="mt-3"><TrackTraceLibrary userId={userId} revision={revision} onSelect={track => {setSelectedTrack(track);onSelectTrack(track.id);setChoosingTrack(false);}} /></div>}
-      <form onSubmit={create}><label className="mt-3 block text-sm font-medium" htmlFor="trace-session-name">Session name</label>
-      <input id="trace-session-name" className="mt-1 w-full rounded-lg border p-3" value={name} onChange={event => setName(event.target.value)} maxLength={80} required />
-      <button className="mt-3 w-full rounded-lg bg-[#007DAE] px-4 py-3 font-semibold text-white sm:w-auto disabled:opacity-50" disabled={saving || !name.trim() || (choosingTrack&&!trackId) || (!unlinked&&(sessions.isPending || sessions.isError || !!sessions.data?.length))}>{saving ? 'Saving…' : 'Save circuit session'}</button>
+      <form onSubmit={create}><label className="mt-3 block text-sm font-medium" htmlFor="trace-session-name">Session name (optional)</label>
+      <input id="trace-session-name" className="mt-1 w-full rounded-lg border p-3" value={name} onChange={event => setName(event.target.value)} maxLength={80} placeholder="Defaults to date and time" />
+      <details className="mt-3"><summary>Phone orientation</summary>
+        <PhoneOrientationCalibration selectedOrientation={orientation} onChange={setOrientation} warning={null}/>
+      </details>
+      <button className="mt-3 w-full rounded-lg bg-[#007DAE] px-4 py-3 font-semibold text-white sm:w-auto disabled:opacity-50" disabled={saving || (choosingTrack&&!trackId) || (!unlinked&&(sessions.isPending || sessions.isError || !!sessions.data?.length))}>{saving ? 'Starting…' : 'Start Session'}</button>
       {!unlinked&&!!sessions.data?.length && <p className="mt-2 text-sm">This setup already has a linked session. Its existing association is preserved.</p>}
       {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}</form>
     </section> : <p className="rounded-xl bg-white p-5 text-sm">{setupId ? 'This setup is read-only or its editing permission is being checked.' : 'Open an editable saved race setup to prepare a linked session.'}</p>)}
@@ -130,7 +156,7 @@ export default function TrackTracePage() {
   const [params, setParams] = useSearchParams();
   const setupId = params.get('setup');
   const trackId = params.get('track');
-  const preparation = params.get('prepare') || (setupId ? 'linked' : '');
+  const preparation = params.get('prepare') || (setupId ? 'linked' : 'unlinked');
   const view = params.get('view') || (setupId ? 'session' : 'menu');
   const recordingId = params.get('record');
   const canRecord = access.fullAccess;
@@ -148,7 +174,15 @@ export default function TrackTracePage() {
     const next=new URLSearchParams(params);next.set('prepare',kind);next.set('view','start');
     if(kind==='unlinked')next.delete('setup');setParams(next);
   }
-  function openRecorder(id:string) {const next=new URLSearchParams(params);next.set('view','start');next.set('record',id);setParams(next);}
+  // Only the explicit start action can auto-run. History and recovery links stay idle.
+  const launch = useRef<{ key: string; start: SessionStart } | null>(null);
+  const recorderKey = userId + permissionKey + recordingId;
+  useEffect(() => {
+    launch.current = null;
+  }, [recorderKey, canRecord, view]);
+  function openRecorder(id:string, start?: SessionStart) {
+    launch.current = start ? { key: userId + permissionKey + id, start } : null;
+    const next=new URLSearchParams(params);next.set('view','start');next.set('record',id);setParams(next);}
   function reviewRecording(id:string) {const next=new URLSearchParams(params);next.delete('record');next.delete('setup');next.set('view','review');next.set('session',id);setParams(next);}
   const workspace = (unlinked=false) => <TraceWorkspace key={userId + ':' + permissionKey + ':' + (unlinked ? 'unlinked' : setupId) + ':' + view+':'+params.get('session')} userId={userId!} revision={permissionKey} setupId={unlinked ? null : setupId} canRecord={canRecord} trackId={trackId} unlinked={unlinked} onRecord={openRecorder} initialSessionId={params.get('session')} onSelectTrack={id => {const next=new URLSearchParams(params);if(id)next.set('track',id);else next.delete('track');setParams(next);}} mode={view === 'review' ? 'review' : view === 'start' ? 'start' : 'all'} />;
   return <main className={'min-h-dvh bg-background pt-[max(.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] text-foreground sm:pt-6 ' + (view==='menu'?'mx-auto max-w-7xl px-4 sm:px-6 lg:px-8':'px-3 sm:px-4')}>
@@ -158,13 +192,13 @@ export default function TrackTracePage() {
       {access.allowed && userId && (canRecord || ['review','session'].includes(view)) ? <>
         {canRecord && !recordingId && <TrackTraceRecovery key={userId+permissionKey+view} userId={userId} onResume={openRecorder}/>}
         {!canRecord && ['start','scan'].includes(view) ? <section className="rounded-2xl border bg-white p-5" role="status">Historical telemetry is read-only. Pro or Factory is required to prepare or record a session. <button className="underline" onClick={() => selectView('review')}>Review saved sessions</button></section>
-          : recordingId && view==='start' ? <TrackTraceRecorder key={userId+permissionKey+recordingId} userId={userId} sessionId={recordingId} onSaved={reviewRecording}/>
+          : recordingId && view==='start' ? <TrackTraceRecorder key={userId+permissionKey+recordingId} userId={userId} sessionId={recordingId} initialStart={launch.current?.key === recorderKey ? launch.current.start : undefined} onSaved={reviewRecording}/>
           : canRecord && trackId && ['track-edit','corners','sectors'].includes(view) ? view==='corners'?<CornerEditorPage key={userId+permissionKey+trackId} trackId={trackId}/>:view==='sectors'?<SectorEditorPage key={userId+permissionKey+trackId} trackId={trackId}/>:<TrackEditPage key={userId+permissionKey+trackId+params.get('saved')} trackId={trackId} saved={params.get('saved')==='corners'?'corners':params.get('saved')==='sectors'?'sectors':null} savedCount={params.has('count')?Number(params.get('count')):null}/>
           : view === 'library' ? <TrackTraceLibrary userId={userId} revision={permissionKey} onSelect={track => { const next=new URLSearchParams(params); next.set('track',track.id);next.set('view','start');setParams(next); }} />
           : view === 'scan' ? <TrackTraceScanner key={userId+permissionKey} userId={userId} revision={permissionKey}/> : view === 'start' ? <>
-          <section className="rounded-2xl border bg-white p-5" aria-label="Start Session options"><h2 className="text-lg font-bold">Start Session</h2><p className="mt-2 text-sm text-[#6B7280]">Choose how to prepare your circuit recording.</p><div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <button onClick={() => selectPreparation('linked')} aria-pressed={preparation==='linked'} className="rounded-xl border p-4 text-left font-semibold text-[#007DAE]">Link to Existing Setup</button>
-            <button onClick={() => selectPreparation('unlinked')} aria-pressed={preparation==='unlinked'} className="rounded-xl border p-4 text-left font-semibold text-[#007DAE]">Record Without Setup</button>
+          <section className="rounded-2xl border bg-white p-5" aria-label="Start Session options"><h2 className="text-lg font-bold">Start Session</h2><p className="mt-2 text-sm text-[#6B7280]">Start without a setup or link a saved setup.</p><div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <button onClick={() => selectPreparation('linked')} aria-pressed={preparation==='linked'} className="rounded-xl border p-4 text-left font-semibold text-[#007DAE] aria-pressed:border-[#007DAE] aria-pressed:bg-sky-50">Link to Existing Setup</button>
+            <button onClick={() => selectPreparation('unlinked')} aria-pressed={preparation==='unlinked'} className="rounded-xl border p-4 text-left font-semibold text-[#007DAE] aria-pressed:border-[#007DAE] aria-pressed:bg-sky-50">Record Without Setup</button>
           </div></section>
           {preparation==='unlinked' ? workspace(true) : preparation==='linked' ? setupId ? workspace() : <TraceSetupPicker key={userId + ':' + permissionKey} userId={userId} revision={permissionKey} onSelect={id => selectView('start', id)} /> : null}
         </>

@@ -3,6 +3,7 @@ import { BasicConstraintsExtension, X509Certificate } from 'npm:@peculiar/x509@3
 import { compactVerify, decodeProtectedHeader, importPKCS8, importX509, SignJWT } from 'npm:jose@6.3.1';
 import type { JWSTransactionDecodedPayload, JWSRenewalInfoDecodedPayload, StatusResponse } from 'npm:@apple/app-store-server-library@3.1.0';
 import { Buffer } from 'node:buffer';
+import { matchesTulsaOffer, type AppleOfferPurchase } from './billing2027-apple-offer.ts';
 
 const bundle = 'app.onlyfast';
 const appleAppId = 6792149373;
@@ -59,6 +60,25 @@ export async function appleServerApiToken(env: Env) {
     .setIssuer(issuerId).setAudience('appstoreconnect-v1').setIssuedAt().setExpirationTime('5m').sign(key);
 }
 
+async function appleStoreGet(env: Env, environment: AppleOfferPurchase['environment'], path: string, fetcher: typeof fetch) {
+  const token = await appleServerApiToken(env);
+  const host = environment === 'sandbox' ? 'api.storekit-sandbox.apple.com' : 'api.storekit.apple.com';
+  return fetcher(`https://${host}/inApps/v1/${path}`, {
+    headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
+    redirect: 'error', signal: AbortSignal.timeout(8_000),
+  });
+}
+
+export async function verifyAppleOffer(env: Env, purchase: AppleOfferPurchase, fetcher: typeof fetch = fetch) {
+  if (!/^\d+$/.test(purchase.transactionId)) return false;
+  const response = await appleStoreGet(env, purchase.environment, 'transactions/' + purchase.transactionId, fetcher);
+  if (!response.ok) throw new Error('APPLE_OFFER_LOOKUP_FAILED');
+  const { signedTransactionInfo } = await response.json();
+  if (typeof signedTransactionInfo !== 'string' || !signedTransactionInfo) throw new Error('APPLE_SIGNATURE_REQUIRED');
+  const transaction = await verifyAppleServerJws<JWSTransactionDecodedPayload>(signedTransactionInfo);
+  return matchesTulsaOffer(transaction, purchase);
+}
+
 export async function verifyAppleTrialTerms(env: Env, trial: Enrollment, revenueCatEvent: object,
   fetcher: typeof fetch = fetch) {
   const lineage = trial.lineage_id;
@@ -67,11 +87,7 @@ export async function verifyAppleTrialTerms(env: Env, trial: Enrollment, revenue
   if (!lineage || !/^\d+$/.test(lineage) || lineage !== trial.transaction_id ||
       !Number.isFinite(enrolled) || enrolled >= cutoff || !Number.isFinite(ends) || ends <= enrolled) return null;
 
-  const token = await appleServerApiToken(env);
-  const response = await fetcher('https://api.storekit.apple.com/inApps/v1/subscriptions/' + lineage, {
-    headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
-    redirect: 'error', signal: AbortSignal.timeout(8_000),
-  });
+  const response = await appleStoreGet(env, 'production', 'subscriptions/' + lineage, fetcher);
   if (!response.ok) throw new Error('APPLE_SUBSCRIPTION_LOOKUP_FAILED');
   const status = await response.json() as StatusResponse;
   const matches = status.data?.flatMap(group => group.lastTransactions ?? [])
