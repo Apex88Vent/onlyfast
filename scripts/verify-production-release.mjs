@@ -105,7 +105,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     assert.ok(preview.ok && preview.headers.get('content-type')?.startsWith('text/html'),
       `Protected beta Preview authorization failed (HTTP ${preview.status})`);
     const entry = personalBetaEntry.exec(await preview.text())?.[1];
-    assert.ok(entry, 'Protected beta Preview did not return the app entry');
+    assert.ok(entry, 'Protected beta Preview did not return the reviewed full-app entry');
     const asset = await fetchPersonalBetaPreview(fetch, oidc, entry);
     assert.ok(asset.ok && /javascript/.test(asset.headers.get('content-type') || ''),
       `Protected beta Preview asset check failed (HTTP ${asset.status})`);
