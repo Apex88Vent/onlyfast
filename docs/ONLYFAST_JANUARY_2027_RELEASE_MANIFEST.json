@@ -584,13 +584,29 @@
     "productionToPreviewOidcVerified": true,
     "readOnlyCatalogPreflightPassed": true,
     "appleRequiredVersion": "1.0.3",
-    "appleObservedVersion": "1.0.2",
+    "appleObservedVersion": "1.0.3",
     "androidBuildVerified": 73,
-    "publicPromotionState": "held",
+    "publicPromotionState": "promoted",
     "activationExpectedCommit": "fc12f55e46a1b41ba6bcd3752c240186ca34eb8a",
     "productionPinReadBack": true,
     "activationScheduled": "2027-01-01T08:00:00Z",
     "workerRejectedOlderPublicArtifact": true,
-    "productionGitBuildGuardReadBack": true
+    "productionGitBuildGuardReadBack": true,
+    "publicManifestPathsVerifiedAfterPromotion": 110,
+    "finalReadOnlyWorkerRehearsal": {
+      "checkedAt": "2026-12-25T22:22:47.1352242Z",
+      "httpStatus": 200,
+      "result": "preflight",
+      "launchPhase": "pending",
+      "disabledJanuaryControls": 7,
+      "activeScheduledJobs": 3
+    }
+  },
+  "promotedProduction": {
+    "deploymentId": "dpl_2yyVcbemoPGjaaGnvaM2udEW1boG",
+    "commit": "fc12f55e46a1b41ba6bcd3752c240186ca34eb8a",
+    "promotedAt": "2026-12-25T22:22:13.419Z",
+    "publicDomain": "onlyfast.app",
+    "privateBetaDomain": "beta.onlyfast.app"
   }
 }
