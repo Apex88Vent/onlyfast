@@ -1,0 +1,596 @@
+{
+  "verifiedAt": "2026-12-25T19:10:13.827Z",
+  "candidate": {
+    "deploymentId": "dpl_2yyVcbemoPGjaaGnvaM2udEW1boG",
+    "url": "https://onlyfast-1vjh3sach-apex88vents-projects.vercel.app",
+    "expectedCommit": "fc12f55e46a1b41ba6bcd3752c240186ca34eb8a",
+    "entry": "assets/main-CRiMeSp2.js"
+  },
+  "publicBeforePromotion": {
+    "deploymentId": "dpl_63zriPHKEVPcXjgukHR2cdQZJVxa",
+    "expectedCommit": "52608d487295a16e9de4bf1f63c7e77201b7a677"
+  },
+  "protectedBeta": {
+    "deploymentId": "dpl_EKPrBjXo6W5BWAnRMLR2NG6i87v5",
+    "url": "https://onlyfast-qwld5ue52-apex88vents-projects.vercel.app",
+    "files": [
+      {
+        "file": "assets/main-D-FkaxE7.js",
+        "sha256": "fd82c7f9a32ff32921f5516392f3102a85e0093bda613652d0396de26bcd40dd"
+      },
+      {
+        "file": "assets/TrackTracePage-t8vYojFe.js",
+        "sha256": "79857fdb4b12d43ecf3905c3cf745b91abca358315ffe24abb09fd84967a9ab9"
+      }
+    ]
+  },
+  "files": [
+    {
+      "file": "ads.txt",
+      "sha256": "79c2460f9362e3d9749c20d716aa723aaafaf975635b1bae1cf275c9bdd6641b",
+      "bytes": 60
+    },
+    {
+      "file": "app-ads.txt",
+      "sha256": "79c2460f9362e3d9749c20d716aa723aaafaf975635b1bae1cf275c9bdd6641b",
+      "bytes": 60
+    },
+    {
+      "file": "assets/HandlingFeedback-BIFOMC_c.js",
+      "sha256": "e3124998d471327743ba214374d4f4d7f046bdde428c97d773b86169ace9a235",
+      "bytes": 21206
+    },
+    {
+      "file": "assets/HandlingFeedback-DrWwqjS-.js",
+      "sha256": "50b1d72b802371e14921589f4746ebb81e1bb4f2f9a0423ce432bc7d9b8580fa",
+      "bytes": 19972
+    },
+    {
+      "file": "assets/HandlingFeedback-DsfOarHV.js",
+      "sha256": "75168e88d40265762654293ed91a81de9b5ccdbb4c1ae71a7da5a0b665c248f2",
+      "bytes": 19972
+    },
+    {
+      "file": "assets/RookieHouseAdContent-8-HocR1-.js",
+      "sha256": "966400f5410b5aa8b2641bae19f8f909a8d92c122230889df681bc448f73ad8d",
+      "bytes": 26814
+    },
+    {
+      "file": "assets/RookieHouseAdContent-BdUnNv4c.js",
+      "sha256": "e49fee115ddf32eaf005bad8bbb624c942031fdcfccf0030d74b6323d13db777",
+      "bytes": 26601
+    },
+    {
+      "file": "assets/RookieHouseAdContent-Bem5wu_F.js",
+      "sha256": "b62e16845f631212cd0a02d7d6ff77e489e556b06a82ce2f52ac3abf971b1665",
+      "bytes": 26601
+    },
+    {
+      "file": "assets/ScanTimingScreen-CuP054yY.js",
+      "sha256": "ff4509a9de05699dd56eb790af1ed3fb5bd6e28a70da3ccf6864f08ed8168381",
+      "bytes": 37296
+    },
+    {
+      "file": "assets/ScanTimingScreen-DCHPsV5h.js",
+      "sha256": "588131de27efb4e7fb00c756a34b4e97de5ef971465b2190cbb002f7c6abc7b0",
+      "bytes": 37296
+    },
+    {
+      "file": "assets/ScanTimingScreen-i5-UKssM.js",
+      "sha256": "5036f840e2cd22de04506ddd5815826a90f532f38b23e50abb87b8ca885f79c6",
+      "bytes": 37008
+    },
+    {
+      "file": "assets/SetupDashboard-8rxrSZ1w.js",
+      "sha256": "ca4f4b54a17c13e883f94df9f99a6a1e73aa934611f3135209a28452fd82ac15",
+      "bytes": 296737
+    },
+    {
+      "file": "assets/SetupDashboard-BcH-Rr2W.js",
+      "sha256": "ae89ba4ba301f597e337caf308c3ec5f4b0f402df54d365f783a7c20d3638e94",
+      "bytes": 299351
+    },
+    {
+      "file": "assets/TrackTracePage-D_jxK1b1.js",
+      "sha256": "900c3283149b5cc32ad3491a5d7d7a4f936edc0b62ada9722e74329ae3e6c3f0",
+      "bytes": 153196
+    },
+    {
+      "file": "assets/TrackTraceSessionLink-CyzEwzXB.js",
+      "sha256": "7d5d232235186a9efde2ed7a2627e325d8b06ac751bea2b159807a9d1f10ac63",
+      "bytes": 6942
+    },
+    {
+      "file": "assets/TrackTraceSessionReview-BC33CS5c.js",
+      "sha256": "f1c766b2d89adfdd5c318fd0b964ba5f7c25ae6708185c2c1f23eaa22196d458",
+      "bytes": 159445
+    },
+    {
+      "file": "assets/analyticsWeb-DK-doDYM.js",
+      "sha256": "280e10c144de4f24ceb104cbcee91ff5421c49c59fc92c71c0427e651a86ca7f",
+      "bytes": 1499
+    },
+    {
+      "file": "assets/circle-check-C7nhXXVw.js",
+      "sha256": "725e3956a2bb67f8a3d9d16ca299aa98f2f3083d553824aaf564cf486ca279b7",
+      "bytes": 340
+    },
+    {
+      "file": "assets/circle-check-Dj1pt4Jp.js",
+      "sha256": "de3837d145379196f920b1fa389b603b2b1f93ea5e9381e7f0ee884e5e353e07",
+      "bytes": 340
+    },
+    {
+      "file": "assets/flag-CPOimQuC.js",
+      "sha256": "c4c1a0c46d137ff757a378b8e66d017eb18f7fb7e81bf204296cdc6cfda5c653",
+      "bytes": 215
+    },
+    {
+      "file": "assets/index.esm-CB_saPtj.js",
+      "sha256": "e1d98b062aa73aa9b0b2a5435002a8b2354bb33178a66ddf1bf67ed44e81d0a2",
+      "bytes": 30973
+    },
+    {
+      "file": "assets/index.esm-CwNrh432.js",
+      "sha256": "eaa786cdf7d8d4ee44f463c53701ecb3fa5ac936ad131585feec38e38b7f2d5d",
+      "bytes": 773
+    },
+    {
+      "file": "assets/main-C-h0AwlO.js",
+      "sha256": "959403ec7c1682fdfd03c5ea7608672fff88bfe7c072a4a6869251d154ae7481",
+      "bytes": 912407
+    },
+    {
+      "file": "assets/main-CF9ttvAY.js",
+      "sha256": "d9e7b7495ce44b83bd26201c75291e7149988523ecc9b0ce052429d98d92ec55",
+      "bytes": 903729
+    },
+    {
+      "file": "assets/main-CJ_3VrK6.css",
+      "sha256": "e3caa3dae1781185def729efe57ddd256b04b8aa2ebf845056a3b10d9f9466a6",
+      "bytes": 156336
+    },
+    {
+      "file": "assets/main-CRiMeSp2.js",
+      "sha256": "d5e062be0d9beb5d9b73477ca23244ebe7266871896c54c530e6e8b1a559958f",
+      "bytes": 1351114
+    },
+    {
+      "file": "assets/main-Cf1is65x.css",
+      "sha256": "aa0dee90492b2e4306b26196be0f51b06de69bea0ba502409c505c4bbe4641b7",
+      "bytes": 155795
+    },
+    {
+      "file": "assets/main-D6ciVABp.css",
+      "sha256": "ae88018849bc6a3635c4015ebcdd2ba25388efb652256c6e09bd5bf76bfef37b",
+      "bytes": 203371
+    },
+    {
+      "file": "assets/native2027Billing-BlcLqbOb.js",
+      "sha256": "beb31f7f7aa8449fa6d6d978a61e077830b1df352a644dedf0a845f095eba811",
+      "bytes": 2076
+    },
+    {
+      "file": "assets/useAnalyticsVisibility-BKNQZAWv.js",
+      "sha256": "49f9384697e497aed9d6ebaf36ab91d1a8d115d5cd7647886b5f644c0743eeb9",
+      "bytes": 491
+    },
+    {
+      "file": "index.html",
+      "sha256": "80364d51eb0010d31d329a1fcee946541327d72f7d2706fc253fb58fa98b69c5",
+      "bytes": 1598
+    },
+    {
+      "file": "marketing/app-store.svg",
+      "sha256": "86c9954e1457d27db013c1f10a96ffaba845e5af7765c4ef9df4ac1549e47d67",
+      "bytes": 10850
+    },
+    {
+      "file": "marketing/christmas-video-thumbnail.jpg",
+      "sha256": "f2a70d50887580f5bf06ac8034311f5d7cd0dd33e710979cb355e27a0e2875f6",
+      "bytes": 42470
+    },
+    {
+      "file": "marketing/christmas/drift.svg",
+      "sha256": "ea82e3cdfa2ca37f6d4c631de8d5aba9b711103525f5cfa5d8eb36ca5a0825f4",
+      "bytes": 615
+    },
+    {
+      "file": "marketing/christmas/garland.svg",
+      "sha256": "3c67d490097bc347941c3508bdfcc87e6eae867ce1adb2e0469fbf804658a512",
+      "bytes": 10218
+    },
+    {
+      "file": "marketing/christmas/hat.svg",
+      "sha256": "1bb8d52a84e941c3e0c92ca50cd1d0e0072680db0b7ce2948eaece56cc9cb850",
+      "bytes": 929
+    },
+    {
+      "file": "marketing/christmas/snow.svg",
+      "sha256": "54d3734d7305e05a73ad3d28296c572d0618742053231f0f75533b727b41bf3d",
+      "bytes": 1158
+    },
+    {
+      "file": "marketing/christmas/wreath.svg",
+      "sha256": "3f17ce42d2c9f8c8d15cb249c183a262ac8b9fb9a8885ecb6aa6fba171b554b6",
+      "bytes": 7568
+    },
+    {
+      "file": "marketing/google-play.png",
+      "sha256": "f72611e2df8e88204009fd896d05d5e8e83c77009c63943bbffa169559934849",
+      "bytes": 4904
+    },
+    {
+      "file": "marketing/onlyfast-garage-1280.webp",
+      "sha256": "3db4ede9f7a05a37b9bae29703997febb16c364f4f1d78f1264611c0e03d1c6c",
+      "bytes": 139044
+    },
+    {
+      "file": "marketing/onlyfast-garage-1821.webp",
+      "sha256": "b40ca3f6eace9c4b52e5c98c7baaaf9901745cf23f61bf306a912d9c7497c442",
+      "bytes": 223992
+    },
+    {
+      "file": "marketing/onlyfast-garage-640.webp",
+      "sha256": "9281da1a6122eadca5a44f1d3ece6df671f961aac9fdccd2a003df7abfe9e9ca",
+      "bytes": 47644
+    },
+    {
+      "file": "marketing/onlyfast-garage-portrait-1122.webp",
+      "sha256": "afdd4e2a3dc5ce163a0c511c738664720431220e8d424f54e09cce4f765ddd82",
+      "bytes": 270908
+    },
+    {
+      "file": "marketing/onlyfast-garage-portrait-480.webp",
+      "sha256": "a294cd7bb55c212b0dfadd0e29cba89a6ac4b1f84f1bf7d277496b6ec8c2763a",
+      "bytes": 74336
+    },
+    {
+      "file": "marketing/onlyfast-garage-portrait-800.webp",
+      "sha256": "7c60d5973e5be16a377e650753fe852df8337b1fe32a1a65aa1dc09d002caafa",
+      "bytes": 168270
+    },
+    {
+      "file": "marketing/track-trace-gauge.png",
+      "sha256": "902f548b52a9fcdd196cf519024b78955e36902265a835bf35087a4a34919e44",
+      "bytes": 95106
+    },
+    {
+      "file": "onlyfast-class-icons/dirt-late-model/dirt-late-model-blue.png",
+      "sha256": "03d0fc1e7dc5081be10773a4466f958de9b6f309452be419749611fec7b2d18c",
+      "bytes": 7772
+    },
+    {
+      "file": "onlyfast-class-icons/dirt-late-model/dirt-late-model-white.png",
+      "sha256": "567d2136907189ec9a9bd4225a38c7839dd8d41998cbcddf9d1737b8128caf44",
+      "bytes": 9607
+    },
+    {
+      "file": "onlyfast-class-icons/dwarf/dwarf-blue.png",
+      "sha256": "2020fd628a9ab21c2c4b0601777c2602915792c869b5b3987db841c4865fac58",
+      "bytes": 10360
+    },
+    {
+      "file": "onlyfast-class-icons/dwarf/dwarf-white.png",
+      "sha256": "4223817542c4b8773ce4f6a450e9a0bea916d7b7b437ecaf6b45cc1fa7287904",
+      "bytes": 11304
+    },
+    {
+      "file": "onlyfast-class-icons/lightning-sprint/lightning-sprint-blue.png",
+      "sha256": "12c34e38af5dbe59b9b50ed4a700a08aa9f932d0e44c9a44069fb6e77b1c87d2",
+      "bytes": 13058
+    },
+    {
+      "file": "onlyfast-class-icons/lightning-sprint/lightning-sprint-white.png",
+      "sha256": "12c948ec92c4f4e16bcd1bfe09b29317b579af925368274916354478e0923771",
+      "bytes": 13727
+    },
+    {
+      "file": "onlyfast-class-icons/midget/midget-blue.png",
+      "sha256": "489a9e016179d36bb8a50ed10ac3864e706942fddf40f05ab98012b4a21a8d7b",
+      "bytes": 10507
+    },
+    {
+      "file": "onlyfast-class-icons/midget/midget-white.png",
+      "sha256": "3b0129d72c0c83510a01eef828a275255d50a750e85ea5d396b4404365f20416",
+      "bytes": 11533
+    },
+    {
+      "file": "onlyfast-class-icons/modified/modified-blue.png",
+      "sha256": "de99b02a250616d64608fb84f2df2258005a7045d300a5c146d2be5dcfda302d",
+      "bytes": 9911
+    },
+    {
+      "file": "onlyfast-class-icons/modified/modified-white.png",
+      "sha256": "251cacd028084b912f7bedac9aed893cbbb7ab8cac228bcdddc0e26183197903",
+      "bytes": 10748
+    },
+    {
+      "file": "onlyfast-class-icons/non-wing-sprint/non-wing-sprint-blue.png",
+      "sha256": "4f2d6cb331d5d2afa80eb73e06af1f6b09ddf8afb270a10d66af927366c77243",
+      "bytes": 10701
+    },
+    {
+      "file": "onlyfast-class-icons/non-wing-sprint/non-wing-sprint-white.png",
+      "sha256": "baa80af6ee0b6cafdf33a36a0d90485633afb7ca8ea130d0a0588c29155195ad",
+      "bytes": 11458
+    },
+    {
+      "file": "onlyfast-class-icons/pavement-oval/legends/legends-blue.png",
+      "sha256": "072b2890cf1caf0166a686f75618768127e57b7ecfe1df786ef81663b85dda6d",
+      "bytes": 17827
+    },
+    {
+      "file": "onlyfast-class-icons/pavement-oval/legends/legends-white.png",
+      "sha256": "ca6eac2be5bf90bcdf05c457483bbc54151b472536d7675ccb34d9b896aa7b1c",
+      "bytes": 13263
+    },
+    {
+      "file": "onlyfast-class-icons/pavement-oval/mini-stock-compact/mini-stock-compact-blue.png",
+      "sha256": "411618398cc3df69427e7fc64ce0a14fcc655e7db31c3b75a4e813dde1a36e5a",
+      "bytes": 15694
+    },
+    {
+      "file": "onlyfast-class-icons/pavement-oval/mini-stock-compact/mini-stock-compact-white.png",
+      "sha256": "85910bd9122d64a8bc49d92eb8b83831538ad6bbb4e46300ed7f00e16e356650",
+      "bytes": 11424
+    },
+    {
+      "file": "onlyfast-class-icons/pavement-oval/pavement-late-model/pavement-late-model-blue.png",
+      "sha256": "43632fb5fefcbecc67596051fc96481d6324e6749ebde4efd1200ce712d60a5a",
+      "bytes": 15331
+    },
+    {
+      "file": "onlyfast-class-icons/pavement-oval/pavement-late-model/pavement-late-model-white.png",
+      "sha256": "94c2f31c1aeaa4049cd05cc73a51eb7ff27370a25fb52ca61ab2faa444b35e4f",
+      "bytes": 10872
+    },
+    {
+      "file": "onlyfast-class-icons/pavement-oval/pavement-modified/pavement-modified-blue.png",
+      "sha256": "f3f5034cd8bfe87c0a846404e965984ce5185c0680d0437e5c0d527ed1a39290",
+      "bytes": 16474
+    },
+    {
+      "file": "onlyfast-class-icons/pavement-oval/pavement-modified/pavement-modified-white.png",
+      "sha256": "30cf3fa662103d6cadff6570748e7c55b5a9ece924023eead13b70547f977655",
+      "bytes": 12562
+    },
+    {
+      "file": "onlyfast-class-icons/pavement-oval/stock-car-arca/stock-car-arca-blue.png",
+      "sha256": "9ed40745a59c37a1a75134ffaa2e7500e92cc4b84666bfc69c5e52ec142a7628",
+      "bytes": 14519
+    },
+    {
+      "file": "onlyfast-class-icons/pavement-oval/stock-car-arca/stock-car-arca-white.png",
+      "sha256": "dccfb692b742b12892ed0ae04aa4870bf40bbb7cc21287bca7b9cdfe8a288788",
+      "bytes": 10653
+    },
+    {
+      "file": "onlyfast-class-icons/pavement-oval/street-stock-sportsman/street-stock-sportsman-blue.png",
+      "sha256": "20994333641119542231ac935bf0605ab862f02636c0346279c3f09133cf50db",
+      "bytes": 15029
+    },
+    {
+      "file": "onlyfast-class-icons/pavement-oval/street-stock-sportsman/street-stock-sportsman-white.png",
+      "sha256": "df70cf6653ac4106ad9709b7a1cd0c83929057e70adafa0eca646dd169e6fe7f",
+      "bytes": 10681
+    },
+    {
+      "file": "onlyfast-class-icons/pure-stock/pure-stock-blue.png",
+      "sha256": "889a69f63007106dadc3cda7a4396b639428dd52af17d80d68b9e20a717f9e11",
+      "bytes": 9095
+    },
+    {
+      "file": "onlyfast-class-icons/pure-stock/pure-stock-white.png",
+      "sha256": "e2f8d230d4e3d4d8c1ef0b3492c03dd3c4c572000f647f7260de8194d50ac164",
+      "bytes": 10522
+    },
+    {
+      "file": "onlyfast-class-icons/road-course/go-karts/go-karts-blue.png",
+      "sha256": "aa6499e94a5405288d97e65eb5df8d24d019e4cb245029d3e24f5f19434734c7",
+      "bytes": 15894
+    },
+    {
+      "file": "onlyfast-class-icons/road-course/go-karts/go-karts-white.png",
+      "sha256": "b078acbadc5d09feb4d17de22a26075afa725e5ac0797d7d4ef673fb84b6be19",
+      "bytes": 11419
+    },
+    {
+      "file": "onlyfast-class-icons/road-course/gt3/gt3-blue.png",
+      "sha256": "d786dad9104e52b3678c13d130666f3f72c5f24dc168e0973431981cea65cc26",
+      "bytes": 15361
+    },
+    {
+      "file": "onlyfast-class-icons/road-course/gt3/gt3-white.png",
+      "sha256": "0e65f678f26747a33c24c3c9911e4a363232207e999d8779a9665c3eed95de2c",
+      "bytes": 12457
+    },
+    {
+      "file": "onlyfast-class-icons/road-course/gt4/gt4-blue.png",
+      "sha256": "a05ff797352c196a08b257ee5da34dc36abd9113e349bae83487e95e400be5e1",
+      "bytes": 15611
+    },
+    {
+      "file": "onlyfast-class-icons/road-course/gt4/gt4-white.png",
+      "sha256": "379e7d9697248f4b7451933b35e5b1024883153b702d2b090bfdf7ae7b6125a3",
+      "bytes": 11742
+    },
+    {
+      "file": "onlyfast-class-icons/road-course/mazda-mx5-spec-miata/mazda-mx5-spec-miata-blue.png",
+      "sha256": "df59ae977c072c8685d25f69552b48613cfc09d157b19cd96ade9c2b93362c06",
+      "bytes": 15141
+    },
+    {
+      "file": "onlyfast-class-icons/road-course/mazda-mx5-spec-miata/mazda-mx5-spec-miata-white.png",
+      "sha256": "27959394ff52d4548d39b8e77ee9a4b2d0cf161704e929993632f5154c78dc80",
+      "bytes": 11657
+    },
+    {
+      "file": "onlyfast-class-icons/road-course/non-winged-open-wheel-formula/non-winged-open-wheel-formula-blue.png",
+      "sha256": "54424205f7adfce10343ac09e7426a347c1285fddb5f0924803e364902222480",
+      "bytes": 13070
+    },
+    {
+      "file": "onlyfast-class-icons/road-course/non-winged-open-wheel-formula/non-winged-open-wheel-formula-white.png",
+      "sha256": "ee45023f02ce5133268ccf55e5827fa06345e54033c02837d0e2b9c3ba961582",
+      "bytes": 10191
+    },
+    {
+      "file": "onlyfast-class-icons/road-course/prototypes/prototypes-blue.png",
+      "sha256": "e6aceaaf5a2d0186cc00847c018bf6a83e204474695ff5f9e5f136f9b7d3348c",
+      "bytes": 14416
+    },
+    {
+      "file": "onlyfast-class-icons/road-course/prototypes/prototypes-white.png",
+      "sha256": "f1aa09f8c0b06334c4673f75c618f220c996e0c88184b4b9cfc9b8ca83119fed",
+      "bytes": 11468
+    },
+    {
+      "file": "onlyfast-class-icons/road-course/touring-car-tcr/touring-car-tcr-blue.png",
+      "sha256": "bc485b802531a85ccf4bb73d28ee66b2bac43b0e91892a25ddfdf48621166503",
+      "bytes": 15570
+    },
+    {
+      "file": "onlyfast-class-icons/road-course/touring-car-tcr/touring-car-tcr-white.png",
+      "sha256": "d8ca5a48ef4a9f41735f0f54eb82f4ba9d846afd3a92bc9444d2929d79216dc5",
+      "bytes": 12613
+    },
+    {
+      "file": "onlyfast-class-icons/road-course/trans-am-ta2/trans-am-ta2-blue.png",
+      "sha256": "46563511b7926d64c60862bf2838e9ba76cfdf7f8507c97012cd51e69fc08c43",
+      "bytes": 14226
+    },
+    {
+      "file": "onlyfast-class-icons/road-course/trans-am-ta2/trans-am-ta2-white.png",
+      "sha256": "ae53fb754112bb71523747826f503b3a20a779a08c0b06ef58b5bcd6fdb86bb1",
+      "bytes": 11281
+    },
+    {
+      "file": "onlyfast-class-icons/road-course/winged-open-wheel-formula/winged-open-wheel-formula-blue.png",
+      "sha256": "2bd6baa5f09cc7278e9fd5649adfd34aeb4527295ebf8916d61a2dada90684b2",
+      "bytes": 14109
+    },
+    {
+      "file": "onlyfast-class-icons/road-course/winged-open-wheel-formula/winged-open-wheel-formula-white.png",
+      "sha256": "2f2fc81d5c38087f309f9e32540d80598f324c8868c2a10396b97f2fa1297b94",
+      "bytes": 10965
+    },
+    {
+      "file": "onlyfast-class-icons/sport-compact/sport-compact-blue.png",
+      "sha256": "021f309082350fd070988e2d253a26658245847d8cf394a0418735ffe248ca5d",
+      "bytes": 11524
+    },
+    {
+      "file": "onlyfast-class-icons/sport-compact/sport-compact-white.png",
+      "sha256": "34ee385d16ed2ea58317f8f9f3a97a1f7b451a1e737924624462817a7fb146ef",
+      "bytes": 11889
+    },
+    {
+      "file": "onlyfast-class-icons/winged-sprint/winged-sprint-blue.png",
+      "sha256": "12c34e38af5dbe59b9b50ed4a700a08aa9f932d0e44c9a44069fb6e77b1c87d2",
+      "bytes": 13058
+    },
+    {
+      "file": "onlyfast-class-icons/winged-sprint/winged-sprint-white.png",
+      "sha256": "12c948ec92c4f4e16bcd1bfe09b29317b579af925368274916354478e0923771",
+      "bytes": 13727
+    },
+    {
+      "file": "onlyfast-logo.png",
+      "sha256": "a1938bc5779aba35102f54ee52612ee835195de0eeea36a4b763d9bd4d88cc5b",
+      "bytes": 449563
+    },
+    {
+      "file": "placeholder.svg",
+      "sha256": "5666bd7cdf28cae5152c2130bc70a0e602ea9e97f0fccd7d2dff01c14603f291",
+      "bytes": 346
+    },
+    {
+      "file": "robots.txt",
+      "sha256": "1d57d6e9128c476e86e081ca6d57cb1b97eef67de29b6014cb1620f5466e2c9e",
+      "bytes": 323
+    },
+    {
+      "file": "rookie-ads/dirt-late-model-bg.png",
+      "sha256": "94f764f2942e664b7398880bcfbe22909acff3115d3ea0e70543a365dfd34db6",
+      "bytes": 2419616
+    },
+    {
+      "file": "rookie-ads/dwarf-car-bg.png",
+      "sha256": "e3e173271a98df5c98b67d9bf84be804e8716b49806eb0a062bd88d7e05df51d",
+      "bytes": 2091414
+    },
+    {
+      "file": "rookie-ads/indycar-bg.png",
+      "sha256": "e8e22442fc13dab7d9824ded248d7ee9bee825aaa86cb4424e39c4dd7deb7c6a",
+      "bytes": 1942282
+    },
+    {
+      "file": "rookie-ads/interstitials/gt3.webp",
+      "sha256": "3e03d5b5beb5cb50858e378fc2c02127833f2b526643634e137f2c1c2375d0c5",
+      "bytes": 58632
+    },
+    {
+      "file": "rookie-ads/interstitials/late-model.webp",
+      "sha256": "7aee9cf5e9672b064449fea223284e57f321b8ad93820769df27b08c94d20bd2",
+      "bytes": 44856
+    },
+    {
+      "file": "rookie-ads/interstitials/sprint-hero.webp",
+      "sha256": "d4b45ed7c92b6df2b0cdb0bbc3c5ee4841c753ca6a45f2b4f08f259e320ad77c",
+      "bytes": 299158
+    },
+    {
+      "file": "rookie-ads/interstitials/sprint-stylized-light.webp",
+      "sha256": "392ae677420f1ea2b19471f530aa464292931e2e3588e97478d5feaabe3da017",
+      "bytes": 202028
+    },
+    {
+      "file": "rookie-ads/interstitials/winged-sprint.webp",
+      "sha256": "aa8149740d6e00ecfd1bf27637209373de7c1e8b4672136f6785dcb654fac154",
+      "bytes": 109508
+    },
+    {
+      "file": "rookie-ads/pavement-stock-bg.png",
+      "sha256": "82d9fb79079003370d827b291e673d82322211735b100d65809f39143f2d8196",
+      "bytes": 1762097
+    },
+    {
+      "file": "rookie-ads/winged-sprint-bg.png",
+      "sha256": "52ab8b2129755e07d19343fe8106e15cb39dd173b3a743faddb7792518af8950",
+      "bytes": 2501342
+    },
+    {
+      "file": "rookie-ads/winged-sprint-centered-bg.png",
+      "sha256": "dda944543c2a6dc0970a215dc4f3fbc2b1171c0ad6c37875972d6a4e39c730df",
+      "bytes": 2580177
+    },
+    {
+      "file": "sitemap.xml",
+      "sha256": "d020e7109505e63723c39801ca11f999778addb340450cbb4ebfdb4c005e65db",
+      "bytes": 399
+    },
+    {
+      "file": "track-logos/README.md",
+      "sha256": "b7bbadfaffc30b3c9251c670bfdeb15a3ddef5595a2ec52c0a3017341bc2ff2d",
+      "bytes": 390
+    }
+  ],
+  "verification": {
+    "hostedPathsHashed": 110,
+    "productionBuildVerifiedStaticFiles": 111,
+    "productionBuildVerifiedRetainedAssets": 14,
+    "fullRegressionTestsPassed": 1043,
+    "productionToPreviewOidcVerified": true,
+    "readOnlyCatalogPreflightPassed": true,
+    "appleRequiredVersion": "1.0.3",
+    "appleObservedVersion": "1.0.2",
+    "androidBuildVerified": 73,
+    "publicPromotionState": "held",
+    "activationExpectedCommit": "fc12f55e46a1b41ba6bcd3752c240186ca34eb8a",
+    "productionPinReadBack": true,
+    "activationScheduled": "2027-01-01T08:00:00Z",
+    "workerRejectedOlderPublicArtifact": true,
+    "productionGitBuildGuardReadBack": true
+  }
+}
