@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, type LinkProps } from 'react-router-dom';
 import {
   ArrowDown,
@@ -82,6 +83,11 @@ export default function PublicHome({ review = false }: { review?: boolean }) {
   }, [menuOpen]);
   return (
     <div className={`of-public of-campaign${launch ? ' of-launch' : festive ? ' of-christmas' : ''}`}>
+      {/* Keep browser theme hints scoped to this page, including in-app navigation. */}
+      {typeof document !== 'undefined' && createPortal(<>
+        <meta name="color-scheme" content="only light" />
+        <meta name="theme-color" content="#f3f6fa" />
+      </>, document.head)}
       {festive && <div className="of-snowfall" aria-hidden="true"><span /></div>}
       <a className="of-skip" href="#main-content">
         Skip to content

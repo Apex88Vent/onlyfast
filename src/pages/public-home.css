@@ -1,4 +1,10 @@
+/* Prevent mobile browsers from auto-darkening the page behind the black wordmark. */
+:root:has(.of-public) {
+  color-scheme: only light;
+  background-color: #f3f6fa;
+}
 .of-public {
+  color-scheme: only light;
   --of-blue: #00a8e8;
   --of-ink: #263445;
   --of-muted: #617184;
@@ -60,6 +66,12 @@
 .of-logo img {
   width: 180px;
   height: auto;
+}
+@media (prefers-color-scheme: dark) {
+  /* Keep the wordmark legible even if the browser recolors the header. */
+  .of-logo img {
+    filter: drop-shadow(0 0 1px white) drop-shadow(0 0 2px white);
+  }
 }
 .of-desktop-nav {
   display: flex;
