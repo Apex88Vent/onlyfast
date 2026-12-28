@@ -1,6 +1,6 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { betaBootScript, betaExitScript } from '../server/personalBetaPresentation.js';
-import { fetchPersonalBetaPreview, personalBetaEntry, personalBetaPreview } from '../server/personalBetaPreview.js';
+import { fetchPersonalBetaPreview, personalBetaBrokerOrigin, personalBetaEntry } from '../server/personalBetaPreview.js';
 
 const production = 'https://onlyfast.app';
 const beta = 'https://beta.onlyfast.app';
@@ -114,7 +114,7 @@ export function createPersonalBeta({ fetcher = fetch, env = process.env, now = (
         const upstream = await fetchPersonalBetaPreview(fetcher, oidc);
         if (!upstream.ok || !upstream.headers.get('content-type')?.startsWith('text/html')) return json({ allowed: false }, 503, cors);
         if (!personalBetaEntry.test(await upstream.text())) return json({ allowed: false }, 503, cors);
-        const result = await rpc('/functions/v1/onlyfast-2027-account-bridge', authorization, { Origin: personalBetaPreview });
+        const result = await rpc('/functions/v1/onlyfast-2027-account-bridge', authorization, { Origin: personalBetaBrokerOrigin });
         if (!result.ok) return json({ allowed: false }, result.status === 401 || result.status === 403 ? 403 : 503, cors);
         const grant = await result.json();
         const granted = grant.session;

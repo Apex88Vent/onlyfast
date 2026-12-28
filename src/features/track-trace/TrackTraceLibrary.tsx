@@ -41,7 +41,7 @@ export default function TrackTraceLibrary({ userId, revision, onSelect }: {
           <button type="button" onClick={() => onSelect(track)} disabled={!track.can_select} className="mt-3 rounded-lg bg-[#007DAE] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Use this track</button>
           {track.can_select&&<Link to={'/track-trace?view=track-edit&track='+encodeURIComponent(track.id)} className="ml-3 inline-block py-3 text-sm font-semibold text-[#007DAE] underline">Track setup and map</Link>}
           {!track.can_select && <p className="mt-2 text-sm text-[#6B7280]">This track is not available for a new session. Choose an active approved community circuit or one of your saved circuits.</p>}
-          {track.is_owner&&track.publication_status==='private'&&<TrackTracePublication track={track} />}
+          {track.is_owner&&track.publication_status==='private'&&track.can_submit!==false&&<TrackTracePublication track={track} />}
         </li>;
       })}</ul>}
     <div className="flex gap-4">{offset > 0 && <button type="button" className="underline" onClick={() => setOffset(x => Math.max(0,x-50))}>Previous tracks</button>}{tracks.data?.length === 50 && <button type="button" className="underline" onClick={() => setOffset(x => x+50)}>More tracks</button>}</div>

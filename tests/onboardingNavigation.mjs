@@ -251,8 +251,8 @@ test('A/F: configured returning user enters landing; replay Skip preserves class
   assert.ok(landing(view.root));
   await click(view.root, 'Replay help');
   assert.equal(buttons(view.root).some(b => text(b) === 'Close'), false);
-  assert.equal(buttons(view.root).some(b => text(b) === 'Skip Intro'), false);
-  await skipIntro(view.root);
+  assert.ok(view.root.findByProps({ 'aria-label': 'Slide 1 of 8' }));
+  await click(view.root, 'Skip Intro');
   assert.ok(landing(view.root));
   assert.deepEqual(fixture.metadataWrites, []);
   assert.deepEqual(fixture.initializations, []);
@@ -266,8 +266,8 @@ test('B/E: new user ignores stale class/membership; Skip exits to discipline sel
   assert.equal(landing(view.root), false);
   assert.deepEqual(fixture.initializations, []);
   assert.equal(buttons(view.root).some(b => text(b) === 'Close'), false);
-  assert.equal(buttons(view.root).some(b => text(b) === 'Skip Intro'), false);
-  await skipIntro(view.root);
+  assert.ok(view.root.findByProps({ 'aria-label': 'Slide 1 of 8' }));
+  await click(view.root, 'Skip Intro');
   assert.ok(heading(view.root, 'Select Your Discipline'));
   assert.equal(landing(view.root), false);
   const categories = buttons(view.root).filter(b => / - /.test(b.props['aria-label'] || ''));
@@ -296,7 +296,7 @@ test('D: every Next advances one slide; final button ends at Select Discipline',
 test('Skip after halfway persists only discipline progress and Rookie still requires class plus plan selection', async () => {
   reset();
   const view = await mount();
-  assert.equal(buttons(view.root).filter(b => text(b) === 'Already a member? Login here').length, 1);
+  assert.equal(buttons(view.root).filter(b => text(b) === 'Already a member? Login here').length, 0);
   assert.equal(view.root.findByType('main').props.id, 'main-content');
   await skipIntro(view.root);
   assert.deepEqual(fixture.progressWrites, [{ step: 'discipline', discipline: undefined, car: undefined }]);
@@ -377,6 +377,27 @@ test('login from onboarding rechecks the new account; dismissing login does not 
   assert.deepEqual(fixture.progressWrites, [{ step: 'discipline', discipline: undefined, car: undefined }]);
   assert.equal(landing(view.root), false);
   await act(async () => view.unmount());
+});
+
+test('successful sign-in keeps the guest intro complete and saves discipline progress exactly once', async () => {
+  reset({ user: null, progress: { onboarding_step: 'tutorial' } });
+  const view = await mount();
+  await click(view.root, 'Already a member? Login here');
+  const completeAuth = view.root.findByType(Auth).props.onAuthenticated;
+  assert.equal(typeof completeAuth, 'function');
+  fixture.user = { id: 'returning-testflight-user', user_metadata: {} };
+  await act(async () => {
+    fixture.authListener('SIGNED_IN', { user: fixture.user });
+    completeAuth();
+  });
+  assert.ok(heading(view.root, 'Select Your Discipline'));
+  assert.equal(heading(view.root, 'STOP GUESSING. START GETTING FASTER.'), false);
+  assert.deepEqual(fixture.progressWrites, [{ step: 'discipline', discipline: undefined, car: undefined }]);
+  await act(async () => view.unmount());
+  const reopened = await mount();
+  assert.ok(heading(reopened.root, 'Select Your Discipline'));
+  assert.equal(fixture.progressWrites.length, 1);
+  await act(async () => reopened.unmount());
 });
 
 test('changing authenticated identity clears the previous class; token refresh preserves the mounted landing', async () => {

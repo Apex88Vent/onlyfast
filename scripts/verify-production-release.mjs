@@ -1,10 +1,11 @@
 // Builds and inspects the actual production module graph. Never deploys or changes flags.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { lstat, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, lstat, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build, loadEnv } from 'vite';
+import { retainTulsaApp } from './retain-tulsa-app.mjs';
 import { fetchPersonalBetaPreview, personalBetaEntry } from '../server/personalBetaPreview.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -105,7 +106,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     assert.ok(preview.ok && preview.headers.get('content-type')?.startsWith('text/html'),
       `Protected beta Preview authorization failed (HTTP ${preview.status})`);
     const entry = personalBetaEntry.exec(await preview.text())?.[1];
-    assert.ok(entry, 'Protected beta Preview did not return the app entry');
+    assert.ok(entry, 'Protected beta Preview did not return the reviewed full-app entry');
     const asset = await fetchPersonalBetaPreview(fetch, oidc, entry);
     assert.ok(asset.ok && /javascript/.test(asset.headers.get('content-type') || ''),
       `Protected beta Preview asset check failed (HTTP ${asset.status})`);
@@ -125,7 +126,17 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     },
   }] });
   const retainedCount = await verifyRetainedWebAssets(path.join(root, 'dist'), retained);
-  const files = await inspectStaticFiles(path.join(root, 'dist'));
+  const dist = path.join(root, 'dist');
+  if (process.env.VERCEL_ENV === 'production') {
+    assert.ok(allow2027(), 'The approved Tulsa release configuration is required');
+    const manifest = JSON.parse(await readFile(path.join(root, 'docs/ONLYFAST_TULSA_2027_RELEASE_MANIFEST.json'), 'utf8'));
+    await retainTulsaApp(dist, manifest);
+  } else if (process.env.VERCEL_ENV === 'preview') {
+    // Previews stay entirely on their own build.
+    await copyFile(path.join(dist, 'index.html'), path.join(dist, 'app-shell.html'));
+    await copyFile(path.join(dist, 'index.html'), path.join(dist, 'public-home.html'));
+  }
+  const files = await inspectStaticFiles(dist);
   const directory = path.join(root, 'tmp/final-production-release');
   await mkdir(directory, { recursive: true });
   await writeFile(path.join(directory, 'web-build-manifest.json'), JSON.stringify({

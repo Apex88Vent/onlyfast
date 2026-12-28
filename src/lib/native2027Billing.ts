@@ -3,11 +3,13 @@ import { identifyNative2027BillingUser, isNative2027BillingQa, nativePurchases, 
 import { isMedianUserAgent } from './nativeEnvironment';
 import { NativePurchaseError } from './nativePurchaseController';
 import { fetchUserSubscription, isActivePaidRow } from './subscription';
+import { hasBilling2027ProviderSubscription } from './billing2027State';
+import { NATIVE_2027_PACKAGE_IDS, type Native2027PackageId } from './subscription2027Catalog';
 import { reconcileNative2027, requireProductionStoreAction, type Billing2027Status } from './subscription2027Billing';
 
 // Median returns the packages of the customer's current offering, without its
 // offering ID. The legacy monthly package overlaps, so require the full set.
-const packages = ['$rc_custom_sportsman_monthly', '$rc_monthly', '$rc_annual', '$rc_custom_factory_monthly'];
+const packages = Object.values(NATIVE_2027_PACKAGE_IDS);
 export type Native2027BillingAction = 'purchase' | 'restore' | 'refresh';
 type Result = { message: string; verified: boolean };
 let inFlight = false;
@@ -19,12 +21,7 @@ function native2027BillingPending(uid: string) {
   catch { return true; }
 }
 
-function hasProviderSubscription(state: Billing2027Status) {
-  return Boolean(state.provider && ['active', 'trialing', 'grace'].includes(state.status ?? '') &&
-    state.expires_at && Date.parse(state.expires_at) > Date.parse(state.server_now));
-}
-
-export async function runNative2027Billing(uid: string, action: Native2027BillingAction): Promise<Result> {
+export async function runNative2027Billing(uid: string, action: Native2027BillingAction, selectedPackage?: Native2027PackageId): Promise<Result> {
   const production = import.meta.env.ONLYFAST_2027_RELEASE === true && nativePurchasesEnabled && isMedianUserAgent(navigator.userAgent);
   if (!production && !isNative2027BillingQa()) throw new Error('Open the signed OnlyFast 2027 app.');
   if (inFlight) throw new Error('A store request is already in progress.');
@@ -42,7 +39,7 @@ export async function runNative2027Billing(uid: string, action: Native2027Billin
     return state;
   };
   const confirm = (state: Billing2027Status): Result => {
-    if (state.provider === 'revenuecat' && hasProviderSubscription(state)) {
+    if (state.provider === 'revenuecat' && hasBilling2027ProviderSubscription(state)) {
       localStorage.removeItem(pendingKey(uid));
       return { message: 'OnlyFast verified your store membership.', verified: true };
     }
@@ -63,9 +60,12 @@ export async function runNative2027Billing(uid: string, action: Native2027Billin
     // provider isolation before it reads RevenueCat. Never open SDK actions
     // if that preflight or the subsequent account verification fails.
     if (action === 'refresh') return confirm(await reconcile());
-    if (native2027BillingPending(uid)) return { message: waiting, verified: false };
+    if (action === 'purchase') {
+      if (!selectedPackage || !packages.includes(selectedPackage)) throw new Error('Select an available plan before continuing.');
+      if (native2027BillingPending(uid)) return { message: waiting, verified: false };
+    }
     const prior = await reconcile();
-    if (action === 'purchase' && (hasProviderSubscription(prior) || isActivePaidRow(await fetchUserSubscription(uid)))) {
+    if (action === 'purchase' && (hasBilling2027ProviderSubscription(prior) || isActivePaidRow(await fetchUserSubscription(uid)))) {
       assertAccount();
       return { message: 'This account already has a subscription. Use its original provider to manage or change the plan.', verified: true };
     }
@@ -74,31 +74,24 @@ export async function runNative2027Billing(uid: string, action: Native2027Billin
     assertAccount();
 
     try {
-      const markPending = () => {
+      const beforeStoreAction = async () => {
+        if (production) await requireProductionStoreAction(uid, action);
         assertAccount();
         // Keep duplicate checkout blocked if the page is reloaded or native
         // completion occurs before RevenueCat's verification is available.
-        localStorage.setItem(pendingKey(uid), 'true');
+        if (action === 'purchase') localStorage.setItem(pendingKey(uid), 'true');
       };
-      if (production) {
-        await requireProductionStoreAction(uid, action);
-        if (action === 'restore') {
-          markPending();
-          await nativePurchases.run(uid, action);
-        } else {
-          await nativePurchases.run(uid, action, { packages, beforeStoreAction: async () => {
-            await requireProductionStoreAction(uid, action);
-            markPending();
-          } });
-        }
+      if (production && action === 'restore') {
+        await beforeStoreAction();
+        await nativePurchases.run(uid, action);
       } else {
-        await nativePurchases.run(uid, action, { packages, beforeStoreAction: markPending });
+        await nativePurchases.run(uid, action, { packages, selectedPackage, beforeStoreAction });
       }
     } catch (error) {
       assertAccount();
       if (error instanceof NativePurchaseError) {
         if (error.pending) return { message: `The store payment is pending. ${waiting}`, verified: false };
-        localStorage.removeItem(pendingKey(uid));
+        if (action === 'purchase') localStorage.removeItem(pendingKey(uid));
         if (error.cancelled) return { message: 'Store action canceled.', verified: false };
       }
       throw error;

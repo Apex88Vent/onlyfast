@@ -125,7 +125,6 @@ const AppLayout: React.FC<{ signInAfterSignOut?: boolean }> = ({ signInAfterSign
   const [guestTutorialFinished, setGuestTutorialFinished] = useState(hasSeenGuestTutorial);
   const authenticatedUserId = user?.id ?? null;
   useEffect(() => profileError ? watchStartupResume(retryProfile) : undefined, [profileError, retryProfile]);
-  const onboardingLoginEscapeRef = useRef(false);
   const authUserIdRef = useRef<string | null>(null);
   const tutorialPending = useRef(false);
   const [savingTutorial, setSavingTutorial] = useState(false);
@@ -167,18 +166,14 @@ const AppLayout: React.FC<{ signInAfterSignOut?: boolean }> = ({ signInAfterSign
     setIsOnboarded(false);
   }, [user]);
 
-  const handleHowOnlyFastWorksLogin = useCallback(() => {
-    if (!user) { void markHowOnlyFastWorksComplete(); return; }
-    onboardingLoginEscapeRef.current = true;
-    setAuthModalOpen(true);
-  }, [user, markHowOnlyFastWorksComplete]);
-
   const returnToGuestTutorial = useCallback(() => {
     rememberGuestTutorial(false);
     setGuestTutorialFinished(false);
     setShowHowOnlyFastWorks(true);
     setHasCheckedHowOnlyFastWorks(true);
   }, []);
+
+  const closeAuthModal = useCallback(() => setAuthModalOpen(false), []);
 
   const handleSplashComplete = useCallback(() => {
     setShowSplash(false);
@@ -330,12 +325,11 @@ const AppLayout: React.FC<{ signInAfterSignOut?: boolean }> = ({ signInAfterSign
       retryNeeded = false;
       expiresAt = session?.expires_at;
       setSessionError(false);
-      const isOnboardingLoginEscape = event === 'SIGNED_IN' && onboardingLoginEscapeRef.current;
       const authTransition = resolveAuthUiTransition({
         previousUserId: authUserIdRef.current,
         nextUserId: session?.user?.id ?? null,
         event,
-        onboardingLoginEscape: isOnboardingLoginEscape,
+        onboardingLoginEscape: false,
       });
 
       authUserIdRef.current = authTransition.nextUserId;
@@ -366,14 +360,6 @@ const AppLayout: React.FC<{ signInAfterSignOut?: boolean }> = ({ signInAfterSign
       }
 
       if (event === 'SIGNED_IN') {
-        if (isOnboardingLoginEscape) {
-          onboardingLoginEscapeRef.current = false;
-          setShowHowOnlyFastWorks(false);
-          setIsReplayingHowOnlyFastWorks(false);
-          setHasCheckedHowOnlyFastWorks(false);
-          setAuthModalOpen(false);
-        }
-
         try {
           if (localStorage.getItem('pending_plan_redirect')) {
             localStorage.removeItem('pending_plan_redirect');
@@ -536,7 +522,7 @@ const AppLayout: React.FC<{ signInAfterSignOut?: boolean }> = ({ signInAfterSign
     return (
       <AnnouncerProvider>
         <div className="min-h-screen bg-[#F5F5F7]">
-          <AuthModal isOpen onClose={returnToGuestTutorial} />
+          <AuthModal isOpen onClose={returnToGuestTutorial} onAuthenticated={closeAuthModal} />
           <CookieConsent />
         </div>
       </AnnouncerProvider>
@@ -551,7 +537,8 @@ const AppLayout: React.FC<{ signInAfterSignOut?: boolean }> = ({ signInAfterSign
           <HowOnlyFastWorks
             onComplete={isReplayingHowOnlyFastWorks ? closeHowOnlyFastWorksReplay : markHowOnlyFastWorksComplete}
             onSkip={isReplayingHowOnlyFastWorks ? closeHowOnlyFastWorksReplay : markHowOnlyFastWorksComplete}
-            onLogin={handleHowOnlyFastWorksLogin}
+            onLogin={user ? undefined : markHowOnlyFastWorksComplete}
+            canSkipFromStart={Boolean(user)}
             isReplay={isReplayingHowOnlyFastWorks}
             pending={savingTutorial}
           />

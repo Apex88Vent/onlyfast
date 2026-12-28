@@ -54,6 +54,7 @@ export interface TraceTrack {
   sector_defaults: { version: number; sector_count: number; lines: unknown }[];
   user_sectors: { version: number; sector_count: number; lines: unknown }[];
   publication_status?: 'private' | 'published'; is_owner?: boolean;
+  can_submit?: boolean;
   community_layout_key?: string | null; community_layout_name?: string | null;
   community_location?: string | null; facility_name?: string | null; area_key?: string;
   description?: string | null;

@@ -81,6 +81,16 @@ export function getAdvertisingAuthorizationExpiry(): number | null {
 export function getTrustedAdvertisingMembership(userId: string, now = Date.now(), applyTestTier = true): MembershipState | null {
   if (!userId || activeUser !== userId || !authorization || advertisingVerifiedAt === null ||
       now < advertisingVerifiedAt || now >= advertisingVerifiedAt + AD_AUTHORIZATION_MAX_AGE_MS) return null;
+  const { billing, serverTier, serverOffset } = authorization;
+  if (billing) {
+    const serverNow = now + serverOffset;
+    // A paid receipt remains ad-free even if an experimental tier masks access.
+    const hasCurrentSubscription = billing.provider && ['active', 'trialing', 'grace'].includes(billing.status || '') &&
+      billing.expires_at && Date.parse(billing.expires_at) > serverNow;
+    if (billing2027TierAt(billing, serverNow) !== 'rookie' || hasCurrentSubscription) return null;
+  } else if (serverTier && serverTier !== 'rookie') {
+    return null;
+  }
   // Preserve every server-authorized promotional exemption, including ambassador
   // grants that do not confer a subscription tier. Never consult user_metadata.
   if ((!applyTestTier || !authorization.testTier) && authorization.grants.promo_access_level) return null;

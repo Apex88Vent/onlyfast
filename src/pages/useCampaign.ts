@@ -8,6 +8,7 @@ const verified = verifiedProtection(
 );
 const config = {
   ...marketing,
+  pro: { ...marketing.pro, enabled: false },
   christmas: {
     ...marketing.christmas,
     enabled: marketing.christmas.enabled && import.meta.env.VITE_ONLYFAST_CHRISTMAS_THEME !== 'false',

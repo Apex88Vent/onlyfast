@@ -58,3 +58,28 @@ test('release environment rejects QA backend, diagnostic logging and missing or 
   assert.throws(() => verifyReleaseEnvironment({ VITE_REVENUECAT_ENABLED: 'true' }), /Android/);
   assert.throws(() => verifyReleaseEnvironment({ VITE_REVENUECAT_ENABLED: 'true', VITE_REVENUECAT_ANDROID_API_KEY: 'goog_example', VITE_REVENUECAT_IOS_API_KEY: 'test_example' }), /iOS/);
 });
+
+test('Tulsa homepage packaging preserves the approved application and rejects changed assets', async () => {
+  const { retainTulsaApp } = await import('../scripts/retain-tulsa-app.mjs');
+  const directory = await mkdtemp(join(tmpdir(), 'of-home-'));
+  const files = { 'index.html': '<script src="/assets/main-original.js"></script>', 'assets/main-original.js': 'release-commit' };
+  const inventory = {
+    candidate: { entry: 'assets/main-original.js', expectedCommit: 'release-commit' },
+    files: Object.entries(files).map(([file, value]) => ({
+      file, bytes: Buffer.byteLength(value), sha256: createHash('sha256').update(value).digest('hex'),
+    })),
+  };
+  const homepage = '<script src="/assets/main-home.js"></script>';
+  try {
+    await mkdir(join(directory, 'assets'));
+    await writeFile(join(directory, 'index.html'), homepage);
+    await writeFile(join(directory, 'assets/main-home.js'), 'OnlyFast Caution QcoWkmoIisI');
+    await assert.rejects(retainTulsaApp(directory, inventory, async () => new Response('unexpected')), /Unexpected live file/);
+    await retainTulsaApp(directory, inventory, async url => new Response(files[new URL(url).pathname.slice(1)]));
+    assert.equal(await readFile(join(directory, 'app-shell.html'), 'utf8'), files['index.html']);
+    assert.equal(await readFile(join(directory, 'public-home.html'), 'utf8'), homepage);
+    await assert.rejects(readFile(join(directory, 'index.html')), { code: 'ENOENT' });
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});

@@ -50,14 +50,18 @@ export async function verifyAppleServerJws<T>(jws: string): Promise<T> {
   return JSON.parse(new TextDecoder().decode(payload)) as T;
 }
 
-async function appleStoreGet(env: Env, environment: AppleOfferPurchase['environment'], path: string, fetcher: typeof fetch) {
+export async function appleServerApiToken(env: Env) {
   const keyId = env('BILLING2027_APPLE_SERVER_KEY_ID');
   const issuerId = env('BILLING2027_APPLE_SERVER_ISSUER_ID');
   const signingKey = env('BILLING2027_APPLE_SERVER_PRIVATE_KEY_B64');
   if (!keyId || !issuerId || !signingKey) throw new Error('APPLE_VERIFIER_UNAVAILABLE');
   const key = await importPKCS8(Buffer.from(signingKey, 'base64').toString('utf8'), 'ES256');
-  const token = await new SignJWT({ bid: bundle }).setProtectedHeader({ alg: 'ES256', kid: keyId, typ: 'JWT' })
+  return new SignJWT({ bid: bundle }).setProtectedHeader({ alg: 'ES256', kid: keyId, typ: 'JWT' })
     .setIssuer(issuerId).setAudience('appstoreconnect-v1').setIssuedAt().setExpirationTime('5m').sign(key);
+}
+
+async function appleStoreGet(env: Env, environment: AppleOfferPurchase['environment'], path: string, fetcher: typeof fetch) {
+  const token = await appleServerApiToken(env);
   const host = environment === 'sandbox' ? 'api.storekit-sandbox.apple.com' : 'api.storekit.apple.com';
   return fetcher(`https://${host}/inApps/v1/${path}`, {
     headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },

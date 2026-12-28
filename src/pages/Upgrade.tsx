@@ -49,14 +49,14 @@ const Upgrade: React.FC = () => {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const userId = user?.id;
   useEffect(() => {
-    let active = true;
+    let alive = true;
     setReviewUser(null);
     if (reviewRequested && userId) {
       void canUseAppleReviewBilling(userId).then(granted => {
-        if (active && granted) setReviewUser(userId);
+        if (alive && granted) setReviewUser(userId);
       });
     }
-    return () => { active = false; };
+    return () => { alive = false; };
   }, [reviewRequested, userId]);
   useEffect(() => {
     let active = true;
@@ -98,7 +98,7 @@ const Upgrade: React.FC = () => {
       {reviewUser === user.id ? <AppleReviewSubscriptions key={user.id} userId={user.id} onBack={goBack} />
         : <button className="m-6 text-sm underline" onClick={goBack}>Back to app</button>}
     </main>;
-    if (release.offering_selection) return <main className="membership-page min-h-screen bg-[#F5F5F7]">
+    if (phase2027) return <main className="membership-page min-h-screen bg-[#F5F5F7]">
       <PlanSelection key={user.id} userId={user.id} onComplete={continueFree} onBack={goBack} />
     </main>;
     return <main className="membership-page min-h-screen bg-[#F5F5F7]">

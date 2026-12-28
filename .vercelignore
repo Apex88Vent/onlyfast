@@ -9,7 +9,8 @@ tmp
 qa
 native
 tests
-docs
+docs/*
+!docs/ONLYFAST_TULSA_2027_RELEASE_MANIFEST.json
 onboarding-preview
 output
 .env*

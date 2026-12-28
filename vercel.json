@@ -1,7 +1,8 @@
 {
   "git": {
     "deploymentEnabled": {
-      "main": true
+      "main": true,
+      "codex/onlyfast-2027-release": false
     }
   },
   "framework": "vite",
@@ -42,8 +43,13 @@
       "destination": "/api/personal-beta?page=/:betaPage"
     },
     {
+      "source": "/",
+      "missing": [{ "type": "query", "key": "nativeApp", "value": "true" }],
+      "destination": "/public-home.html"
+    },
+    {
       "source": "/((?!api/|assets/).*)",
-      "destination": "/index.html"
+      "destination": "/app-shell.html"
     }
   ]
 }
