@@ -69,9 +69,17 @@ export function verifyLaunchStoreProduct(state: StoreState, product: typeof laun
     assert(state.store_status.raw_store_status === 'APPROVED', 'APPLE_PRODUCT_NOT_APPROVED');
     assert(state.common.duration === (product.annual ? 'ONE_YEAR' : 'ONE_MONTH'), 'STORE_WRONG_INTERVAL');
     const offers = state.store_state?.introductory_offers;
-    const cutoffDate = '2027-01-01';
+    const cutoffDate = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
     const active = (offers?.US ?? offers?.USA ?? []).filter(offer =>
       (!offer.start_date || offer.start_date <= cutoffDate) && (!offer.end_date || offer.end_date > cutoffDate));
+    // An Apple purchase without an active intro must display the no-offer variant.
+    if (product.trial && active.length===0 && cutoffDate<'2027-01-01') {
+      const scheduled=offers?.US ?? offers?.USA ?? [];
+      assert(scheduled.length===1 && !!scheduled[0].start_date && scheduled[0].start_date>cutoffDate &&
+        scheduled[0].start_date<='2027-01-01' && scheduled[0].offer_mode==='FREE_TRIAL' &&
+        scheduled[0].duration==='P2W' && scheduled[0].number_of_periods===1,'APPLE_FUTURE_TERMS');
+      return;
+    }
     assert(product.trial ? active.length === 1 && active[0].offer_mode === 'FREE_TRIAL' &&
       active[0].duration === 'P2W' && active[0].number_of_periods === 1 : active.length === 0,
     'APPLE_INTRO_OFFER_MISMATCH');
@@ -117,13 +125,13 @@ export async function runJanuaryActivation(operations: Operations, mode: 'prefli
     await notify('preflight', report);
     return { status: 'preflight' };
   }
-  if (now < launchAt) return { status: 'too-early' };
+  if (now < Date.parse('2026-12-28T08:00:00Z')) return { status: 'too-early' };
   const lease = await operations.acquire();
   if (!lease) return { status: 'busy' };
   const { phase, token } = lease;
   let result: LaunchResult;
   try {
-    requireLaunch(Date.parse(lease.serverNow) >= launchAt, 'DATABASE_CLOCK_NOT_READY');
+    requireLaunch(Date.parse(lease.serverNow) >= Date.parse('2026-12-28T08:00:00Z'), 'DATABASE_CLOCK_NOT_READY');
     if (phase === 'held') return { status: 'held' };
     const report = await operations.verify(phase, now);
     const offering = await operations.getOffering();
@@ -156,3 +164,4 @@ export async function runJanuaryActivation(operations: Operations, mode: 'prefli
   }
   return result;
 }
+

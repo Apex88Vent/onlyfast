@@ -21,7 +21,7 @@ function rehearsal() {
   let holdVerification: Promise<void> | undefined;
   const calls: string[] = [];
   const alert: LaunchNotice[] = [];
-  const run = (now = launchAt, mode: 'preflight' | 'scheduled' = 'scheduled') => runJanuaryActivation({
+  const run = (now = Date.now(), mode: 'preflight' | 'scheduled' = 'scheduled') => runJanuaryActivation({
     acquire: async () => {
       calls.push('acquire');
       if (leased) return null;
@@ -91,9 +91,9 @@ test('Pacific midnight is 08:00 UTC and preflight makes no release writes', asyn
   }).formatToParts(launchAt);
   assert.deepEqual(local.filter(item => item.type !== 'literal').map(item => item.value), ['2027','01','01','00','00']);
   const h = rehearsal();
-  assert.deepEqual(await h.run(launchAt - 1), { status: 'too-early' });
+  assert.deepEqual(await h.run(Date.parse('2026-12-28T08:00:00Z')-1), { status: 'too-early' });
   assert.deepEqual(h.calls, []);
-  assert.deepEqual(await h.run(launchAt - 60_000, 'preflight'), { status: 'preflight' });
+  assert.deepEqual(await h.run(Date.now(), 'preflight'), { status: 'preflight' });
   assert.deepEqual(h.calls, ['verify']);
   assert.equal(h.state().offering, legacyOffering);
   assert.deepEqual(h.alert, ['preflight']);
@@ -206,3 +206,4 @@ test('live store checks reject unavailable products, wrong prices, wrong terms a
   wrongTrial.store_state.base_plans!.annual.offers!.pro14day2027.phases![0].duration = 'P7D';
   assert.throws(() => verify(wrongTrial), /PLAY_INTRO_OFFER_MISMATCH/);
 });
+

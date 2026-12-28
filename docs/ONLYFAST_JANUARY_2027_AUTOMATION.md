@@ -1,3 +1,9 @@
+> **Superseded December 28, 2026.** The guarded Tulsa cutover completed at 11:40 a.m. Pacific. All three January jobs remain disabled. Do not replay the January schedule. See the [Tulsa manifest](ONLYFAST_TULSA_2027_RELEASE_MANIFEST.json).
+>
+> The activation baseline was fc12f55e. The only public source change since activation was disabling the enrollment solicitation in useCampaign.ts. Production and beta now serve d753d1e1. The worker checks this exact live commit and its entry, with the original activation SHA as the baseline. Before the next web deployment, coordinate both pins, the asset inventory, and protected beta access. Keep ONLYFAST_2027_RELEASE_CANDIDATE enabled for production.
+>
+> Use authenticated live-preflight and manifest-preflight for read-only verification. The scheduled mode can hold purchases on failure. Keep ingestion and restoration available. Legacy receipt evidence retains its original cutoff for qualifying accounts and in-flight trials. Apple TULSA2027 is for new subscribers only, with two 1,000-redemption batches expiring January 5 and January 31. Verify native redemption on device before advertising. Device purchase and restore checks remain separate.
+
 # OnlyFast January 2027 activation
 
 The release clock is January 1, 2027 at 12:00 a.m. Pacific, or 08:00 UTC. Production Supabase runs the schedule and the `billing-2027-launch` Edge Function.
