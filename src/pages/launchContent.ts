@@ -32,6 +32,20 @@ export const ambassadors: Ambassador[] = [
     photo: '/marketing/thomas-soper-64.svg',
     alt: 'Thomas Soper’s No. 64',
   },
+  {
+    name: 'Shane Sexton',
+    description: 'Lightning Sprints · 410 Non-Wing Sprint Cars · 305 RaceSavers',
+    quote: 'The program itself easy to use across multiple different cars we run, going from lightning sprints to 410 non-wing sprint cars. We can keep track of our whole operation, and as we move into ALSO racing 305 RaceSavers this year, it will be really useful!',
+    photo: '/marketing/shane-sexton.svg',
+    alt: 'Shane Sexton’s initials in blue and white',
+  },
+  {
+    name: 'Brandon Jesina',
+    description: 'Stock car racer · Navy veteran',
+    quote: "I didn't think that it would be as useful as it would be, racing stock cars. But seeing what Track Trace can do on top of the season management features has made it irreplaceable!",
+    photo: '/marketing/brandon-jesina-77.svg',
+    alt: 'Brandon Jesina’s No. 77',
+  },
 ];
 
 export function publishedDrivers(entries: Ambassador[]) {

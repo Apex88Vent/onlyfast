@@ -73,9 +73,12 @@ test('ambassadors omit incomplete entries and enable navigation only for multipl
   const single = render([driver]);
   assert.match(single, /<blockquote>.*Sport Mods/);
   assert.doesNotMatch(single, /Next driver|Previous driver/);
-  const multiple = render([driver, { ...driver, name: 'Test driver' }]);
+  const multiple = render(ambassadors);
+  assert.match(multiple, /Thomas Soper.*Shane Sexton.*Brandon Jesina/);
+  assert.match(multiple, /410 non-wing sprint cars.*305 RaceSavers/);
+  assert.match(multiple, /Track Trace can do.*Stock car racer · Navy veteran/);
   assert.match(multiple, /Previous driver/);
   assert.match(multiple, /Next driver/);
   assert.match(multiple, /aria-live="polite"/);
-  assert.equal(multiple.match(/<figure/g)?.length, 2);
+  assert.equal(multiple.match(/<figure/g)?.length, ambassadors.length);
 });
