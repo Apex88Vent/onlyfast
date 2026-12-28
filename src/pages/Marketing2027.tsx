@@ -41,11 +41,14 @@ export function Promotion({ festive, offer, accepting, existingOnly, children }:
   </aside>;
 }
 
-export function PromoVideo({ id }: { id: string }) {
+export function PromoVideo({ id, campaign = marketing.video }: {
+  id: string;
+  campaign?: { title: string; heading: string; urlOrId: string; thumbnail?: string };
+}) {
   const [playing, setPlaying] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
-  const { video } = marketing;
-  const thumbnail = id === videoId(video.urlOrId) ? video.thumbnail : `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+  const video = campaign;
+  const thumbnail = (id === videoId(video.urlOrId) && video.thumbnail) || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
   useEffect(() => { if (playing) frame.current?.focus(); }, [playing]);
 
   return <section className="of-container of-video" aria-labelledby="of-video-title">
@@ -56,7 +59,11 @@ export function PromoVideo({ id }: { id: string }) {
         onError={() => setPlaying(false)}
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen width="1280" height="720" /> :
         <button type="button" onClick={() => setPlaying(true)} aria-label={`Play ${video.title}`}>
-          <img src={thumbnail} alt="" loading="lazy" width="640" height="480" />
+          <img src={thumbnail} alt="" loading="lazy" width="640" height="480"
+            onError={({ currentTarget }) => {
+              const fallback = '/marketing/onlyfast-garage-1280.webp';
+              if (!currentTarget.src.endsWith(fallback)) currentTarget.src = fallback;
+            }} />
           <span className="of-video-play" aria-hidden="true"><Play size={32} fill="currentColor" /></span>
         </button>}
     </div>
@@ -157,14 +164,14 @@ function Price({ plan }: { plan: typeof plans[number] }) {
   </div>;
 }
 
-export function MarketingMemberships({ offer }: { offer: ProOffer | null }) {
+export function MarketingMemberships({ offer, launch }: { offer: ProOffer | null; launch: boolean }) {
   return <section id="pricing" className="of-section of-pricing" aria-labelledby="of-pricing-title">
     <div className="of-container">
-      <p className="of-eyebrow">COMING IN 2027 · MEMBERSHIPS</p>
+      <p className="of-eyebrow">{launch ? '2027 MEMBERSHIPS' : 'COMING IN 2027 · MEMBERSHIPS'}</p>
       <div className="of-section-heading">
         <h2 id="of-pricing-title">Built for every level of racing.</h2>
       </div>
-      <table className="of-matrix" aria-label="Upcoming 2027 membership comparison" aria-describedby="of-pricing-terms">
+      <table className="of-matrix" aria-label={launch ? '2027 membership comparison' : 'Upcoming 2027 membership comparison'} aria-describedby="of-pricing-terms">
         <colgroup><col className="of-feature-column" /><col span={3} /></colgroup>
         <thead><tr>
           <th scope="col"><span className="of-legend"><Unlimited size={22} aria-hidden="true" /> Unlimited</span></th>

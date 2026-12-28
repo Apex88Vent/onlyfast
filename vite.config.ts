@@ -69,7 +69,7 @@ export default defineConfig(({ mode }) => {
         handler: (html: string) => html.replace('./src/main.tsx', './src/productionEntry.tsx'),
       },
     }] : []),
-    ...(agencyBeta ? [{
+    ...((agencyBeta || mode === 'marketing-2027-review') ? [{
       name: 'onlyfast-agency-noindex',
       transformIndexHtml: (html: string) => html.replace(
         '<meta name="robots" content="index, follow" />',

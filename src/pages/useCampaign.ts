@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { campaignAt, marketing, verifiedProtection } from './marketingConfig';
+import { campaignAt, marketing, verifiedProtection, videoId } from './marketingConfig';
+import { launchMarketing } from './launchContent';
 
 const verified = verifiedProtection(
   import.meta.env.VITE_ONLYFAST_2027_MARKETING,
@@ -13,11 +14,15 @@ const config = {
   },
 };
 
-export function useCampaign() {
+export function useCampaign(launch: boolean) {
   const [now, setNow] = useState(Date.now);
-  const campaign = campaignAt(now, verified, config);
+  const campaign = launch ? {
+    festive: false, offer: null, accepting: false, existingOnly: false,
+    video: videoId(launchMarketing.video.urlOrId), nextChange: Infinity,
+  } : campaignAt(now, verified, config);
   const { nextChange } = campaign;
   useEffect(() => {
+    if (launch) return;
     let timer: number;
     const refresh = () => {
       window.clearTimeout(timer);
@@ -36,6 +41,6 @@ export function useCampaign() {
       document.removeEventListener('visibilitychange', refresh);
       window.removeEventListener('pageshow', refresh);
     };
-  }, [nextChange]);
+  }, [launch, nextChange]);
   return campaign;
 }

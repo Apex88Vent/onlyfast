@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, type LinkProps } from 'react-router-dom';
 import {
   ArrowDown,
   ArrowRight,
@@ -15,6 +15,8 @@ import {
 import { Promotion, PromoVideo, SocialLinks, MarketingFeatures, MarketingMemberships } from './Marketing2027';
 import { useCampaign } from './useCampaign';
 import { storeLinks } from './marketingConfig';
+import { AmbassadorCarousel, TulsaBanner } from './LaunchMarketing';
+import { ambassadors, launchMarketing } from './launchContent';
 import './public-home.css';
 import './christmas.css';
 
@@ -56,8 +58,15 @@ function StoreBadges() {
   );
 }
 
-export default function PublicHome() {
-  const { festive, offer, accepting, existingOnly, video } = useCampaign();
+// Standalone review has no app router. Keep the existing live app destinations.
+function ReviewLink({ to, ...props }: LinkProps) {
+  return <a href={new URL(String(to), 'https://onlyfast.app').href} {...props} />;
+}
+
+export default function PublicHome({ review = false }: { review?: boolean }) {
+  const launch = review || import.meta.env.ONLYFAST_2027_RELEASE;
+  const SiteLink = review ? ReviewLink : Link;
+  const { festive, offer, accepting, existingOnly, video } = useCampaign(launch);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -79,9 +88,9 @@ export default function PublicHome() {
       </a>
       <header className="of-header">
         <div className="of-container of-header-inner">
-          <Link to="/" className="of-logo" aria-label="OnlyFast homepage">
+          <SiteLink to="/" className="of-logo" aria-label="OnlyFast homepage">
             <img src="/onlyfast-logo.png" alt="OnlyFast" width="180" height="66" />
-          </Link>
+          </SiteLink>
           <nav className="of-desktop-nav" aria-label="Main navigation">
             {sections.map((section) => (
               <a key={section} href={`#${section.toLowerCase()}`}>
@@ -89,9 +98,9 @@ export default function PublicHome() {
               </a>
             ))}
           </nav>
-          <Link className="of-login" to="/login">
+          <SiteLink className="of-login" to="/login">
             Login
-          </Link>
+          </SiteLink>
           <button
             ref={menuButton}
             className="of-menu-toggle"
@@ -114,14 +123,15 @@ export default function PublicHome() {
                 {section}
               </a>
             ))}
-            <Link to="/login">
+            <SiteLink to="/login">
               Login
-            </Link>
+            </SiteLink>
           </nav>
         )}
       </header>
 
       <main id="main-content" tabIndex={-1}>
+        {launch && <TulsaBanner review={review} />}
         <section className="of-hero" aria-labelledby="of-hero-title">
           <div className="of-hero-lines" aria-hidden="true" />
           <div className="of-container of-hero-grid">
@@ -135,9 +145,9 @@ export default function PublicHome() {
                   More tools. More data. More speed.
                 </p>
                 <div className="of-actions">
-                  <Link to="/app" className="of-button of-button-primary">
+                  <SiteLink to="/app" className="of-button of-button-primary">
                     Launch Web App <ArrowRight size={19} aria-hidden="true" />
-                  </Link>
+                  </SiteLink>
                   <a href="#features" className="of-button of-button-outline">
                     Explore Features <ArrowDown size={17} aria-hidden="true" />
                   </a>
@@ -166,7 +176,7 @@ export default function PublicHome() {
 
         </section>
 
-        {video && <PromoVideo id={video} key={video} />}
+        {video && <PromoVideo id={video} key={video} campaign={launch ? launchMarketing.video : undefined} />}
 
         <div className="of-discipline-strip" aria-label="Racing disciplines">
           <div className="of-container">
@@ -178,11 +188,12 @@ export default function PublicHome() {
           </div>
         </div>
 
+        {launch && <AmbassadorCarousel drivers={ambassadors} />}
         {offer && <Promotion festive={festive} offer={offer} accepting={accepting} existingOnly={existingOnly}>
-          {existingOnly ? <Link className="of-button of-button-primary" to="/app">{offer.action}</Link> : <StoreBadges />}
+          {existingOnly ? <SiteLink className="of-button of-button-primary" to="/app">{offer.action}</SiteLink> : <StoreBadges />}
         </Promotion>}
         <MarketingFeatures />
-        <MarketingMemberships offer={offer} />
+        <MarketingMemberships offer={offer} launch={launch} />
 
         <section
           id="download"
@@ -202,10 +213,10 @@ export default function PublicHome() {
                 Your entire race weekend. Wherever you go.
               </p>
               <StoreBadges />
-              <Link className="of-download-web" to="/app">
+              <SiteLink className="of-download-web" to="/app">
                 Launch Web App{' '}
                 <ArrowRight size={16} aria-hidden="true" />
-              </Link>
+              </SiteLink>
             </div>
             <div className="of-download-art" aria-hidden="true">
               <div className="of-phone">
@@ -256,9 +267,9 @@ export default function PublicHome() {
         <div className="of-container">
           <div className="of-footer-main">
             <div>
-              <Link to="/" aria-label="OnlyFast homepage">
+              <SiteLink to="/" aria-label="OnlyFast homepage">
                 <img src="/onlyfast-logo.png" alt="OnlyFast" width="170" height="62" />
-              </Link>
+              </SiteLink>
               <SocialLinks compact />
             </div>
             <nav aria-label="Footer navigation">
@@ -267,7 +278,7 @@ export default function PublicHome() {
                   {section}
                 </a>
               ))}
-              <Link to="/login">Login</Link>
+              <SiteLink to="/login">Login</SiteLink>
             </nav>
             <a className="of-contact" href="mailto:admin@onlyfast.app">
               LET’S TALK RACING
@@ -279,9 +290,9 @@ export default function PublicHome() {
           <div className="of-footer-bottom">
             <span>© {new Date().getFullYear()} OnlyFast. All rights reserved.</span>
             <div>
-              <Link to="/privacy-policy">Privacy Policy</Link>
-              <Link to="/terms-of-service">Terms of Service</Link>
-              <Link to="/support">Support</Link>
+              <SiteLink to="/privacy-policy">Privacy Policy</SiteLink>
+              <SiteLink to="/terms-of-service">Terms of Service</SiteLink>
+              <SiteLink to="/support">Support</SiteLink>
             </div>
           </div>
         </div>

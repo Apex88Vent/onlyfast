@@ -1174,7 +1174,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .of-public * {
+  .of-public *:not(.of-driver-track) {
     scroll-behavior: auto !important;
     transition: none !important;
     transform: none !important;
