@@ -85,8 +85,8 @@ export function AmbassadorCarousel({ drivers }: { drivers: Ambassador[] }) {
       <div className="of-driver-track">
         {entries.map(driver => (
           <figure key={driver.photo + driver.name} className="of-driver" aria-hidden={driver !== active}>
-            <img src={driver.photo} alt={driver.alt} loading="lazy" width="640" height="540"
-              style={{ objectPosition: driver.photoPosition }} />
+            <img src={driver.photo} alt={driver.alt} loading="lazy" width={driver.width} height={driver.height}
+              className={driver.width > driver.height ? 'of-driver-landscape' : undefined} />
             <figcaption>
               <p className="of-eyebrow">ONLYFAST AMBASSADORS</p>
               <blockquote>“{driver.quote}”</blockquote>

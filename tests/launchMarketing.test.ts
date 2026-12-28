@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import { buildSync } from 'esbuild';
@@ -62,6 +62,19 @@ test('an unverified offer stays in review and can be disabled separately', () =>
   assert.equal(tulsaOfferVisible(false, { ...event, offerVerified: true }), true);
   assert.equal(tulsaOfferVisible(true, { ...event, enabled: false }), false);
   assert.equal(tulsaOfferVisible(true, { ...event, code: ' ' }), false);
+});
+
+test('the four launch ambassadors use their own JPEG photos instead of placeholder badges', () => {
+  const photos = new Set<string>();
+  for (const name of ['Thomas Soper', 'Shane Sexton', 'Brandon Jesina', 'Chase Wilson']) {
+    const driver = ambassadors.find(entry => entry.name === name);
+    assert.ok(driver);
+    const file = readFileSync('public' + driver.photo);
+    assert.equal(file.subarray(0, 3).toString('hex'), 'ffd8ff', name);
+    assert.ok(driver.alt.includes(name));
+    photos.add(driver.photo);
+  }
+  assert.equal(photos.size, 4);
 });
 
 test('ambassadors omit incomplete entries and enable navigation only for multiple drivers', () => {
