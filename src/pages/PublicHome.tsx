@@ -81,7 +81,7 @@ export default function PublicHome({ review = false }: { review?: boolean }) {
     return () => window.removeEventListener('keydown', close);
   }, [menuOpen]);
   return (
-    <div className={festive ? 'of-public of-campaign of-christmas' : 'of-public of-campaign'}>
+    <div className={`of-public of-campaign${launch ? ' of-launch' : festive ? ' of-christmas' : ''}`}>
       {festive && <div className="of-snowfall" aria-hidden="true"><span /></div>}
       <a className="of-skip" href="#main-content">
         Skip to content

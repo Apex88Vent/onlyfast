@@ -48,7 +48,7 @@ export function TulsaBanner({ review }: { review: boolean }) {
       <div className="of-container">
         <span className="of-tulsa-label"><Gift size={18} aria-hidden="true" />Tulsa Shootout special</span>
         <strong>1 month free of OnlyFast Pro!</strong>
-        <span className="of-redeem">Use code <TulsaCode code={tulsa.code} /> at checkout.</span>
+        <span className="of-redeem"><span>Use code</span> <TulsaCode code={tulsa.code} /> <span>at checkout.</span></span>
       </div>
       <small>New subscribers on eligible Pro Monthly plans. Renews at $7.99/month in the US unless canceled. Cannot be combined with a trial.</small>
     </div>}
