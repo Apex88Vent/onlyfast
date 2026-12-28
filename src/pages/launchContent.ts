@@ -46,6 +46,13 @@ export const ambassadors: Ambassador[] = [
     photo: '/marketing/brandon-jesina-77.svg',
     alt: 'Brandon Jesina’s No. 77',
   },
+  {
+    name: 'Chase Wilson',
+    description: '2026 class Rookie of the Year',
+    quote: "I've been racing most of my life, in different classes. OnlyFast has taken so much of the guess work out of moving into a new class this last year. Not only that, I'm able to share setups and ideas with my crew with just a code. Happy to be using it again this season.",
+    photo: '/marketing/chase-wilson.svg',
+    alt: 'Chase Wilson’s initials in green and white',
+  },
 ];
 
 export function publishedDrivers(entries: Ambassador[]) {

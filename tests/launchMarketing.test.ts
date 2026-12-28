@@ -77,6 +77,7 @@ test('ambassadors omit incomplete entries and enable navigation only for multipl
   assert.match(multiple, /Thomas Soper.*Shane Sexton.*Brandon Jesina/);
   assert.match(multiple, /410 non-wing sprint cars.*305 RaceSavers/);
   assert.match(multiple, /Track Trace can do.*Stock car racer · Navy veteran/);
+  assert.match(multiple, /share setups and ideas with my crew with just a code.*Chase Wilson.*2026 class Rookie of the Year/);
   assert.match(multiple, /Previous driver/);
   assert.match(multiple, /Next driver/);
   assert.match(multiple, /aria-live="polite"/);

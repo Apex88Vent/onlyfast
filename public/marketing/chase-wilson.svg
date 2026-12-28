@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
+  <defs>
+    <linearGradient id="pit" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#153f6c"/><stop offset=".65" stop-color="#09182e"/><stop offset="1" stop-color="#162f57"/>
+    </linearGradient>
+    <linearGradient id="green" x2="0" y2="1">
+      <stop stop-color="#e4ff92"/><stop offset=".5" stop-color="#90d630"/><stop offset="1" stop-color="#529914"/>
+    </linearGradient>
+    <pattern id="checks" width="56" height="56" patternUnits="userSpaceOnUse">
+      <path fill="white" d="M0 0h28v28H0zM28 28h28v28H28z"/>
+    </pattern>
+    <path id="initials" d="M-202-80l30-30h126v53h-94V57h94v53h-126l-30-30z M-20-110h53L47 20l29-97h36l29 97 14-130h53l-34 220h-55L94 28l-25 82H14z"/>
+  </defs>
+  <path fill="url(#pit)" d="M0 0h640v640H0z"/>
+  <g transform="translate(320 320) rotate(-9) skewX(-14)">
+    <path fill="url(#checks)" opacity=".095" d="M-480-140h960v280h-960z"/>
+    <path stroke="#00a8e8" stroke-width="7" d="M-450-159H24M450 159H-24"/>
+    <path stroke="white" stroke-width="2" opacity=".55" d="M-450-174H-38M450 174H38"/>
+    <g stroke-linejoin="round">
+      <use href="#initials" y="10" stroke="#061a32" stroke-width="26"/>
+      <use href="#initials" stroke="#fff" stroke-width="17"/>
+      <use href="#initials" fill="url(#green)" stroke="#0e223a" stroke-width="6"/>
+    </g>
+  </g>
+</svg>
