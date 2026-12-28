@@ -38,7 +38,8 @@
   line-height: 1.45;
 }
 .of-bb img {
-  width: clamp(60px, 5vw, 76px);
+  width: clamp(90px, 7.5vw, 114px);
+  flex-shrink: 0;
   height: auto;
   border-radius: 50%;
 }
@@ -172,7 +173,7 @@
 @media (max-width: 960px) {
   .of-tulsa-sponsors { grid-template-columns: minmax(125px, 23%) 1fr; gap: 14px 22px; }
   .of-bb { grid-column: 1 / -1; justify-content: center; border-left: 0; padding: 0; }
-  .of-bb img { width: 50px; }
+  .of-bb img { width: 75px; }
   .of-bb strong { display: inline; font-size: inherit; }
   .of-tulsa-special > .of-container { gap: 6px 14px; }
 }
@@ -191,8 +192,8 @@
     text-wrap: balance;
     font-size: 13px;
   }
-  .of-bb { gap: 8px; font-size: 12px; }
-  .of-bb img { width: 36px; }
+  .of-bb { gap: 8px; font-size: 12px; text-wrap: balance; }
+  .of-bb img { width: 54px; }
   .of-tulsa-special { padding: 9px 0; }
   .of-tulsa-special > .of-container {
     display: grid;
