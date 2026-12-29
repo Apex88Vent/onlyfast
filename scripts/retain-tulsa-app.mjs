@@ -18,16 +18,27 @@ export async function retainTulsaApp(dist, manifest, fetchFile = fetch) {
   assert.ok(newJs.includes('QcoWkmoIisI') && newJs.includes('OnlyFast Caution'), 'Tulsa homepage missing');
 
   async function retain({ file, bytes, sha256 }) {
-    const target = path.join(dist, file === 'index.html' ? 'app-shell.html' : file);
+    const target = path.join(dist, file === 'index.html' ? 'tulsa-archive.html' : file);
     let data;
     try {
       data = await readFile(target);
     } catch (error) {
       if (error.code !== 'ENOENT') throw error;
       assert.match(file, /^(index\.html|assets\/[\w.-]+\.(js|css))$/);
-      const response = await fetchFile('https://onlyfast.app/' + file, {
+      const archived = file === 'index.html' ? 'tulsa-archive.html' : file;
+      let response = await fetchFile('https://onlyfast.app/' + archived, {
         redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(20000),
       });
+      if (file === 'index.html') {
+        // The first transition has no archived shell yet. A catch-all rewrite
+        // can return the current HTML, so check the digest before falling back.
+        const prior = response.ok && Buffer.from(await response.clone().arrayBuffer());
+        if (!prior || createHash('sha256').update(prior).digest('hex') !== sha256) {
+          response = await fetchFile('https://onlyfast.app/index.html', {
+            redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(20000),
+          });
+        }
+      }
       assert.ok(response.ok, 'Could not retain ' + file);
       data = Buffer.from(await response.arrayBuffer());
       assert.equal(createHash('sha256').update(data).digest('hex'), sha256, 'Unexpected live file ' + file);
