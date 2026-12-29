@@ -5,12 +5,12 @@ import { Activity, RefreshCw, ChevronLeft } from 'lucide-react';
 
 type Counts = Record<string,number>;
 type Report = {
- accounts:number; newAccounts:number; users:number; features:Counts; classes:Counts;
+ funnel:Counts; progress:Counts; accounts:number; newAccounts:number; users:number; features:Counts; classes:Counts;
  metrics:Counts; sources:Counts; tulsa:Counts; series:Counts; since:string|null;
  paid:number; trials:number; starts:number; converted:number; nonrenewing:number;
  monthly:number|null; unknown:number; plans:Counts; stores:Counts; events:Counts;
 };
-const tabs=['Overview','Marketing','App usage','Revenue','Tulsa'];
+const tabs=['Overview','Marketing','App usage','Revenue','Tulsa','Signups'];
 const pacific = () => new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Los_Angeles'}).format(new Date());
 function shift(date:string,n:number) {
  const d=new Date(date+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10);
@@ -35,7 +35,7 @@ function Trend({data,start,end}:{data:Counts;start:string;end:string}) {
  const single=start===end;
  const keys=Array.from({length:single?24:1+Math.round((Date.parse(end)-Date.parse(start))/86400000)},(_,i)=>single?String(i).padStart(2,'0')+':00':shift(start,i));
  const peak=Math.max(1,...Object.values(data));
- return <section className={panel}><h2 className="font-bold">Page views by {single?'hour':'day'} · PT</h2>
+ return <section className={panel}><h2 className="font-bold">Home requests by {single?'hour':'day'} · PT</h2>
  <div className="flex items-end h-32 mt-2" style={{gap:1}}>{keys.map(k=><div key={k} className="flex-1 bg-sky-400 rounded-t" title={k+' · '+(data[k]||0)} style={{height:100*(data[k]||0)/peak+'%'}} />)}</div>
  <div className="flex justify-between text-xs text-slate-300 mt-2"><span>{keys[0]}</span>Peak {peak}<span>{keys[keys.length-1]}</span></div></section>;
 }
@@ -84,15 +84,24 @@ export default function OwnerAnalytics() {
  <Cards items={{'Verified accounts':d.accounts,'Active trials':d.trials,'Paid subscriptions':d.paid,'Known USD MRR':d.monthly==null?'—':'$'+d.monthly.toFixed(2)}}/>
  <p className="text-xs text-slate-400">Gross monthly equivalent from verified billing records. {d.unknown} paid subscriptions without usable USD prices excluded. {d.nonrenewing} trials or subscriptions have renewal off.</p></>}
  <h2 className="text-slate-300 text-sm">Selected period</h2>
- {tab===0 && <Cards items={{'Site visits':m.Visit||0,'Store clicks':(m.Apple||0)+(m['Google Play']||0),'New accounts':d.newAccounts,'Racers with activity':d.users}}/>}
- {tab===1 && <><Cards items={{'Visits':m.Visit||0,'Page views':m.View||0,'Apple clicks':m.Apple||0,'Google Play clicks':m['Google Play']||0}}/>
- <Rows title="Visits by source" values={d.sources}/><Rows title="Homepage actions" values={{'Play video':m.Video||0,'Pricing link':m.Pricing||0,'Login link':m.Login||0}}/></>}
- {tab<=1 && <><Trend data={d.series} start={start} end={end}/><p className="text-xs text-slate-400">Opt-in homepage counts only. Visits group views in one tab by source and campaign with a 30-minute timeout. Clicks do not confirm installs. {d.since?'First counter hour (PT) '+new Date(d.since).toLocaleString('en-US',{timeZone:'America/Los_Angeles'}):'Waiting for the first visit.'}</p></>}
+ {tab===0 && <Cards items={{'Home requests':m.Request||0,'Opt-in store clicks':(m.Apple||0)+(m['Google Play']||0),'New accounts':d.newAccounts,'Racers with activity':d.users}}/>}
+ {tab===1 && <><Cards items={{'Home requests':m.Request||0,'Opt-in visits':m.Visit||0,'Apple clicks':m.Apple||0,'Google Play clicks':m['Google Play']||0}}/>
+ <Rows title="Opt-in visits by source" values={d.sources}/><Rows title="Homepage actions" values={{'Play video':m.Video||0,'Pricing link':m.Pricing||0,'Login link':m.Login||0}}/></>}
+ {tab<=1 && <><Trend data={d.series} start={start} end={end}/><p className="text-xs text-slate-400">Home requests count HTML requests before sign-in redirects. Reloads and some bots can count. Visits and clicks require permission. Visits group views in one tab by source and campaign with a 30-minute timeout. Clicks do not confirm installs. {d.since?'First counter hour (PT) '+new Date(d.since).toLocaleString('en-US',{timeZone:'America/Los_Angeles'}):'No home requests recorded yet.'}</p></>}
  {(tab===0||tab===2)&&<><Rows title="Racers by feature" values={d.features}/><p className="text-xs text-slate-400">Distinct accounts with saved sessions or latest record updates in range. Excludes marked test accounts and passive viewing. Edits can change past counts.</p></>}
  {tab===2 && <><Cards items={{'New accounts':d.newAccounts,'Racers with activity':d.users}}/><Rows title="Setup classes · 3+ racers" values={d.classes}/></>}
  {tab===3 && <><Cards items={{'Trial starts':d.starts,'Converted in period':d.converted,'Conversion':d.starts?Math.round(100*d.converted/d.starts)+'%':'—','Billing issues':d.events?.BILLING_ISSUE||0}}/>
  <p className="text-xs text-slate-400">Conversions count trial starts with a paid record in the same window. Recent trials may still convert. Cancellations include billing failures.</p>
  <Rows title="Paid plans now" values={d.plans}/><Rows title="Paid by store now" values={d.stores}/><Rows title="RevenueCat events" values={d.events}/></>}
+ {tab===5 && d.funnel && <>
+ <h2 className="font-bold">Accounts created in range · progress through now</h2>
+ <Cards items={Object.fromEntries(['Registered','Reached plan step','Completed onboarding','Rookie eligible'].map(k=>[k,d.funnel[k]]))}/>
+ <Rows title="Last saved onboarding step" values={d.progress}/>
+ <Cards items={Object.fromEntries(['RevenueCat match or event','Native SDK identified','Trial recorded','Paid now'].map(k=>[k,d.funnel[k]]))}/>
+ <p className="text-xs text-slate-400">RevenueCat matches use the Dec 29 customer snapshot plus live billing events. SDK identification is reported separately by updated apps. Counts overlap. Trials include past trials, and paid plans may start without one.</p>
+ <Rows title="Plan actions · opt-in accounts" values={Object.fromEntries(['Plan screen shown','Tapped purchase','Continued with access'].map(k=>[k,d.funnel[k]]))}/>
+ <p className="text-xs text-slate-400">Only actions recorded after tracking started. A tap does not confirm the store opened or that the customer declined.</p>
+ </>}
  {tab===4 && <><Cards items={{'Campaign budget':'$7,500','Tagged visits':t.Visit||0,'Store clicks':(t.Apple||0)+(t['Google Play']||0),'Video clicks':t.Video||0}}/>
  <section className={panel}><h2 className="font-bold">Tulsa Shootout 2027</h2><p className="text-sm my-3">Use this link for event QR codes and promotions. Direct visits and store purchases cannot reliably be attributed to a broadcast.</p><code className="break-all text-sky-300">https://onlyfast.app/?utm_source=tulsa&amp;utm_campaign=tulsa2027</code></section></>}
  </>}

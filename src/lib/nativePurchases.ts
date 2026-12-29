@@ -75,7 +75,11 @@ export function watchNativePurchases(): () => void {
     },
     clear: id => {
       clearTrustedMembership(id);
-      if (nativePurchasesEnabled) void nativePurchases.setUser(id).catch(() => {});
+      if (nativePurchasesEnabled) void nativePurchases.setUser(id).then(() => {
+        if (id && import.meta.env.ONLYFAST_2027_RELEASE) {
+          return supabase.rpc('of_signup_signal',{expected_user:id,stage:'sdk'});
+        }
+      }).catch(() => {});
       if (nativeQaUser && nativeQaUser !== id) {
         nativeQaUser = null;
         void nativePurchases.setUser(null).catch(() => {});

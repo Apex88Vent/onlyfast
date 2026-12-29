@@ -1,3 +1,4 @@
+import { analyticsEnabledInBuild, getAnalyticsConsent } from '@/lib/analytics';
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { PLANS_2027, SUBSCRIPTION_2027, native2027PackageId, subscription2027Price, subscription2027TierName, type Native2027PackageId, type Tier2027 } from '@/lib/subscription2027Catalog';
@@ -170,6 +171,11 @@ export function Subscription2027ClassSelection({ access, busy, onSelect }: {
   </section>;
 }
 
+function signal(uid:string,stage:string) {
+  if (import.meta.env.ONLYFAST_2027_RELEASE && analyticsEnabledInBuild() && getAnalyticsConsent()==='granted') {
+    void Promise.resolve(supabase.rpc('of_signup_signal',{expected_user:uid,stage})).catch(()=>{});
+  }
+}
 export default function Subscription2027Plans({ userId, variant = 'plans', onContinue, onBack, showBrand = false }: {
   userId?: string; variant?: 'plans' | 'account'; onContinue?: () => void | Promise<void>; onBack?: () => void; showBrand?: boolean;
 }) {
@@ -186,6 +192,9 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
   const release = useRelease2027Controls(userId ?? null);
   const nativeRelease = import.meta.env.ONLYFAST_2027_RELEASE && nativePurchasesEnabled && isMedianUserAgent(navigator.userAgent) && release.offering_selection;
   const restoreAvailable = nativeQa || nativeRelease;
+  useEffect(()=>{
+    if (variant==='plans' && userId && account) signal(userId,'plans');
+  },[variant,userId,!!account]);
   const purchaseAvailable = nativeQa || (nativeRelease && release.purchase_ui);
   useEffect(() => {
     const requestGuard = guard.current;
@@ -224,6 +233,7 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
         if (!loadNativeBilling || (action === 'purchase' ? !purchaseAvailable : !restoreAvailable)) throw new Error('Store subscriptions are unavailable in this environment.');
         const { runNative2027Billing } = await loadNativeBilling();
         if (!guard.current.current(uid, revision)) return;
+        if (action === 'purchase') signal(uid,'purchase');
         const result = await runNative2027Billing(uid, action, selectedPackage);
         if (!guard.current.current(uid, revision)) return;
         if (!result.verified) { setStoreNotice(result.message); return; }
@@ -242,6 +252,7 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
           if (billing2027TierAt(current.billing, Date.parse(current.billing.server_now)) === 'unsubscribed') {
             throw new Error('Choose a plan or restore your subscription to continue.');
           }
+          signal(uid,'continue');
           await onContinue?.();
           return;
         }
