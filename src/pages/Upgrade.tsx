@@ -84,7 +84,7 @@ const Upgrade: React.FC = () => {
   if (loadingAuth) return <div className="min-h-screen flex items-center justify-center bg-[#F5F5F7]">Loading…</div>;
   if (!user) return <div className="min-h-screen flex flex-col items-center justify-center bg-[#F5F5F7] px-4 text-center">
     {!phase2027 && <img src="/onlyfast-logo.png" alt="OnlyFast" className="h-12 mb-5" />}
-    <h1 className="text-3xl font-extrabold text-[#1A1B23]">Sign in to choose your plan</h1>
+    <h1 className="text-3xl font-extrabold text-[#1A1B23]">{phase2027 ? 'Sign in or create an account' : 'Sign in to choose your plan'}</h1>
     <p className="text-[#6B7280] my-4">{phase2027 ? 'Explore Sportsman, Pro and Factory. Sign in to view your existing access.' : isNativeApp ? 'Sign in to view your subscription options.' : 'Choose Teams, Pro, or Rookie for free.'}</p>
     <button onClick={() => setAuthModalOpen(true)} className="bg-[#00A8E8] text-white px-6 py-3 rounded-xl font-semibold">Sign in / Register</button>
     <button onClick={() => safeBack(navigate)} className="mt-4 text-[#6B7280]">Back to app</button>

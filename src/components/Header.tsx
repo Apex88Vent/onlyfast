@@ -281,7 +281,7 @@ const Header: React.FC<HeaderProps> = ({ user, onSignInClick, selectedCar, onBac
                               <p className="mt-1 text-xs font-semibold text-[#4B5563]">Current plan · {planLabel}</p>
                             )}
                           </div>
-                          {planLabel === 'Rookie' && !betaAccessLoading && (
+                          {(planLabel === 'Rookie' || planLabel === 'Read-only') && !betaAccessLoading && (
                             <div className="m-1" role="none">
                               <button
                                 type="button"
