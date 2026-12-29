@@ -1,4 +1,4 @@
-import ProTrialOffer, { appleMonthlyPending } from '@/components/ProTrialOffer';
+import ProTrialOffer from '@/components/ProTrialOffer';
 import { analyticsEnabledInBuild, getAnalyticsConsent } from '@/lib/analytics';
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft } from 'lucide-react';
@@ -73,7 +73,7 @@ export function Subscription2027PlanCards({ initialInterval = 'month', currentTi
               <button type="button" disabled={busy} aria-pressed={interval === 'month'} onClick={() => selectInterval('month')} className="min-h-11 rounded-lg px-2 text-[#075B7A] aria-pressed:bg-[#D9F2FC]">Monthly</button>
               <button type="button" disabled={busy} aria-pressed={interval === 'year'} onClick={() => selectInterval('year')} className="min-h-11 rounded-lg px-2 text-[#075B7A] aria-pressed:bg-[#D9F2FC]">Annual <span className="block text-xs">{subscription2027Price('pro', 'year')}</span></button>
             </div>
-            {showTrial && <p className="mt-2 text-sm font-semibold text-[#075B7A]">*14 days free for eligible new subscribers, then {price} USD. {interval === 'month' && appleMonthlyPending() && 'Apple monthly trial starts Jan 1, 2027.'}</p>}
+            {showTrial && <p className="mt-2 text-sm font-semibold text-[#075B7A]">*14 days free for eligible new subscribers, then {price} USD.</p>}
           </>}
           {selectable && <button type="button" aria-label={`Select ${plan.displayName}`} aria-pressed={selected} disabled={busy}
             onClick={() => setSelection(plan.tier)} className="membership-card__select">{selected ? 'Selected' : `Select ${plan.displayName}`}</button>}
