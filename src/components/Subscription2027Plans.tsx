@@ -47,10 +47,8 @@ const cardFeatures = {
     'Edit any setup, anytime',
     'Track Trace lap timing and telemetry',
     'Compare laps, speed and G-forces',
-    'Unlimited timing scans',
-    'Unlimited Setup Assist',
-    'Share setups with your crew',
-    'Export setups for race day',
+    'Unlimited timing scans and Setup Assist',
+    'Share and export setups for your crew',
     'Manage schedules and parts lists',
   ],
 };
@@ -83,7 +81,7 @@ export function Subscription2027PlanCards({ initialInterval = 'month', currentTi
         return <MembershipPlanCard key={plan.tier} selected={selectable ? selected : undefined}
           onClick={selectable && !busy ? () => setSelection(plan.tier) : undefined} plan={{
           ...plan,
-          badge: pro ? (showTrial ? '2 weeks free*' : 'Recommended') : plan.tier === 'factory' ? 'Race teams' : undefined,
+          badge: pro ? 'Best Value' : plan.tier === 'factory' ? 'Race teams' : undefined,
           description: plan.tier === 'factory' ? 'For teams running multiple cars and classes.' : pro ? 'Factory tools for one active car class.' : 'One active car class',
           synopsis: cardFeatures[plan.tier],
           priceDisplay: price,
