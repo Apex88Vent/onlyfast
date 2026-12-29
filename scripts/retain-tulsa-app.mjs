@@ -43,5 +43,9 @@ export async function retainTulsaApp(dist, manifest, fetchFile = fetch) {
   }
   // An index at the filesystem root would take precedence over Vercel rewrites.
   await rename(root, path.join(dist, 'public-home.html'));
+  // Keep every previous hashed asset for open sessions. Serve the newly
+  // verified build for fresh app loads so the account menu matches the site.
+  assert.ok(newJs.includes('of_is_owner') && newJs.includes('/owner-analytics'), 'Owner route missing');
+  await writeFile(path.join(dist, 'app-shell.html'), newHtml);
   console.log('Verified and retained all ' + files.length + ' Tulsa application files.');
 }

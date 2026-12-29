@@ -18,6 +18,7 @@ import { useCampaign } from './useCampaign';
 import { storeLinks } from './marketingConfig';
 import { AmbassadorCarousel, TulsaBanner } from './LaunchMarketing';
 import { ambassadors, launchMarketing } from './launchContent';
+import MarketingCounts from './MarketingCounts';
 import './public-home.css';
 import './christmas.css';
 
@@ -296,6 +297,7 @@ export default function PublicHome({ review = false }: { review?: boolean }) {
           <div className="of-footer-bottom">
             <span>© {new Date().getFullYear()} OnlyFast. All rights reserved.</span>
             <div>
+              {!review && <MarketingCounts />}
               <SiteLink to="/privacy-policy">Privacy Policy</SiteLink>
               <SiteLink to="/terms-of-service">Terms of Service</SiteLink>
               <SiteLink to="/support">Support</SiteLink>

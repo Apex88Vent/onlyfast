@@ -19,7 +19,7 @@
   ],
   "headers": [
     {
-      "source": "/:path(app|account|login|upgrade|pricing|checkout|reset-password)",
+      "source": "/:path(app|account|owner-analytics|login|upgrade|pricing|checkout|reset-password)",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     },
     {

@@ -28,6 +28,7 @@ import TestingAccountAccess from './components/TestingAccountAccess';
 import { useTrackTraceEnabled } from './features/track-trace/api';
 import { Release2027ControlsProvider } from './hooks/useRelease2027Controls';
 
+const OwnerAnalytics = lazy(() => import('./pages/OwnerAnalytics'));
 const TrackTracePage = lazy(() => import('./features/track-trace/TrackTracePage'));
 const ReleaseControls = import.meta.env.ONLYFAST_2027_RELEASE ? Release2027ControlsProvider : ({ children }: { children: React.ReactNode }) => <>{children}</>;
 
@@ -63,6 +64,7 @@ const App = () => (
               <Route path="/" element={<AppEntry />} />
               <Route path="/app" element={<AppEntry />} />
               <Route path="/login" element={<AppEntry />} />
+              <Route path="/owner-analytics" element={<Suspense fallback={<div role="status">Loading…</div>}><OwnerAnalytics /></Suspense>} />
               <Route path="/account" element={<Index />} />
               <Route path="/upgrade" element={<Upgrade />} />
               <Route path="/pricing" element={<Upgrade />} />

@@ -41,6 +41,18 @@ const Header: React.FC<HeaderProps> = ({ user, onSignInClick, selectedCar, onBac
   const openNativeUpgrade = useContext(NativeUpgradeContext);
   const { hasBetaFeature, loading: betaAccessLoading, testerKind } = useBetaFeatures();
   const [showDropdown, setShowDropdown] = useState(false);
+  const [ownerId, setOwnerId] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    setOwnerId(null);
+    const id = user?.id;
+    if (id && showDropdown) {
+      void Promise.resolve(supabase.rpc('of_is_owner')).then(({data,error}) => {
+        if (active && !error && data === true) setOwnerId(id);
+      }).catch(() => {});
+    }
+    return () => { active = false; };
+  }, [user?.id, showDropdown]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [sharedTelemetryOpen, setSharedTelemetryOpen] = useState(false);
@@ -282,6 +294,11 @@ const Header: React.FC<HeaderProps> = ({ user, onSignInClick, selectedCar, onBac
                             </div>
                           )}
                           <PersonalBetaSwitch key={user.id} ownerId={user.id} />
+                          {ownerId === user.id && <button role="menuitem" type="button"
+                            onClick={() => { setShowDropdown(false); navigate('/owner-analytics'); }}
+                            className="w-full text-left px-4 py-2 text-sm font-semibold text-sky-700 hover:bg-sky-50">
+                            Owner Analytics
+                          </button>}
                           <button
                             onClick={() => { setShowDropdown(false); setSettingsOpen(true); }}
                             role="menuitem"
