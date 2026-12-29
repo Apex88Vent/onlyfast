@@ -1,3 +1,4 @@
+import ProTrialOffer from './ProTrialOffer';
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { DEFAULT_MEMBERSHIP } from '@/lib/membership';
@@ -242,13 +243,10 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAuthenticated 
           )}
 
           {mode === 'signup' && (
-            <div className="flex items-center justify-center gap-2 bg-[#00A8E8]/5 rounded-lg px-4 py-2.5 border border-[#00A8E8]/20">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00A8E8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-              <span className="text-sm font-semibold text-[#00A8E8] text-center leading-snug">
-                Choose Sportsman, Pro, or Factory after signup.
-              </span>
+            <div className="space-y-2 text-center">
+              <div className="text-lg font-extrabold text-[#0F172A]">Choose your plan after signup</div>
+              <div className="text-sm font-semibold text-[#475569]">Sportsman · Pro · Factory</div>
+              <ProTrialOffer />
             </div>
           )}
 

@@ -53,7 +53,7 @@ const clearDeletedAccountLocalState = (userId: string) => {
 
 const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, user }) => {
   const release = useRelease2027Controls(user?.id ?? null);
-  const phase2027 = (import.meta.env.ONLYFAST_2027_PREVIEW && supabaseUrl === 'https://mfzajhnfonrfuiwxgvhe.supabase.co') || release.entitlement_enforcement;
+  const phase2027 = import.meta.env.ONLYFAST_2027_RELEASE || (import.meta.env.ONLYFAST_2027_PREVIEW && supabaseUrl === 'https://mfzajhnfonrfuiwxgvhe.supabase.co') || release.entitlement_enforcement;
   useLayoutEffect(() => { if (isOpen) return nativeAds.suspend('settings'); }, [isOpen]);
   useEffect(() => { if (isOpen) return enterAnalyticsScreen('Settings'); }, [isOpen]);
   const { betaIndicatorLabel, hasBetaFeature, testerKind } = useBetaFeatures();

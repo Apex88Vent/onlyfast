@@ -1,3 +1,4 @@
+import ProTrialOffer from '@/components/ProTrialOffer';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowRight, BarChart3, BookOpen, CalendarDays, Route, ScanLine, Sparkles, Check,
@@ -171,6 +172,7 @@ export function MarketingMemberships({ offer, launch }: { offer: ProOffer | null
       <div className="of-section-heading">
         <h2 id="of-pricing-title">Built for every level of racing.</h2>
       </div>
+      {launch && <div style={{marginBottom:'1.25rem'}}><ProTrialOffer /></div>}
       <table className="of-matrix" aria-label={launch ? '2027 membership comparison' : 'Upcoming 2027 membership comparison'} aria-describedby="of-pricing-terms">
         <colgroup><col className="of-feature-column" /><col span={3} /></colgroup>
         <thead><tr>

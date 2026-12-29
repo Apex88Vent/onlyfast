@@ -1,3 +1,4 @@
+import ProTrialOffer, { appleMonthlyPending } from '@/components/ProTrialOffer';
 import { analyticsEnabledInBuild, getAnalyticsConsent } from '@/lib/analytics';
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft } from 'lucide-react';
@@ -40,6 +41,7 @@ export function Subscription2027PlanCards({ initialInterval = 'month', currentTi
 }) {
   const [interval, setInterval] = useState(initialInterval);
   const [selection, setSelection] = useState<Tier2027 | null>(null);
+  const showTrial = !storeAction && (!currentTier || currentTier === 'unsubscribed' || currentTier === 'rookie');
   const selectable = !!onPurchase || !!storeAction;
   const selectInterval = (value: 'month' | 'year') => {
     setInterval(value);
@@ -47,7 +49,8 @@ export function Subscription2027PlanCards({ initialInterval = 'month', currentTi
   };
   return <section aria-label="2027 subscription plans" className="space-y-4">
     <header className="space-y-1 text-center">
-      <h2 className="text-2xl font-bold text-[#1A1B23]">Choose your 2027 plan</h2>
+      <h2 className="of-plan-heading">Choose your plan</h2>
+      {showTrial && <div className="py-2"><ProTrialOffer interval={interval} /></div>}
       <p className="text-sm text-[#475569]">Ad-free on all plans</p>
       {currentTier && <p role="status" aria-label="Current membership" className="text-sm text-[#475569]">Current membership <strong className="ml-1 text-[#0F172A]">{subscription2027TierName(currentTier)}</strong></p>}
     </header>
@@ -59,7 +62,7 @@ export function Subscription2027PlanCards({ initialInterval = 'month', currentTi
         return <MembershipPlanCard key={plan.tier} selected={selectable ? selected : undefined}
           onClick={selectable && !busy ? () => setSelection(plan.tier) : undefined} plan={{
           ...plan,
-          badge: pro ? 'Recommended' : undefined,
+          badge: pro ? (showTrial ? '2 weeks free*' : 'Recommended') : undefined,
           description: plan.tier === 'factory' ? '' : 'One active car class',
           synopsis: cardFeatures[plan.tier],
           priceDisplay: price,
@@ -70,7 +73,7 @@ export function Subscription2027PlanCards({ initialInterval = 'month', currentTi
               <button type="button" disabled={busy} aria-pressed={interval === 'month'} onClick={() => selectInterval('month')} className="min-h-11 rounded-lg px-2 text-[#075B7A] aria-pressed:bg-[#D9F2FC]">Monthly</button>
               <button type="button" disabled={busy} aria-pressed={interval === 'year'} onClick={() => selectInterval('year')} className="min-h-11 rounded-lg px-2 text-[#075B7A] aria-pressed:bg-[#D9F2FC]">Annual <span className="block text-xs">{subscription2027Price('pro', 'year')}</span></button>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-[#475569]">14 days free for eligible new subscribers, then {price}.</p>
+            {showTrial && <p className="mt-2 text-sm font-semibold text-[#075B7A]">*14 days free for eligible new subscribers, then {price} USD. {interval === 'month' && appleMonthlyPending() && 'Apple monthly trial starts Jan 1, 2027.'}</p>}
           </>}
           {selectable && <button type="button" aria-label={`Select ${plan.displayName}`} aria-pressed={selected} disabled={busy}
             onClick={() => setSelection(plan.tier)} className="membership-card__select">{selected ? 'Selected' : `Select ${plan.displayName}`}</button>}
@@ -79,9 +82,10 @@ export function Subscription2027PlanCards({ initialInterval = 'month', currentTi
     </div>
     <div className="mx-auto flex max-w-sm flex-col gap-2 text-center">
       {storeAction ?? (onPurchase ? <>
+        {selection === 'pro' && showTrial && <ProTrialOffer interval={interval} />}
         {selection && <p className="text-sm text-[#475569]">{subscription2027TierName(selection)} · {subscription2027Price(selection, selection === 'pro' ? interval : 'month')}</p>}
         <button type="button" data-plan-action className="membership-cta !bg-[#007DAE] !text-white disabled:opacity-60"
-          disabled={busy || !selection} onClick={() => { if (selection) onPurchase(native2027PackageId(selection, interval)); }}>{busy ? 'Working…' : 'Continue'}</button>
+          disabled={busy || !selection} onClick={() => { if (selection) onPurchase(native2027PackageId(selection, interval)); }}>{busy ? 'Working…' : selection === 'pro' ? 'Continue with Pro' : 'Continue'}</button>
         {!selection && <p className="text-sm text-[#475569]">Select a plan to continue.</p>}
         {nativeQa && <p className="text-xs text-[#475569]">Confirm the store sheet says Sandbox.</p>}
       </> : <button type="button" data-plan-action className="membership-cta disabled:opacity-60" disabled>Purchases unavailable</button>)}
@@ -316,7 +320,10 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
             {storeNotice && <p role={storeFailed ? 'alert' : 'status'} className="text-sm text-[#475569]">{storeNotice.replace('Verify store access', 'Check subscription')}</p>}
           </div>}
         </>}
-        viewPlans={<a href="/upgrade" className="flex min-h-11 items-center justify-center rounded-xl bg-[#007DAE] px-3 text-center text-sm font-semibold text-white">View plans</a>} />}
+        viewPlans={<div className="space-y-3">
+          {!activeSubscription && (tier==='unsubscribed'||tier==='rookie') && <ProTrialOffer />}
+          <a href="/upgrade" className="flex min-h-12 items-center justify-center rounded-xl bg-[#006D9C] px-3 text-center text-lg font-extrabold text-white">Choose your plan</a>
+        </div>} />}
       <Subscription2027ClassSelection key={userId + ':' + account.access.selection_required} access={account.access} busy={busy} onSelect={car => void run('class', car)} />
       {billing2027ClaimAvailable(account.billing, now) && <section aria-label="Rookie transition" className="space-y-3 rounded-xl border bg-white p-4">
         <h2 className="text-xl font-bold">Your Rookie transition</h2>

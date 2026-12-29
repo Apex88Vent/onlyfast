@@ -1,3 +1,4 @@
+import { appleMonthlyPending } from './ProTrialOffer';
 import { setupClassLabel } from '@/lib/setupLibrary';
 import React, { useContext, useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -289,7 +290,7 @@ const Header: React.FC<HeaderProps> = ({ user, onSignInClick, selectedCar, onBac
                                 className="flex w-full items-center gap-2 rounded-md bg-[#EAF7FC] px-3 py-2.5 text-left text-sm font-semibold text-[#00658B] hover:bg-[#D7EEF8] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#00A8E8]"
                               >
                                 <ArrowUpRight size={16} aria-hidden="true" />
-                                Upgrade to Pro
+                                <span><strong className="block text-base font-extrabold">Choose your plan</strong><span className="block text-xs">Pro · 2-week trial if eligible{appleMonthlyPending() && <span className="block">Apple monthly from Jan 1</span>}</span></span>
                               </button>
                             </div>
                           )}

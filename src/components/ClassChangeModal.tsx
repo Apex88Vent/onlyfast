@@ -144,7 +144,7 @@ const ClassChangeModal: React.FC<ClassChangeModalProps> = ({ isOpen, user, curre
         {step === 'cooldown' && <>
           <p className="mt-3 text-sm leading-6 text-[#6B7280]">You can only change your racing discipline or vehicle once every 30 days.</p>
           <p className="mt-3 text-sm text-[#6B7280]">Your next available change date is <span className="font-semibold text-[#1A1B23]">{formatEligibleDate(nextEligibleAt)}</span>.</p>
-          {<button onClick={onUpgrade} className="mt-5 w-full rounded-xl bg-[#00A8E8] px-5 py-3 text-sm font-bold text-white">Upgrade to Teams for Unlimited Classes</button>}
+          {<button onClick={onUpgrade} className="mt-5 w-full rounded-xl bg-[#00A8E8] px-5 py-3 text-sm font-bold text-white">Upgrade to Factory for Unlimited Classes</button>}
         </>}
         {error && <p className="mt-3 text-sm text-red-600" role="alert">{error}</p>}
         <div className="mt-6 flex justify-end gap-2">

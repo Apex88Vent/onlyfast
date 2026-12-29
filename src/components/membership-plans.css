@@ -78,3 +78,11 @@
   .membership-page { padding-top: max(2rem, env(safe-area-inset-top)); }
   .membership-brand { margin-bottom: 1.5rem; }
 }
+
+.of-plan-heading { font-size:clamp(2rem,7.8vw,2.7rem); line-height:1.1; font-weight:900; color:#0b233c; letter-spacing:-.045em; }
+.membership-plans--compact .membership-card--pro .membership-card__badge {
+  background:#075b7a; color:white; font-size:.875rem; font-weight:800; padding:.32rem .72rem;
+}
+.membership-plans--compact .membership-card__select { font-size:1rem; font-weight:800; border:1px solid #90b5c6; }
+.membership-plans--compact .membership-card--pro .membership-card__select { background:#006d9c; color:white; }
+.membership-plans--compact .membership-card--pro .membership-card__select[aria-pressed="true"] { background:#0b233c; }

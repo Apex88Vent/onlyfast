@@ -52,7 +52,7 @@ export default function NativeUpgradeProvider({ children }: { children: ReactNod
   }, []);
 
   const launch = useCallback(async function launchPaywall(tapTime?: number) {
-    if (release.offering_selection) { navigate('/pricing'); return; }
+    if (import.meta.env.ONLYFAST_2027_RELEASE || release.offering_selection) { navigate('/pricing'); return; }
     if (pending.current) return;
     const timing = startNativePaywallTiming(tapTime);
     pending.current = true;
