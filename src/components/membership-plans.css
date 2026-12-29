@@ -86,3 +86,10 @@
 .membership-plans--compact .membership-card__select { font-size:1rem; font-weight:800; border:1px solid #90b5c6; }
 .membership-plans--compact .membership-card--pro .membership-card__select { background:#006d9c; color:white; }
 .membership-plans--compact .membership-card--pro .membership-card__select[aria-pressed="true"] { background:#0b233c; }
+
+.membership-plans--compact .membership-card--factory .membership-card__badge { background:#14263d; color:white; font-size:.78rem; font-weight:750; }
+.membership-plans--compact .membership-card--factory { border-color:#8094ac; background:linear-gradient(#edf2f8,#fff 45%); }
+.membership-plans--compact .membership-card--factory .membership-card__features li:first-child { font-weight:800; }
+.membership-plans--compact .membership-card__description { font-weight:650; color:#334155; }
+.membership-plans--compact .of-pro-savings { margin:.45rem 0 0; font-size:.875rem; font-weight:800; line-height:1.4; color:#075b7a; }
+.membership-plans--compact .of-pro-savings span { font-weight:500; }

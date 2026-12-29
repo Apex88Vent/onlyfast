@@ -24,14 +24,35 @@ type Account = Awaited<ReturnType<typeof readSubscription2027Account>>;
 const actionClass = 'min-h-11 rounded-xl border border-[#007DAE] px-4 py-3 font-semibold text-[#007DAE] disabled:cursor-not-allowed disabled:opacity-60';
 const displayPlans = [...PLANS_2027].reverse();
 const { limits: sportsman } = SUBSCRIPTION_2027.sportsman;
+const annualPro = SUBSCRIPTION_2027.pro.annualPrice!;
+const annualSavings = (12 * SUBSCRIPTION_2027.pro.monthlyPrice - annualPro).toFixed(2);
+const monthlyEquivalent = (annualPro / 12).toFixed(2).replace(/\.00$/, '');
 const cardFeatures = {
   sportsman: [
     `${sportsman.maxBaseSetups} active base setups · ${sportsman.maxRaceWeekendSetups} active race setup slots`,
     `${sportsman.raceWeekendSetupLockHours}-hour editing window`,
     `${sportsman.timingUploadsPerRaceWeekend} timing scans · ${sportsman.setupAssistsPerRaceWeekend} Setup Assist per race weekend`,
   ],
-  pro: ['Unlimited setups and editing', 'Track Trace telemetry', 'Unlimited timing scans and Setup Assist'],
-  factory: ['Everything in Pro', 'Unlimited supported car classes'],
+  pro: [
+    'Unlimited base and race setups',
+    'Edit setups anytime',
+    'Track Trace lap timing and telemetry',
+    'Unlimited timing scans and Setup Assist',
+    'Share and export setups',
+  ],
+  factory: [
+    'Unlimited cars and classes',
+    'Race dirt, pavement and road courses',
+    'Unlimited base and race setups',
+    'Edit any setup, anytime',
+    'Track Trace lap timing and telemetry',
+    'Compare laps, speed and G-forces',
+    'Unlimited timing scans',
+    'Unlimited Setup Assist',
+    'Share setups with your crew',
+    'Export setups for race day',
+    'Manage schedules and parts lists',
+  ],
 };
 
 export function Subscription2027PlanCards({ initialInterval = 'month', currentTier, onPurchase, busy = false, nativeQa = false, storeAction, restoreAction, recovery, planChanges }: {
@@ -62,8 +83,8 @@ export function Subscription2027PlanCards({ initialInterval = 'month', currentTi
         return <MembershipPlanCard key={plan.tier} selected={selectable ? selected : undefined}
           onClick={selectable && !busy ? () => setSelection(plan.tier) : undefined} plan={{
           ...plan,
-          badge: pro ? (showTrial ? '2 weeks free*' : 'Recommended') : undefined,
-          description: plan.tier === 'factory' ? '' : 'One active car class',
+          badge: pro ? (showTrial ? '2 weeks free*' : 'Recommended') : plan.tier === 'factory' ? 'Race teams' : undefined,
+          description: plan.tier === 'factory' ? 'For teams running multiple cars and classes.' : pro ? 'Factory tools for one active car class.' : 'One active car class',
           synopsis: cardFeatures[plan.tier],
           priceDisplay: price,
           supportingText: '',
@@ -73,6 +94,7 @@ export function Subscription2027PlanCards({ initialInterval = 'month', currentTi
               <button type="button" disabled={busy} aria-pressed={interval === 'month'} onClick={() => selectInterval('month')} className="min-h-11 rounded-lg px-2 text-[#075B7A] aria-pressed:bg-[#D9F2FC]">Monthly</button>
               <button type="button" disabled={busy} aria-pressed={interval === 'year'} onClick={() => selectInterval('year')} className="min-h-11 rounded-lg px-2 text-[#075B7A] aria-pressed:bg-[#D9F2FC]">Annual <span className="block text-xs">{subscription2027Price('pro', 'year')}</span></button>
             </div>
+            <p className="of-pro-savings">Save ${annualSavings} vs. 12 monthly payments <span className="block">${monthlyEquivalent}/month when billed at ${annualPro}/year</span></p>
             {showTrial && <p className="mt-2 text-sm font-semibold text-[#075B7A]">*14 days free for eligible new subscribers, then {price} USD.</p>}
           </>}
           {selectable && <button type="button" aria-label={`Select ${plan.displayName}`} aria-pressed={selected} disabled={busy}
@@ -154,7 +176,7 @@ export function Subscription2027Changes({ tier }: { tier: string }) {
     </select>
     {target && <div className="space-y-2" role="status">
       <p>{subscription2027TierName(tier)} → {target.displayName}. Preview only.</p>
-      <p>{target.tier === 'factory' ? 'Factory includes unlimited car classes and all Pro functionality.' : effectiveTier === 'factory' ? 'After your provider confirms the downgrade, select one active car class when the server requires it. Other saved classes and their data are preserved.' : target.tier === 'pro' ? 'Unlock Track Trace Telemetry, unlimited setups, and unlimited Setup Assist with Pro.' : 'Sportsman applies its active-slot limits and 48-hour editing window. New Track Trace recording is locked; eligible saved telemetry remains read-only.'}</p>
+      <p>{target.tier === 'factory' ? 'Factory includes every Pro tool across unlimited cars and classes. Compare Track Trace laps, share setups with your crew and plan races across disciplines.' : effectiveTier === 'factory' ? 'After your provider confirms the downgrade, select one active car class when the server requires it. Other saved classes and their data are preserved.' : target.tier === 'pro' ? 'Unlock Track Trace Telemetry, unlimited setups, and unlimited Setup Assist with Pro.' : 'Sportsman applies its active-slot limits and 48-hour editing window. New Track Trace recording is locked; eligible saved telemetry remains read-only.'}</p>
       {target.tier === 'sportsman' && <p>Excess saved setups and telemetry are retained under the existing class, archive and editing permissions.</p>}
     </div>}
   </section>;
