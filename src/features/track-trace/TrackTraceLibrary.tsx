@@ -39,7 +39,7 @@ export default function TrackTraceLibrary({ userId, revision, onSelect }: {
           {sectors.length ? sectors.map((sector, i) => <p className="mt-1 text-sm" key={i}>{sector.sector_count} sectors · definition version {sector.version}</p>) : <p className="mt-1 text-sm">Sector information is not configured.</p>}
           {(!startFinish || !geometry) && <p className="mt-2 text-sm text-amber-800">This track has incomplete scan or start/finish information. Review its configuration before timing.</p>}
           <button type="button" onClick={() => onSelect(track)} disabled={!track.can_select} className="mt-3 rounded-lg bg-[#007DAE] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Use this track</button>
-          {track.can_select&&<Link to={'/track-trace?view=track-edit&track='+encodeURIComponent(track.id)} className="ml-3 inline-block py-3 text-sm font-semibold text-[#007DAE] underline">Track setup and map</Link>}
+          {track.can_select&&<Link to={'/track-trace?view=track-edit&track='+encodeURIComponent(track.id)} className="ml-3 inline-block py-3 text-sm font-semibold text-[#007DAE] underline">{track.is_owner && track.can_submit===false && track.publication_status==='private' ? 'Open scan to edit or share' : 'Track setup and map'}</Link>}
           {!track.can_select && <p className="mt-2 text-sm text-[#6B7280]">This track is not available for a new session. Choose an active approved community circuit or one of your saved circuits.</p>}
           {track.is_owner&&track.publication_status==='private'&&track.can_submit!==false&&<TrackTracePublication track={track} />}
         </li>;

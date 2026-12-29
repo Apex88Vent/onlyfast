@@ -1,18 +1,24 @@
-import { traceRpc } from './api';
+import { traceRpc, type TraceTrack } from './api';
 import type { SavedTrackMap } from './circuit/onlylapsTrackScanUtils';
 import type { StoredCornerDefinitions, TrackSectorLayout } from './circuit/types';
 import { createDefaultSectorLayout, validateSectorLayout } from './circuit/sectorTiming';
 
 type SectorRow={id:string;sector_count:number;version:number;lines:TrackSectorLayout['lines'];owner_id?:string;user_id?:string;created_at:string;updated_at:string};
-type EditableTrack=SavedTrackMap & {is_owner:boolean;sector_defaults:SectorRow[];user_sectors:SectorRow[]};
+export type EditableTrack=SavedTrackMap & Pick<TraceTrack,'submission'|'community_location'> & {requires_copy?:boolean;is_owner:boolean;sector_defaults:SectorRow[];user_sectors:SectorRow[]};
 const failure='Track could not be saved. Reload to check its version and your edit permissions before retrying.';
 export async function getTrackMapById(id:string){
-  try{return {data:await traceRpc<EditableTrack>('get_track_trace_edit_map',{p_track_id:id}),error:null};}
+  try {
+    const map=await traceRpc<EditableTrack>('get_track_trace_edit_map',{p_track_id:id});
+    // Shared maps omit the owner's raw GPS paths and edit history.
+    return {data:{...map, representative_path_raw:map.representative_path_raw ?? [],
+      representative_path_smoothed:map.representative_path_smoothed ?? [],
+      revision_history:map.revision_history ?? []},error:null};
+  }
   catch{return {data:null,error:'This circuit could not be loaded or access changed.'};}
 }
 export async function getEditableCornerTrack(id:string){
   const result=await getTrackMapById(id);
-  return result.data?.is_owner&&result.data.publication_status==='private'?result:{data:null,error:'Only the owner can edit a private circuit. Published corners are read-only.'};
+  return result.data?.is_owner&&!result.data.requires_copy&&result.data.publication_status==='private'?result:{data:null,error:'Only the owner can edit a private circuit. Published corners are read-only.'};
 }
 export async function getCornerDefinitionsForTrack(track:SavedTrackMap){
   const value=track.corner_definitions;

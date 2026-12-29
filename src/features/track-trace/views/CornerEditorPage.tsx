@@ -279,7 +279,7 @@ export function CornerEditorPage({
       : `Define Corner ${currentCorner} Start`;
 
   return (
-    <LapSessionShell authBypassEnabled={authBypassEnabled}>
+    <LapSessionShell editor authBypassEnabled={authBypassEnabled}>
       <section className="space-y-4">
         <Link
           href={`/my-tracks/${encodeURIComponent(trackId)}/edit`}

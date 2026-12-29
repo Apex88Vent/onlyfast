@@ -29,7 +29,7 @@ export function TrackScanCleanupPanel({ track }: { track: SavedTrackMap }) {
         <h2 className="text-xl font-black text-white">Clean Up Scan</h2>
       </div>
       <p className="text-sm font-semibold leading-6 text-[#B8C0CC]">
-        Preview the original scan cleanup calculations. Saving cleanup is unavailable until the atomic geometry/sector remapping contract is integrated into the testing backend.
+        Preview GPS corrections without changing the saved map or timing markers. Cleanup previews cannot be saved.
       </p>
       <p className="text-xs font-bold text-[#9CE2FF]">
         {[getTrackTypeLabel(track.track_type), isOvalTrackType(track.track_type) && track.track_shape ? getTrackShapeLabel(track.track_shape) : null].filter(Boolean).join(" · ")}

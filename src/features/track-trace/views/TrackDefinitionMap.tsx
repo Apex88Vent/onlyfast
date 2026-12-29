@@ -133,7 +133,7 @@ export function TrackDefinitionMap({
         <path
           d={toSvgPath(model.projected.outside)}
           fill="none"
-          stroke="rgba(255,255,255,0.2)"
+          stroke={compact && !ranges.length ? "#67D9FF" : "rgba(255,255,255,0.42)"}
           strokeWidth="8"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -143,7 +143,7 @@ export function TrackDefinitionMap({
         <path
           d={toSvgPath(model.projected.inside)}
           fill="none"
-          stroke="rgba(255,255,255,0.16)"
+          stroke={compact && !ranges.length ? "#A5DAEE" : "rgba(255,255,255,0.4)"}
           strokeWidth="6"
           strokeLinecap="round"
           strokeLinejoin="round"

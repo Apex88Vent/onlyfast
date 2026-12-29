@@ -15,7 +15,12 @@ import { TrackScanCleanupPanel } from "./TrackScanCleanupPanel";
 import { getCornerDefinitionsForTrack } from "../editService";
 import { getSectorLayoutForTrack } from "../editService";
 import { getTrackMapById } from "../editService";
-import type { SavedTrackMap } from "../circuit/onlylapsTrackScanUtils";
+import type { EditableTrack } from "../editService";
+import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { traceRpc } from "../api";
+import TrackTracePublication from "../TrackTracePublication";
+import { TrackDefinitionMap } from "./TrackDefinitionMap";
 
 type TrackEditPageProps = {
   authBypassEnabled?: boolean;
@@ -32,13 +37,35 @@ export function TrackEditPage({
   savedCount = null,
   updatedCount = null
 }: TrackEditPageProps) {
-  const [track, setTrack] = useState<SavedTrackMap | null>(null);
+  const [track, setTrack] = useState<EditableTrack | null>(null);
   const [sectorCount, setSectorCount] = useState<number | null>(null);
   const [cornerCount, setCornerCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [attempt, retry] = useState(0);
+  const [copying, setCopying] = useState(false);
+  const navigate = useNavigate();
+  const cache = useQueryClient();
+
+  async function openDraft() {
+    setCopying(true);
+    setError(null);
+    try {
+      const id = await traceRpc<string>("copy_track_trace_scan", { p_track_id: trackId });
+      if (!id) throw new Error();
+      void cache.invalidateQueries({queryKey: ["track_trace", "tracks"]});
+      navigate("/track-trace?view=track-edit&track=" + encodeURIComponent(id), {replace:true});
+    } catch {
+      setError("Could not open a private copy. Check your connection and scan details, then try again.");
+    } finally {
+      setCopying(false);
+    }
+  }
+
   useEffect(() => {
+    setLoading(true);
+    setError(null);
     let active = true;
     async function load() {
       const trackResult = await getTrackMapById(trackId);
@@ -59,14 +86,19 @@ export function TrackEditPage({
       setError(sectorResult.error ?? cornerResult.error);
       setLoading(false);
     }
-    void load();
+    void load().catch(() => {
+      if (active) {
+        setError("Could not load timing markers. Please try again.");
+        setLoading(false);
+      }
+    });
     return () => {
       active = false;
     };
-  }, [trackId]);
+  }, [trackId, attempt]);
 
   return (
-    <LapSessionShell authBypassEnabled={authBypassEnabled}>
+    <LapSessionShell editor authBypassEnabled={authBypassEnabled}>
       <section className="space-y-4">
         <Link
           href="/my-tracks"
@@ -75,16 +107,13 @@ export function TrackEditPage({
           <ChevronLeft className="size-4" aria-hidden="true" />
           My Tracks
         </Link>
-        <header className="rounded-[24px] border border-white/[0.12] bg-[#050B11]/86 p-5">
-          <p className="text-[11px] font-black uppercase tracking-[0.22em] text-[#00A8E8]">
-            Edit Track
+        <header>
+          <p className="text-xs font-bold uppercase tracking-widest text-sky-300">
+            {track?.publication_status === "published" ? "Shared track" : "Track setup"}
           </p>
-          <h1 className="mt-2 text-[32px] font-black text-white">
-            {track?.track_name ?? "Track setup"}
+          <h1 className="mt-1 break-words text-2xl font-black text-white">
+            {track?.track_name ?? "Track map"}
           </h1>
-          <p className="mt-3 text-sm font-semibold leading-6 text-[#D7DEE8]">
-            Clean up the scan or define timing markers. Both marker editors begin at the saved start/finish line and follow the recorded lap direction.
-          </p>
         </header>
 
         {saved ? (
@@ -110,23 +139,35 @@ export function TrackEditPage({
           </div>
         ) : null}
         {error ? (
-          <p className="rounded-[16px] border border-red-300/24 bg-red-400/12 p-3 text-sm font-bold text-red-50">
+          <div role="alert" className="rounded-xl border border-red-300 bg-red-950 p-3 text-sm font-bold text-white">
             {error}
-          </p>
+            {!track && <button type="button" className="block min-h-11 underline" onClick={() => retry(n => n + 1)}>Try again</button>}
+          </div>
         ) : null}
 
         {track ? (
           <div className="space-y-3">
-            {track.publication_status!=="published"?<TrackScanCleanupPanel key={track.id} track={track} />:<p className="rounded-xl border p-3 text-sm">Shared track geometry and corners are read-only. Sector edits save your own personal settings.</p>}
+            <TrackDefinitionMap track={track} ranges={[]} compact ariaLabel={track.track_name + " circuit and start/finish"} />
+            {track.requires_copy ? (
+              <div className="space-y-2 text-sm">
+                <p>Open a private Track Trace copy to edit timing markers or share this scan. Your original stays unchanged.</p>
+                <button className="min-h-12 w-full rounded-xl bg-sky-300 px-3 font-bold text-slate-950" type="button" disabled={copying} onClick={openDraft}>
+                  {copying ? "Opening…" : "Open private copy to edit or share"}
+                </button>
+              </div>
+            ) : <>
+            {track.is_owner && track.publication_status === "private"
+              ? <TrackTracePublication track={track} />
+              : <p className="rounded-xl border border-sky-800 p-3 text-sm">Everyone with Track Trace can use this map. Sector changes are personal. The shared map and corners are locked.</p>}
             <Link
               href={`/my-tracks/${encodeURIComponent(track.id)}/sectors`}
-              className="group flex min-h-[128px] items-center gap-4 rounded-[24px] border border-[#00A8E8]/35 bg-[linear-gradient(135deg,rgba(30,136,255,0.2),rgba(5,11,17,0.94))] p-5 shadow-[0_18px_42px_rgba(0,0,0,0.3)] transition hover:border-[#9CE2FF]"
+              className="group flex min-h-[88px] items-center gap-2 rounded-[24px] border border-[#00A8E8]/35 bg-[linear-gradient(135deg,rgba(30,136,255,0.2),rgba(5,11,17,0.94))] p-3 shadow-[0_18px_42px_rgba(0,0,0,0.3)] transition hover:border-[#9CE2FF]"
             >
-              <span className="flex size-14 shrink-0 items-center justify-center rounded-[18px] bg-[#007DAE] text-white">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-[18px] bg-[#007DAE] text-white">
                 <GitBranch className="size-7" aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-xl font-black text-white">Define Sectors</span>
+                <span className="block text-lg font-black text-white">Define Sectors</span>
                 <span className="mt-1 block text-sm font-semibold leading-5 text-[#B8C0CC]">
                   {sectorCount
                     ? `${sectorCount} ${sectorCount === 1 ? "sector" : "sectors"} currently saved`
@@ -136,15 +177,15 @@ export function TrackEditPage({
               <ChevronRight className="size-5 shrink-0 text-[#9CE2FF] transition group-hover:translate-x-0.5" />
             </Link>
 
-            <Link
-              href={`/my-tracks/${encodeURIComponent(track.id)}/corners`} aria-disabled={track.publication_status==="published"} onClick={event=>{if(track.publication_status==="published")event.preventDefault();}}
-              className="group flex min-h-[128px] items-center gap-4 rounded-[24px] border border-[#A855F7]/35 bg-[linear-gradient(135deg,rgba(168,85,247,0.2),rgba(5,11,17,0.94))] p-5 shadow-[0_18px_42px_rgba(0,0,0,0.3)] transition hover:border-[#D8B4FE]"
+            {track.is_owner && track.publication_status === "private" && <>
+            <Link href={`/my-tracks/${encodeURIComponent(track.id)}/corners`}
+              className="group flex min-h-[88px] items-center gap-2 rounded-[24px] border border-[#A855F7]/35 bg-[linear-gradient(135deg,rgba(168,85,247,0.2),rgba(5,11,17,0.94))] p-3 shadow-[0_18px_42px_rgba(0,0,0,0.3)] transition hover:border-[#D8B4FE]"
             >
-              <span className="flex size-14 shrink-0 items-center justify-center rounded-[18px] bg-[#A855F7] text-white">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-[18px] bg-[#A855F7] text-white">
                 <Route className="size-7" aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-xl font-black text-white">Define Corners</span>
+                <span className="block text-lg font-black text-white">Define Corners</span>
                 <span className="mt-1 block text-sm font-semibold leading-5 text-[#B8C0CC]">
                   {cornerCount
                     ? `${cornerCount} ${cornerCount === 1 ? "corner" : "corners"} currently saved`
@@ -153,6 +194,9 @@ export function TrackEditPage({
               </span>
               <ChevronRight className="size-5 shrink-0 text-[#D8B4FE] transition group-hover:translate-x-0.5" />
             </Link>
+            <TrackScanCleanupPanel key={track.id} track={track} />
+            </>}
+            </>}
           </div>
         ) : null}
 
