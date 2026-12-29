@@ -239,6 +239,9 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
           await changeActiveClass(car, uid);
         } else {
           if (current.access.selection_required) throw new Error('Confirm your active car class before continuing.');
+          if (billing2027TierAt(current.billing, Date.parse(current.billing.server_now)) === 'unsubscribed') {
+            throw new Error('Choose a plan or restore your subscription to continue.');
+          }
           await onContinue?.();
           return;
         }
@@ -311,7 +314,17 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
         <p>Claim window remaining: {Math.max(0, Math.ceil((Date.parse(account.billing.claim_window_end) - now) / 3600000))} hours.</p>
         <button type="button" disabled={busy} onClick={() => void run('claim')} className={actionClass}>{busy ? 'Confirming…' : 'Claim your 30 days of Sportsman'}</button>
       </section>}
-      {onContinue && <button type="button" className={actionClass + ' mx-auto block w-full max-w-sm'} disabled={busy || account.access.selection_required} onClick={() => void run('continue')}>{busy ? 'Confirming…' : 'Continue with current access'}</button>}
+      {onContinue && tier === 'unsubscribed' && !purchaseAvailable && <div role="status" className="text-sm text-center p-3">
+        {isNativeApp ? 'Store checkout is unavailable. Reopen OnlyFast and check your subscription.' : <>
+          Choose a plan in the OnlyFast app using this account, then refresh here.
+          <div className="flex justify-center gap-4 py-3">
+            <a className="underline" href="https://apps.apple.com/us/app/onlyfast/id6792149373">App Store</a>
+            <a className="underline" href="https://play.google.com/store/apps/details?id=app.onlyfast">Google Play</a>
+          </div>
+        </>}
+        <button type="button" className="underline p-3" onClick={()=>setRetry(value=>value+1)}>Refresh membership</button>
+      </div>}
+      {onContinue && tier && tier !== 'unsubscribed' && <button type="button" className={actionClass + ' mx-auto block w-full max-w-sm'} disabled={busy || account.access.selection_required} onClick={() => void run('continue')}>{busy ? 'Confirming…' : 'Continue with current access'}</button>}
     </>}
   </div>;
 }

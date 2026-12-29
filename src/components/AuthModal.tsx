@@ -247,7 +247,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAuthenticated 
                 <polyline points="20 6 9 17 4 12" />
               </svg>
               <span className="text-sm font-semibold text-[#00A8E8] text-center leading-snug">
-                Start with Rookie, then upgrade anytime to Pro or Team.
+                Choose Sportsman, Pro, or Factory after signup.
               </span>
             </div>
           )}
@@ -359,7 +359,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAuthenticated 
               : mode === 'login'
               ? 'Sign In'
               : mode === 'signup'
-              ? 'Create account and choose Rookie, Pro, or Team'
+              ? 'Create account'
               : 'Send reset link'}
           </button>
 

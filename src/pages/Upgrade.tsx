@@ -44,7 +44,7 @@ const Upgrade: React.FC = () => {
   const [reviewUser, setReviewUser] = useState<string | null>(null);
   const reviewRequested = params.get('appleReview') === '1';
   const release = useRelease2027Controls(user?.id ?? null);
-  const phase2027 = (import.meta.env.ONLYFAST_2027_PREVIEW && supabaseUrl === 'https://mfzajhnfonrfuiwxgvhe.supabase.co') || release.offering_selection;
+  const phase2027 = import.meta.env.ONLYFAST_2027_RELEASE || (import.meta.env.ONLYFAST_2027_PREVIEW && supabaseUrl === 'https://mfzajhnfonrfuiwxgvhe.supabase.co') || release.offering_selection;
   const [loadingAuth, setLoadingAuth] = useState(true);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const userId = user?.id;
