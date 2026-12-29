@@ -91,6 +91,9 @@ function rememberGuestTutorial(seen: boolean) {
   } catch { /* Optional navigation state. */ }
 }
 
+// Nested tools share the authenticated dashboard identity. Permissions are still server checked.
+export const DashboardUserId = React.createContext<string | null>(null);
+
 const AppLayout: React.FC<React.PropsWithChildren<{ signInAfterSignOut?: boolean; accountNotice?: React.ReactNode }>> = ({ signInAfterSignOut = false, children, accountNotice }) => {
   useMembershipRevision();
   const navigate = useNavigate();
@@ -518,7 +521,7 @@ const AppLayout: React.FC<React.PropsWithChildren<{ signInAfterSignOut?: boolean
   }
 
   if (!authChecked || isLoadingSavedCar || classSelectionUserId !== authenticatedUserId) {
-    return <div className="min-h-screen bg-[#F5F5F7]" role="status" aria-label="Loading your racing profile" />;
+    return <div className="min-h-screen bg-[#F5F5F7] p-6 text-center text-sm text-slate-700" role="status">Loading your racing profile…</div>;
   }
 
   if (!user && guestTutorialFinished) {
@@ -536,6 +539,7 @@ const AppLayout: React.FC<React.PropsWithChildren<{ signInAfterSignOut?: boolean
     return (
       <AnnouncerProvider>
         <SkipLink />
+        {!showHowOnlyFastWorks && <p role="status" className="p-6 text-center">Opening OnlyFast…</p>}
         {showHowOnlyFastWorks && (
           <HowOnlyFastWorks
             onComplete={isReplayingHowOnlyFastWorks ? closeHowOnlyFastWorksReplay : markHowOnlyFastWorksComplete}
@@ -560,7 +564,7 @@ const AppLayout: React.FC<React.PropsWithChildren<{ signInAfterSignOut?: boolean
     return (
       <AnnouncerProvider>
         <SkipLink />
-        <div className="min-h-screen bg-[#F5F5F7]" />
+        <div className="min-h-screen bg-[#F5F5F7] p-6 text-center" role="status">Checking your racing profile…</div>
         <CookieConsent />
       </AnnouncerProvider>
     );
@@ -596,6 +600,7 @@ const AppLayout: React.FC<React.PropsWithChildren<{ signInAfterSignOut?: boolean
         />
         {accountNotice}
         <main id="main-content" data-native-banner-layout tabIndex={-1} className="flex-1">
+          <DashboardUserId.Provider value={user.id}>
           {children ?? <>
           <h1 className="sr-only">OnlyFast Setup Assist - Dirt Track Racing Setup Tracker</h1>
           <CustomCarGate user={user} selectedCar={selectedCar}>
@@ -613,6 +618,7 @@ const AppLayout: React.FC<React.PropsWithChildren<{ signInAfterSignOut?: boolean
           </DashboardRenderBoundary>
           </CustomCarGate>
           </>}
+          </DashboardUserId.Provider>
         </main>
         <Footer
           onPrivacyClick={() => setLegalModal('privacy')}

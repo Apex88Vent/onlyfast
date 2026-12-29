@@ -15,7 +15,7 @@ export default function TrackTraceEntry({ userId, setupId, variant = 'setup' }: 
       <span className={homeActionIconContainerClassName}><Activity className={homeActionIconClassName} strokeWidth={2.2} aria-hidden="true" /></span>
       <span className="min-w-0"><span className="flex flex-wrap items-center gap-1.5"><span className={homeActionLabelClassName}>Track Trace Telemetry</span><TrackTraceBetaBadge /></span>
         {access.navigationLocked && <span className="mt-1 flex items-center gap-1.5 text-xs text-[#6B7280] sm:text-sm"><LockKeyhole className="h-4 w-4 shrink-0" aria-hidden="true" />Upgrade to Pro to Unlock</span>}
-        {!access.fullAccess && !access.navigationLocked && <span className="mt-1 block text-sm text-[#6B7280]">{!userId ? 'Sign in to check access' : access.isError ? 'Access unavailable — refresh to retry' : 'Checking access…'}</span>}
+        {!userId && <span className="mt-1 block text-sm text-[#6B7280]">Sign in to check access</span>}
       </span>
     </>;
     const className = 'col-span-2 flex min-w-0 gap-2 max-[379px]:gap-1.5 ' + homeActionCardClassName;
@@ -23,7 +23,7 @@ export default function TrackTraceEntry({ userId, setupId, variant = 'setup' }: 
     return access.allowed && access.navigationLocked ? <div className="col-span-2 min-w-0">
       <Link to="/upgrade" className={className} style={style}>{content}</Link>
       <Link to="/track-trace?view=review" className="mt-2 inline-block py-2 text-sm font-semibold text-[#007DAE] underline">View saved telemetry</Link>
-    </div> : access.fullAccess || access.navigationLocked ? <Link to={access.navigationLocked ? '/upgrade' : '/track-trace'} className={className} style={style}>{content}</Link>
+    </div> : userId ? <Link to={access.navigationLocked ? '/upgrade' : '/track-trace'} className={className} style={style}>{content}</Link>
       : <button type="button" className={className} style={style} disabled>{content}</button>;
   }
   return <section className="my-4 min-w-0 rounded-2xl border border-[#E5E7EB] bg-white p-5" aria-label={TRACK_TRACE_NAME}>

@@ -153,8 +153,8 @@ const Header: React.FC<HeaderProps> = ({ user, onSignInClick, selectedCar, onBac
   const handleMenuSelect = (action: MenuAction) => {
     if (action === 'track-trace') {
       if (!trackTraceEnabled) return;
-      if (telemetryPermission.fullAccess) navigate('/track-trace');
-      else if (telemetryPermission.navigationLocked) navigate('/upgrade');
+      // Only the route opens while verification is pending. No telemetry mounts until allowed.
+      navigate(telemetryPermission.navigationLocked ? '/upgrade' : '/track-trace');
       return;
     }
     if (action === 'view-shared-telemetry') {

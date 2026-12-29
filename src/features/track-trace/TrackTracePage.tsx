@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { TRACK_TRACE_NAME, traceRpc, getTraceAssistStatus, type TraceSession, type TraceTrack } from './api';
-import { useTrackTraceIdentity, useTrackTracePermission } from './useTrackTrace';
+import { deferredFeatureExport } from '@/components/DeferredFeature';
+import { useTrackTracePermission } from './useTrackTrace';
 import TrackTraceMenu, { type TrackTraceView } from './TrackTraceMenu';
 import { TrackTraceBetaBadge } from './TrackTraceBeta';
 import TrackTraceSessionReview from './TrackTraceSessionReview';
@@ -150,8 +151,7 @@ function TraceSetupPicker({ userId, revision, onSelect }: { userId: string; revi
   </section>;
 }
 
-export default function TrackTracePage() {
-  const userId = useTrackTraceIdentity();
+function TrackTracePage({userId}: {userId:string}) {
   const access = useTrackTracePermission(userId);
   const [params, setParams] = useSearchParams();
   const setupId = params.get('setup');
@@ -209,8 +209,13 @@ export default function TrackTracePage() {
           {!userId ? <p><Link to="/login" className="underline">Sign in</Link> to check your access.</p>
             : access.navigationLocked ? <><h2 className="font-bold">Unlock {TRACK_TRACE_NAME}</h2><p className="mt-2">Recording and changes are included with Pro and Factory.</p><Link to="/upgrade" className="mt-3 inline-block text-[#007DAE] underline">Explore Pro access</Link>
               {access.allowed && <Link to="/track-trace?view=review" className="mt-3 block py-2 text-[#007DAE] underline">View saved telemetry</Link>}</>
-            : <p>{access.isError ? 'Access could not be verified. Refresh to try again.' : 'Checking access…'}</p>}
+            : access.isError && !access.isFetching ? <div role="alert">
+              <p>We couldn’t verify Track Trace access. Check your connection and try again.</p>
+              <button type="button" onClick={() => void access.refetch()} className="mt-3 min-h-11 rounded-lg bg-[#007DAE] px-4 text-white">Try again</button>
+            </div> : <p role="status">Opening Track Trace…</p>}
         </section>}
     </div>
   </div>;
 }
+
+export default deferredFeatureExport(TrackTracePage, 'Track Trace');

@@ -1,10 +1,10 @@
 
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useContext } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Link, useLocation } from "react-router-dom";
 import { ThemeProvider } from "@/components/theme-provider";
 import Index from "./pages/Index";
 import AppEntry from "./pages/AppEntry";
@@ -25,11 +25,15 @@ import { AppProvider } from "./contexts/AppContext";
 import { BETA_FEATURES } from "./lib/betaFeatures";
 import NativeUpgradeProvider from "./components/NativeUpgradeProvider";
 import TestingAccountAccess from './components/TestingAccountAccess';
+import { DashboardUserId } from './components/AppLayout';
+import { deferredFeature } from './components/DeferredFeature';
 import { useTrackTraceEnabled } from './features/track-trace/api';
 import { Release2027ControlsProvider } from './hooks/useRelease2027Controls';
 
 const OwnerAnalytics = lazy(() => import('./pages/OwnerAnalytics'));
-const TrackTracePage = lazy(() => import('./features/track-trace/TrackTracePage'));
+const TrackTracePage = deferredFeature<{userId:string}>(
+  () => import('./features/track-trace/TrackTracePage'), 'Track Trace'
+).Component;
 const ReleaseControls = import.meta.env.ONLYFAST_2027_RELEASE ? Release2027ControlsProvider : ({ children }: { children: React.ReactNode }) => <>{children}</>;
 
 // Dashboard routes render account notices below their shared header.
@@ -39,8 +43,17 @@ function OutsideDashboardNotices() {
 }
 
 function AuthorizedTrackTracePage() {
-  const enabled = useTrackTraceEnabled();
-  return enabled ? <Suspense fallback={<p role="status">Loading OnlyFast Track Trace…</p>}><TrackTracePage /></Suspense> : <NotFound />;
+  const userId = useContext(DashboardUserId);
+  const enabled = useTrackTraceEnabled(userId);
+  if (!userId || !enabled) return (
+    <section className="mx-auto max-w-lg p-5" role="status">
+      <h1 className="text-xl font-semibold">Track Trace</h1>
+      <p className="my-3">Track Trace isn’t available yet. Check your connection and try again.</p>
+      <button className="min-h-11 rounded-lg bg-[#007DAE] px-4 text-white" onClick={() => window.location.reload()}>Reload</button>
+      <Link className="ml-4 underline" to="/app">Back to OnlyFast</Link>
+    </section>
+  );
+  return <TrackTracePage key={userId} userId={userId} />;
 }
 
 const queryClient = new QueryClient();

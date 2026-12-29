@@ -44,11 +44,13 @@ for(const tier of ['pro','factory'])test(tier+' landing entry opens the existing
   const output=html(entry(true),{userId:'owner',variant:'landing'});
   assert.match(output,/href="\/track-trace"/);assert.doesNotMatch(output,/Upgrade to Pro to Unlock/);
 });
-test('Sportsman landing entry is visibly locked and opens upgrade; unresolved permission cannot open telemetry',()=>{
+test('Sportsman landing entry is visibly locked and opens upgrade; pending checks can open the guarded route',()=>{
   const locked=html(entry(false),{userId:'owner',variant:'landing'});
   assert.match(locked,/href="\/upgrade"/);assert.match(locked,/Upgrade to Pro to Unlock/);assert.match(locked,/lucide-lock-keyhole/);
   const pending=html(entry(undefined),{userId:'owner',variant:'landing'});
-  assert.match(pending,/disabled=""/);assert.doesNotMatch(pending,/href=/);
+  assert.match(pending,/href="\/track-trace"/);
+  assert.doesNotMatch(pending,/disabled=""|Checking access|Upgrade to Pro/);
+  assert.match(html(entry(undefined),{userId:null,variant:'landing'}),/disabled=""/);
   assert.equal(html(entry(true,false),{userId:'owner',variant:'landing'}),'');
 });
 test('Track Trace menu contains exactly four actions in a 2x2 grid with circuit scanning',()=>{
@@ -107,7 +109,8 @@ test('Track Trace follows Saved Setups and respects release and permission state
     const trace=actions.findIndex(s=>s.includes('>Track Trace<'));
     assert(trace>0 && actions[trace-1].includes('>Saved Setups<'));
     assert.match(actions[trace],/aria-current="page"/);
-    assert.equal(actions[trace].includes('disabled=""'),telemetryAccess==='pending');
+    assert.doesNotMatch(actions[trace],/disabled=""/);
+    assert.equal(actions.find(s=>s.includes('>View Shared Telemetry<'))?.includes('disabled=""'),telemetryAccess==='pending');
     assert.equal(actions[trace].includes('Upgrade to Pro to Unlock'),telemetryAccess==='locked');
   }
 });

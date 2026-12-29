@@ -176,7 +176,7 @@ const AppMenu: React.FC<AppMenuProps> = ({ isOpen, onClose, onSelect, activeView
               <button
                 key={item.action}
                 aria-current={isActive ? "page" : undefined}
-                disabled={requiresTelemetry && telemetryAccess === 'pending'}
+                disabled={item.action === 'view-shared-telemetry' && telemetryAccess === 'pending'}
                 onClick={() => { onSelect(item.action); onClose(); }}
                 className={`w-full text-left px-4 py-3 flex items-start gap-3 transition-colors focus:outline-none focus:bg-[#F5F5F7] ${
                   isActive ? 'bg-[#00A8E8]/10 text-[#00A8E8]' : 'text-[#1A1B23] hover:bg-[#F5F5F7]'
@@ -194,7 +194,7 @@ const AppMenu: React.FC<AppMenuProps> = ({ isOpen, onClose, onSelect, activeView
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>
                     Upgrade to Pro to Unlock
                   </span>}
-                  {requiresTelemetry && telemetryAccess === 'pending' && <span className="block text-xs text-[#6B7280]">Checking access…</span>}
+                  {item.action === 'view-shared-telemetry' && telemetryAccess === 'pending' && <span className="block text-xs text-[#6B7280]">Checking access…</span>}
                 </span>
                 {isActive && (
                   <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mt-1">

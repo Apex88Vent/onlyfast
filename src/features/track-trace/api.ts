@@ -1,4 +1,5 @@
 import { supabase, supabaseUrl } from '@/lib/supabase';
+import { failedRead, startupRead } from '@/lib/startupRecovery';
 import { useRelease2027Controls } from '@/hooks/useRelease2027Controls';
 
 export const TRACK_TRACE_FEATURE = 'track_trace';
@@ -26,6 +27,21 @@ export interface TrackTracePermission {
   can_read_archived?: boolean; read_only?: boolean;
   session_limit: null; capabilities: string[];
 }
+// Bound only the read. Never retry recording, publishing or setup mutations.
+export function readTrackTracePermission(signal: AbortSignal) {
+  return startupRead<TrackTracePermission>('feature-flags', async attempt => {
+    if (!trackTraceEnabled) throw new Error('Track Trace unavailable');
+    const {data, error, status} = await supabase.rpc('get_track_trace_permission').abortSignal(attempt);
+    if (error) throw failedRead(error,status);
+    if (data?.feature !== TRACK_TRACE_FEATURE ||
+        typeof (data.can_read_history ?? data.allowed) !== 'boolean' ||
+        (data.can_record != null && typeof data.can_record !== 'boolean')) {
+      throw new Error('Invalid Track Trace permission');
+    }
+    return data as TrackTracePermission;
+  }, signal);
+}
+
 export interface TraceSession {
   id: string; name: string; session_name: string | null; started_at: string | null;
   ended_at: string | null; track_map_id: string | null; session_type: string;
