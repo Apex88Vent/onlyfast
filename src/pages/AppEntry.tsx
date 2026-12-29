@@ -6,7 +6,7 @@ import AuthModal from '@/components/AuthModal';
 import Index from './Index';
 import PublicHome from './PublicHome';
 
-function BrowserEntry() {
+function BrowserEntry({children}: React.PropsWithChildren) {
   const { session, checking, error, recovery, retry } = useEntrySession();
   const location = useLocation();
   const navigate = useNavigate();
@@ -33,7 +33,7 @@ function BrowserEntry() {
       </main>
     );
   // The app owns first-run onboarding and guest-to-sign-in transitions.
-  if (location.pathname === '/app') return <Index signInAfterSignOut />;
+  if (location.pathname === '/app' || children) return <Index signInAfterSignOut>{children}</Index>;
   if (session) return <Navigate to={`/app${location.search}${location.hash}`} replace />;
   if (location.pathname === '/') return <PublicHome />;
   return (
@@ -48,8 +48,8 @@ function BrowserEntry() {
   );
 }
 
-export default function AppEntry() {
+export default function AppEntry({children}: React.PropsWithChildren) {
   // Native launch, onboarding, login and logout continue through AppLayout.
   // No session or subscription checks are skipped inside the existing app.
-  return isNativeApp ? <Index /> : <BrowserEntry />;
+  return isNativeApp ? <Index>{children}</Index> : <BrowserEntry>{children}</BrowserEntry>;
 }

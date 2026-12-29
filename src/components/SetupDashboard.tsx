@@ -1,3 +1,4 @@
+import { useLocation, useNavigate } from 'react-router-dom';
 import { trackEvent, trackScreen, setAnalyticsRacingContext } from '@/lib/analytics';
 import { useMembershipRevision } from '@/hooks/useMembershipRevision';
 import { useSetupPolicies2027, useTestingAccountAccess, testingClassReadOnly } from '@/hooks/useTestingAccountAccess';
@@ -416,7 +417,16 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
   const [carNumberOverride, setCarNumberOverride] = useState<string | undefined>(undefined);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [baseTemplateRefresh, setBaseTemplateRefresh] = useState(0);
-  const [activeView, setActiveView] = useState<DashboardView>('home');
+  // A menu selection from Track Trace must win over automatic session resume.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const requested = location.state?.dashboardAction;
+  const [activeView, setActiveView] = useState<DashboardView>(() => isDashboardView(requested) ? requested : 'home');
+  useEffect(() => {
+    if (!isDashboardView(requested) && requested !== 'view-shared') return;
+    const {dashboardAction: _action, ...remaining} = location.state;
+    navigate(location.pathname + location.search + location.hash, {replace:true, state:remaining});
+  }, [location, navigate, requested]);
 
   const [savedSetupsList, setSavedSetupsList] = useState<any[]>([]);
   const [scheduleRows, setScheduleRows] = useState<SeasonalRaceEntry[]>([]);
@@ -432,12 +442,12 @@ const SetupDashboard: React.FC<SetupDashboardProps> = ({
   const [showCopyFromPast, setShowCopyFromPast] = useState(false);
   const [shareModalSetup, setShareModalSetup] = useState<any>(null);
   // "View Shared Setup" modal (enter a share code to view a read-only setup).
-  const [viewSharedOpen, setViewSharedOpen] = useState(false);
+  const [viewSharedOpen, setViewSharedOpen] = useState(requested === 'view-shared');
   const [lastAutoSave, setLastAutoSave] = useState<Date | null>(null);
   const [stateLoaded, setStateLoaded] = useState(false);
   const [baseTemplateMessage, setBaseTemplateMessage] = useState('');
   const [resumedBanner, setResumedBanner] = useState<string | null>(null);
-  const [resumeAttempted, setResumeAttempted] = useState(landingRequest > 0);
+  const [resumeAttempted, setResumeAttempted] = useState(landingRequest > 0 || isDashboardView(requested) || requested === 'view-shared');
   useEffect(() => {
     if (!landingRequest) return;
     // A successful initial selection/class change is a home navigation action.

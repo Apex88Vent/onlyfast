@@ -185,7 +185,7 @@ export default function TrackTracePage() {
     const next=new URLSearchParams(params);next.set('view','start');next.set('record',id);setParams(next);}
   function reviewRecording(id:string) {const next=new URLSearchParams(params);next.delete('record');next.delete('setup');next.set('view','review');next.set('session',id);setParams(next);}
   const workspace = (unlinked=false) => <TraceWorkspace key={userId + ':' + permissionKey + ':' + (unlinked ? 'unlinked' : setupId) + ':' + view+':'+params.get('session')} userId={userId!} revision={permissionKey} setupId={unlinked ? null : setupId} canRecord={canRecord} trackId={trackId} unlinked={unlinked} onRecord={openRecorder} initialSessionId={params.get('session')} onSelectTrack={id => {const next=new URLSearchParams(params);if(id)next.set('track',id);else next.delete('track');setParams(next);}} mode={view === 'review' ? 'review' : view === 'start' ? 'start' : 'all'} />;
-  return <main className={'min-h-dvh bg-background pt-[max(.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] text-foreground sm:pt-6 ' + (view==='menu'?'mx-auto max-w-7xl px-4 sm:px-6 lg:px-8':'px-3 sm:px-4')}>
+  return <div className={'bg-background pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-foreground sm:pt-6 ' + (view==='menu'?'mx-auto max-w-7xl px-4 sm:px-6 lg:px-8':'px-3 sm:px-4')}>
     <div className={'mx-auto space-y-3 sm:space-y-5 ' + (view==='menu'?'max-w-5xl':'max-w-4xl')}>
       <Link to={view==='menu'?'/app':'/track-trace'} className="inline-flex min-h-11 items-center text-[#007DAE] underline">{view==='menu'?'Back to OnlyFast':'Back to Track Trace menu'}</Link>
       <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold">{TRACK_TRACE_NAME}</h1><TrackTraceBetaBadge /></div>
@@ -212,5 +212,5 @@ export default function TrackTracePage() {
             : <p>{access.isError ? 'Access could not be verified. Refresh to try again.' : 'Checking access…'}</p>}
         </section>}
     </div>
-  </main>;
+  </div>;
 }

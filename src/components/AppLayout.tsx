@@ -91,7 +91,7 @@ function rememberGuestTutorial(seen: boolean) {
   } catch { /* Optional navigation state. */ }
 }
 
-const AppLayout: React.FC<{ signInAfterSignOut?: boolean }> = ({ signInAfterSignOut = false }) => {
+const AppLayout: React.FC<React.PropsWithChildren<{ signInAfterSignOut?: boolean; accountNotice?: React.ReactNode }>> = ({ signInAfterSignOut = false, children, accountNotice }) => {
   useMembershipRevision();
   const navigate = useNavigate();
   const betaAccess = useBetaFeatures();
@@ -110,6 +110,9 @@ const AppLayout: React.FC<{ signInAfterSignOut?: boolean }> = ({ signInAfterSign
   const [classSelectionError, setClassSelectionError] = useState('');
   const [onboardingState, setOnboardingState] = useState<ActiveClassState | null>(null);
   const [landingRequest, setLandingRequest] = useState(0);
+  // Once Track Trace opens, a previous class selection must not override the next menu choice.
+  const showingTool = Boolean(children);
+  useEffect(() => { if (showingTool) setLandingRequest(0); }, [showingTool, landingRequest]);
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
   const [showSplash, setShowSplash] = useState(() => !isOnlyFastFilePickerOpen());
   const [authChecked, setAuthChecked] = useState(false);
@@ -568,6 +571,7 @@ const AppLayout: React.FC<{ signInAfterSignOut?: boolean }> = ({ signInAfterSign
     return (
       <AnnouncerProvider>
         <SkipLink />
+        {accountNotice}
         <OnboardingFlow key={user.id} userId={user.id} onComplete={handleCarSelect} error={classSelectionError}
           initialStep={onboardingState?.onboarding_step === 'vehicle' || onboardingState?.onboarding_step === 'plan' ? onboardingState.onboarding_step : 'discipline'}
           initialDiscipline={onboardingState?.onboarding_discipline}
@@ -590,7 +594,9 @@ const AppLayout: React.FC<{ signInAfterSignOut?: boolean }> = ({ signInAfterSign
           onBackToCarSelect={openClassChange}
           onOpenHowOnlyFastWorks={handleOpenHowOnlyFastWorks}
         />
+        {accountNotice}
         <main id="main-content" data-native-banner-layout tabIndex={-1} className="flex-1">
+          {children ?? <>
           <h1 className="sr-only">OnlyFast Setup Assist - Dirt Track Racing Setup Tracker</h1>
           <CustomCarGate user={user} selectedCar={selectedCar}>
           <DashboardRenderBoundary key={user.id}>
@@ -606,6 +612,7 @@ const AppLayout: React.FC<{ signInAfterSignOut?: boolean }> = ({ signInAfterSign
           />
           </DashboardRenderBoundary>
           </CustomCarGate>
+          </>}
         </main>
         <Footer
           onPrivacyClick={() => setLegalModal('privacy')}

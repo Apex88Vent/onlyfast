@@ -1,6 +1,6 @@
 import { setupClassLabel } from '@/lib/setupLibrary';
 import React, { useContext, useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { User } from '@supabase/supabase-js';
@@ -38,6 +38,13 @@ const getNickname = (user: User | null, override?: string): string => {
 
 const Header: React.FC<HeaderProps> = ({ user, onSignInClick, selectedCar, onBackToCarSelect, onOpenHowOnlyFastWorks }) => {
   const navigate = useNavigate();
+  const {pathname, search} = useLocation();
+  const inTrace = /^\/track-trace\/?$/i.test(pathname);
+  // The live recorder and its safety dialog must cover the navigation.
+  const recording = inTrace && !!new URLSearchParams(search).get('record');
+  React.useLayoutEffect(() => {
+    if (inTrace) window.scrollTo(0, 0);
+  }, [inTrace, search]);
   const openNativeUpgrade = useContext(NativeUpgradeContext);
   const { hasBetaFeature, loading: betaAccessLoading, testerKind } = useBetaFeatures();
   const [showDropdown, setShowDropdown] = useState(false);
@@ -144,6 +151,12 @@ const Header: React.FC<HeaderProps> = ({ user, onSignInClick, selectedCar, onBac
   }, [showDropdown]);
 
   const handleMenuSelect = (action: MenuAction) => {
+    if (action === 'track-trace') {
+      if (!trackTraceEnabled) return;
+      if (telemetryPermission.fullAccess) navigate('/track-trace');
+      else if (telemetryPermission.navigationLocked) navigate('/upgrade');
+      return;
+    }
     if (action === 'view-shared-telemetry') {
       if (!trackTraceEnabled) return;
       if (telemetryPermission.fullAccess) setSharedTelemetryOpen(true);
@@ -155,6 +168,11 @@ const Header: React.FC<HeaderProps> = ({ user, onSignInClick, selectedCar, onBac
       return;
     }
 
+    if (inTrace) {
+      navigate('/app', { state: { dashboardAction: action } });
+      window.scrollTo(0, 0);
+      return;
+    }
     // Dispatch a global event that SetupDashboard listens for
     window.dispatchEvent(new CustomEvent('onlyfast-menu', { detail: { action } }));
     // 'view-shared' opens a modal — it is NOT a view, so don't change the active
@@ -178,7 +196,7 @@ const Header: React.FC<HeaderProps> = ({ user, onSignInClick, selectedCar, onBac
           </div>
         </div>
       )}
-      <header role="banner" className="sticky top-0 z-50 bg-white border-b border-[#E5E7EB] shadow-sm">
+      <header role="banner" className={`sticky top-0 ${recording ? "z-30" : "z-50"} bg-white border-b border-[#E5E7EB] shadow-sm`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <nav aria-label="Main navigation" className="flex items-center justify-between h-16">
             {/* Left - Hamburger + Logo */}
@@ -345,7 +363,7 @@ const Header: React.FC<HeaderProps> = ({ user, onSignInClick, selectedCar, onBac
         isOpen={menuOpen}
         onClose={() => setMenuOpen(false)}
         onSelect={handleMenuSelect}
-        activeView={activeView}
+        activeView={inTrace ? 'track-trace' : activeView}
         telemetryAccess={trackTraceEnabled ? telemetryPermission.fullAccess ? 'allowed' : telemetryPermission.navigationLocked ? 'locked' : 'pending' : undefined}
       />
       {sharedTelemetryOpen && trackTraceEnabled && <SharedTelemetryDialog userId={user?.id ?? null} onClose={() => setSharedTelemetryOpen(false)} />}

@@ -96,3 +96,18 @@ test('navigation uses the server full-access decision with both installed permis
     assert.equal(access.allowed,allowed);assert.equal(access.fullAccess,fullAccess);assert.equal(access.navigationLocked,!fullAccess);
   }
 });
+
+test('Track Trace follows Saved Setups and respects release and permission state',()=>{
+  const Menu=component('components/AppMenu.tsx');
+  const props={isOpen:true,onClose(){},onSelect(){},activeView:'track-trace'};
+  assert.doesNotMatch(html(Menu,props),/>Track Trace</);
+  for(const telemetryAccess of ['allowed','locked','pending']){
+    const output=html(Menu,{...props,telemetryAccess});
+    const actions=output.split('<button').filter(s=>s.includes('</button>'));
+    const trace=actions.findIndex(s=>s.includes('>Track Trace<'));
+    assert(trace>0 && actions[trace-1].includes('>Saved Setups<'));
+    assert.match(actions[trace],/aria-current="page"/);
+    assert.equal(actions[trace].includes('disabled=""'),telemetryAccess==='pending');
+    assert.equal(actions[trace].includes('Upgrade to Pro to Unlock'),telemetryAccess==='locked');
+  }
+});

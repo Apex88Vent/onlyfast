@@ -4,7 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { ThemeProvider } from "@/components/theme-provider";
 import Index from "./pages/Index";
 import AppEntry from "./pages/AppEntry";
@@ -32,6 +32,12 @@ const OwnerAnalytics = lazy(() => import('./pages/OwnerAnalytics'));
 const TrackTracePage = lazy(() => import('./features/track-trace/TrackTracePage'));
 const ReleaseControls = import.meta.env.ONLYFAST_2027_RELEASE ? Release2027ControlsProvider : ({ children }: { children: React.ReactNode }) => <>{children}</>;
 
+// Dashboard routes render account notices below their shared header.
+function OutsideDashboardNotices() {
+  const { pathname } = useLocation();
+  return /^\/(app|account|track-trace)\/?$/i.test(pathname) ? null : <TestingAccountAccess />;
+}
+
 function AuthorizedTrackTracePage() {
   const enabled = useTrackTraceEnabled();
   return enabled ? <Suspense fallback={<p role="status">Loading OnlyFast Track Trace…</p>}><TrackTracePage /></Suspense> : <NotFound />;
@@ -56,11 +62,11 @@ const App = () => (
             <NativeUpgradeProvider>
             <SafeBackHandler />
             <AnalyticsLifecycle />
-            <TestingAccountAccess />
+            <OutsideDashboardNotices />
             <RouteMetadata />
             <Routes>
               {OnboardingPreview && <Route path="/onboarding-showcase" element={<Suspense fallback={<div aria-busy="true" />}><OnboardingPreview /></Suspense>} />}
-              {(import.meta.env.ONLYFAST_2027_PREVIEW || import.meta.env.ONLYFAST_2027_RELEASE) && <Route path="/track-trace" element={<AuthorizedTrackTracePage />} />}
+              {(import.meta.env.ONLYFAST_2027_PREVIEW || import.meta.env.ONLYFAST_2027_RELEASE) && <Route path="/track-trace" element={<AppEntry><AuthorizedTrackTracePage /></AppEntry>} />}
               <Route path="/" element={<AppEntry />} />
               <Route path="/app" element={<AppEntry />} />
               <Route path="/login" element={<AppEntry />} />
