@@ -22,6 +22,32 @@ import { traceRpc } from "../api";
 import TrackTracePublication from "../TrackTracePublication";
 import { TrackDefinitionMap } from "./TrackDefinitionMap";
 
+import {
+  homeActionCardClassName, homeActionIconContainerClassName,
+  homeActionIconClassName, homeActionLabelClassName
+} from "@/components/homeActionStyles";
+
+function MarkerLink({id, kind, count}: {id:string; kind:"sectors"|"corners"; count:number|null}) {
+  const sectors = kind === "sectors";
+  const Icon = sectors ? GitBranch : Route;
+  const label = sectors ? "Define Sectors" : "Define Corners";
+  const hint = count ? `${count} ${count === 1 ? kind.slice(0,-1) : kind} saved`
+    : sectors ? "Split the lap into timed sections" : "Mark corner entry and exit";
+  return (
+    <Link href={`/my-tracks/${encodeURIComponent(id)}/${kind}`}
+      className={homeActionCardClassName + " grid grid-cols-[auto_minmax(0,1fr)_auto] gap-3 sm:flex sm:flex-col sm:text-center"}>
+      <span className={homeActionIconContainerClassName}>
+        <Icon className={homeActionIconClassName} strokeWidth={2.2} aria-hidden="true" />
+      </span>
+      <span className="min-w-0">
+        <span className={homeActionLabelClassName}>{label}</span>
+        <span className="mt-1 block text-sm text-[#525967]">{hint}</span>
+      </span>
+      <ChevronRight className="size-5 text-[#6B7280] sm:hidden" aria-hidden="true" />
+    </Link>
+  );
+}
+
 type TrackEditPageProps = {
   authBypassEnabled?: boolean;
   trackId: string;
@@ -102,28 +128,28 @@ export function TrackEditPage({
       <section className="space-y-4">
         <Link
           href="/my-tracks"
-          className="inline-flex items-center gap-2 text-sm font-black text-[#9CE2FF]"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-[#00698F]"
         >
           <ChevronLeft className="size-4" aria-hidden="true" />
           My Tracks
         </Link>
         <header>
-          <p className="text-xs font-bold uppercase tracking-widest text-sky-300">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#00698F]">
             {track?.publication_status === "published" ? "Shared track" : "Track setup"}
           </p>
-          <h1 className="mt-1 break-words text-2xl font-black text-white">
+          <h1 className="mt-1 break-words text-2xl font-semibold text-[#1A1B23]">
             {track?.track_name ?? "Track map"}
           </h1>
         </header>
 
         {saved ? (
-          <div className="flex items-start gap-3 rounded-[18px] border border-emerald-300/25 bg-emerald-400/12 p-4 text-emerald-50">
-            <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-300" />
+          <div className="flex items-start gap-3 rounded-[18px] border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
+            <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-700" />
             <div>
-              <p className="text-sm font-black">
+              <p className="text-sm font-semibold">
                 {savedCount ?? ""} {saved === "sectors" ? "sectors" : "corners"} saved
               </p>
-              <p className="mt-1 text-xs font-semibold leading-5 text-emerald-100/80">
+              <p className="mt-1 text-xs font-semibold leading-5 text-emerald-800">
                 {updatedCount
                   ? `${updatedCount} stored ${updatedCount === 1 ? "lap was" : "laps were"} recalculated from existing telemetry.`
                   : "The track metadata is up to date. Raw telemetry was not changed."}
@@ -133,13 +159,13 @@ export function TrackEditPage({
         ) : null}
 
         {loading ? (
-          <div className="flex items-center gap-3 rounded-[20px] border border-white/[0.12] bg-[#071018]/90 p-4">
+          <div className="flex items-center gap-3 rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm">
             <Loader2 className="size-5 animate-spin text-[#00A8E8]" />
             Loading track setup
           </div>
         ) : null}
         {error ? (
-          <div role="alert" className="rounded-xl border border-red-300 bg-red-950 p-3 text-sm font-bold text-white">
+          <div role="alert" className="rounded-xl border border-red-300 bg-red-50 text-red-800 p-3 text-sm font-medium">
             {error}
             {!track && <button type="button" className="block min-h-11 underline" onClick={() => retry(n => n + 1)}>Try again</button>}
           </div>
@@ -151,57 +177,26 @@ export function TrackEditPage({
             {track.requires_copy ? (
               <div className="space-y-2 text-sm">
                 <p>Open a private Track Trace copy to edit timing markers or share this scan. Your original stays unchanged.</p>
-                <button className="min-h-12 w-full rounded-xl bg-sky-300 px-3 font-bold text-slate-950" type="button" disabled={copying} onClick={openDraft}>
+                <button className="min-h-12 w-full rounded-xl bg-[#007DAE] px-3 font-semibold text-white" type="button" disabled={copying} onClick={openDraft}>
                   {copying ? "Opening…" : "Open private copy to edit or share"}
                 </button>
               </div>
             ) : <>
-            {track.is_owner && track.publication_status === "private"
-              ? <TrackTracePublication track={track} />
-              : <p className="rounded-xl border border-sky-800 p-3 text-sm">Everyone with Track Trace can use this map. Sector changes are personal. The shared map and corners are locked.</p>}
-            <Link
-              href={`/my-tracks/${encodeURIComponent(track.id)}/sectors`}
-              className="group flex min-h-[88px] items-center gap-2 rounded-[24px] border border-[#00A8E8]/35 bg-[linear-gradient(135deg,rgba(30,136,255,0.2),rgba(5,11,17,0.94))] p-3 shadow-[0_18px_42px_rgba(0,0,0,0.3)] transition hover:border-[#9CE2FF]"
-            >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-[18px] bg-[#007DAE] text-white">
-                <GitBranch className="size-7" aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-lg font-black text-white">Define Sectors</span>
-                <span className="mt-1 block text-sm font-semibold leading-5 text-[#B8C0CC]">
-                  {sectorCount
-                    ? `${sectorCount} ${sectorCount === 1 ? "sector" : "sectors"} currently saved`
-                    : "Split the lap into up to 5 timed sections"}
-                </span>
-              </span>
-              <ChevronRight className="size-5 shrink-0 text-[#9CE2FF] transition group-hover:translate-x-0.5" />
-            </Link>
-
-            {track.is_owner && track.publication_status === "private" && <>
-            <Link href={`/my-tracks/${encodeURIComponent(track.id)}/corners`}
-              className="group flex min-h-[88px] items-center gap-2 rounded-[24px] border border-[#A855F7]/35 bg-[linear-gradient(135deg,rgba(168,85,247,0.2),rgba(5,11,17,0.94))] p-3 shadow-[0_18px_42px_rgba(0,0,0,0.3)] transition hover:border-[#D8B4FE]"
-            >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-[18px] bg-[#A855F7] text-white">
-                <Route className="size-7" aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-lg font-black text-white">Define Corners</span>
-                <span className="mt-1 block text-sm font-semibold leading-5 text-[#B8C0CC]">
-                  {cornerCount
-                    ? `${cornerCount} ${cornerCount === 1 ? "corner" : "corners"} currently saved`
-                    : "Mark the start and end of up to 20 corners"}
-                </span>
-              </span>
-              <ChevronRight className="size-5 shrink-0 text-[#D8B4FE] transition group-hover:translate-x-0.5" />
-            </Link>
-            <TrackScanCleanupPanel key={track.id} track={track} />
-            </>}
+              <div className={track.publication_status === "published" ? "" : "grid gap-2 sm:grid-cols-2 sm:gap-4"}>
+                <MarkerLink id={track.id} kind="sectors" count={sectorCount} />
+                {track.is_owner && track.publication_status === "private" &&
+                  <MarkerLink id={track.id} kind="corners" count={cornerCount} />}
+              </div>
+              {track.is_owner && track.publication_status === "private" ? <>
+                <TrackTracePublication track={track} />
+                <TrackScanCleanupPanel key={track.id} track={track} />
+              </> : <p className="text-sm leading-5 text-[#525967]">Your sector changes are personal. The shared map and corners are locked.</p>}
             </>}
           </div>
         ) : null}
 
-        <p className="rounded-[18px] border border-white/[0.1] bg-white/[0.05] p-4 text-xs font-semibold leading-5 text-[#B8C0CC]">
-          Definitions apply to future recordings. Historical session snapshots and stored lap/sector analysis remain unchanged.
+        <p className="text-sm leading-5 text-[#525967]">
+          Changes apply to future recordings. Past laps and sessions stay unchanged.
         </p>
       </section>
     </LapSessionShell>

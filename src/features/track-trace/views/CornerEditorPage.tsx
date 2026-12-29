@@ -283,46 +283,46 @@ export function CornerEditorPage({
       <section className="space-y-4">
         <Link
           href={`/my-tracks/${encodeURIComponent(trackId)}/edit`}
-          className="inline-flex items-center gap-2 text-sm font-black text-[#9CE2FF]"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-[#00698F]"
         >
           <ChevronLeft className="size-4" aria-hidden="true" />
           Edit Track
         </Link>
-        <header className="rounded-[24px] border border-white/[0.12] bg-[#050B11]/86 p-5">
-          <p className="text-[11px] font-black uppercase tracking-[0.22em] text-[#A855F7]">
+        <header className="rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#00698F]">
             Define corners
           </p>
-          <h1 className="mt-2 text-[30px] font-black text-white">
+          <h1 className="mt-2 text-2xl break-words font-semibold text-[#1A1B23]">
             {track?.track_name ?? "Corner Editor"}
           </h1>
-          <p className="mt-3 text-sm font-semibold leading-6 text-[#D7DEE8]">
+          <p className="mt-3 text-sm font-semibold leading-6 text-[#525967]">
             Define each start and end in the order encountered after crossing start/finish.
           </p>
         </header>
 
         {loading ? (
-          <div className="flex items-center gap-3 rounded-[20px] border border-white/[0.12] bg-[#071018]/90 p-4">
+          <div className="flex items-center gap-3 rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm">
             <Loader2 className="size-5 animate-spin text-[#00A8E8]" />
             Loading corner definitions
           </div>
         ) : null}
         {error ? (
-          <p className="rounded-[16px] border border-red-300/24 bg-red-400/12 p-3 text-sm font-bold text-red-50">
+          <p className="rounded-[16px] border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-800">
             {error}
           </p>
         ) : null}
 
         {track ? (
           <>
-            <section className="rounded-[22px] bg-white p-4 text-[#071018]">
-              <label htmlFor="corner-count" className="text-sm font-black">
+            <section className="rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm">
+              <label htmlFor="corner-count" className="text-sm font-semibold">
                 Number of Corners
               </label>
               <select
                 id="corner-count"
                 value={cornerCount}
                 onChange={(event) => setNumberOfCorners(Number(event.target.value))}
-                className="mt-3 min-h-12 w-full rounded-[14px] border border-[#CBD5E1] bg-[#EFF6FF] px-4 text-base font-black text-[#071018] outline-none focus:border-[#007DAE]"
+                className="mt-3 min-h-12 w-full rounded-[14px] border border-[#CBD5E1] bg-[#EFF6FF] px-4 text-base font-semibold text-[#071018] outline-none focus:border-[#007DAE]"
               >
                 {Array.from({ length: 20 }, (_, index) => index + 1).map((count) => (
                   <option key={count} value={count}>
@@ -332,7 +332,7 @@ export function CornerEditorPage({
               </select>
             </section>
 
-            <section className="rounded-[20px] border border-white/[0.12] bg-[#050B11]/88 p-3">
+            <section className="rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm">
               <TrackDefinitionMap
                 track={track}
                 ranges={mapRanges}
@@ -348,10 +348,10 @@ export function CornerEditorPage({
               />
               <div className="mt-3 flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-sm font-black text-white">
+                  <p className="text-sm font-semibold text-[#1A1B23]">
                     Defining Corner {currentCorner} of {cornerCount}
                   </p>
-                  <p className="mt-1 text-xs font-semibold text-[#B8C0CC]">
+                  <p className="mt-1 text-xs font-semibold text-[#525967]">
                     {isComplete
                       ? "All corner ranges are complete"
                       : definingEnd
@@ -359,21 +359,21 @@ export function CornerEditorPage({
                         : `Select the start of Corner ${currentCorner}`}
                   </p>
                 </div>
-                <span className="rounded-full bg-white/[0.08] px-3 py-1.5 text-xs font-black text-[#9CE2FF]">
+                <span className="rounded-full bg-sky-50 px-3 py-1.5 text-xs font-semibold text-[#00698F]">
                   {completedCount} / {cornerCount}
                 </span>
               </div>
             </section>
 
-            <section className="rounded-[22px] bg-white p-4 text-[#071018]">
+            <section className="rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm">
               <div className="flex items-end justify-between gap-3">
                 <div>
-                  <p className="text-sm font-black">Track position</p>
+                  <p className="text-sm font-semibold">Track position</p>
                   <p className="mt-1 text-xs font-bold text-[#5D6675]">
                     Forward in saved lap direction
                   </p>
                 </div>
-                <p className="text-right text-lg font-black text-[#007DAE]">
+                <p className="text-right text-lg font-semibold text-[#007DAE]">
                   {Math.round(sliderProgress * 100)}%
                   {distance ? <span className="block text-xs text-[#5D6675]">{distance}</span> : null}
                 </p>
@@ -388,24 +388,24 @@ export function CornerEditorPage({
                   setError(null);
                 }}
                 disabled={isComplete}
-                className="mt-4 w-full accent-[#A855F7] disabled:opacity-45"
+                className="mt-4 w-full accent-[#007DAE] disabled:opacity-45"
                 aria-label={`Corner point at ${Math.round(sliderProgress * 100)} percent`}
               />
-              <div className="mt-1 flex justify-between text-[10px] font-black uppercase tracking-[0.1em] text-[#64748B]">
+              <div className="mt-1 flex justify-between text-[10px] font-semibold uppercase tracking-[0.1em] text-[#64748B]">
                 <span>Start / Finish · 0%</span>
                 <span>Start / Finish · 100%</span>
               </div>
             </section>
 
-            <section className="rounded-[20px] border border-white/[0.12] bg-[#071018]/90 p-3">
-              <p className="text-xs font-black uppercase tracking-[0.16em] text-[#B8C0CC]">
+            <section className="rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#525967]">
                 Corner legend
               </p>
               <div className="mt-2 flex max-h-28 flex-wrap gap-2 overflow-y-auto pr-1">
                 {Array.from({ length: cornerCount }, (_, index) => (
                   <span
                     key={index}
-                    className="inline-flex items-center gap-2 rounded-full bg-white/[0.07] px-3 py-1.5 text-xs font-black text-white"
+                    className="inline-flex items-center gap-2 rounded-full bg-[#F3F4F6] px-3 py-1.5 text-xs font-semibold text-[#1A1B23]"
                   >
                     <span
                       className="size-2.5 rounded-full"
@@ -420,7 +420,7 @@ export function CornerEditorPage({
             <button
               type="button"
               onClick={definePoint}
-              className="min-h-[54px] w-full rounded-full bg-[#A855F7] px-4 text-base font-black text-white shadow-[0_12px_28px_rgba(168,85,247,0.25)]"
+              className="min-h-[54px] w-full rounded-lg bg-[#007DAE] px-4 text-base font-semibold text-white shadow-sm"
             >
               {actionLabel}
             </button>
@@ -430,7 +430,7 @@ export function CornerEditorPage({
                 type="button"
                 onClick={undoLastPoint}
                 disabled={draftCorners.length === 0}
-                className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-white/[0.18] px-3 text-xs font-black text-white disabled:opacity-40"
+                className="flex min-h-12 items-center justify-center gap-2 rounded-lg border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#1A1B23] disabled:opacity-40"
               >
                 <Undo2 className="size-4" />
                 Undo Last Point
@@ -438,7 +438,7 @@ export function CornerEditorPage({
               <button
                 type="button"
                 onClick={resetCorners}
-                className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-[#A855F7] px-3 text-xs font-black text-[#D8B4FE]"
+                className="flex min-h-12 items-center justify-center gap-2 rounded-lg border border-[#CBD5E1] px-3 text-xs font-semibold text-[#1A1B23]"
               >
                 <RotateCcw className="size-4" />
                 Reset Corners
@@ -446,7 +446,7 @@ export function CornerEditorPage({
               <button
                 type="button"
                 onClick={cancel}
-                className="col-span-2 min-h-12 rounded-full border border-white/[0.18] text-sm font-black text-white"
+                className="col-span-2 min-h-12 rounded-lg border border-[#CBD5E1] bg-white text-sm font-semibold text-[#1A1B23]"
               >
                 Cancel
               </button>

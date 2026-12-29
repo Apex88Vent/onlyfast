@@ -1,3 +1,4 @@
+import { Share2, ChevronDown } from "lucide-react";
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { traceRpc, type TraceTrack, type TraceTrackDuplicate } from './api';
@@ -27,14 +28,14 @@ export default function TrackTracePublication({ track }: { track: Pick<TraceTrac
     } catch {setErrors(['The scan could not be submitted. Check your access and saved scan, then try again.']);}
     finally{setBusy(false);}
   }
-  return <details className="rounded-xl border border-sky-200 bg-white p-3 text-slate-900">
-    <summary className="cursor-pointer rounded-lg bg-[#005779] px-3 py-3 text-center text-sm font-bold text-white">{message || track.submission?.status==='pending' ? 'Awaiting library review' : 'Share to Track Library'}</summary>
+  return <details className="group rounded-xl border border-[#E5E7EB] bg-white px-4 text-[#1A1B23] shadow-sm open:pb-4">
+    <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 text-base font-semibold [&::-webkit-details-marker]:hidden"><Share2 className="size-6 text-[#00A8E8]" aria-hidden="true" />{message || track.submission?.status==='pending' ? 'Awaiting library review' : 'Share to Track Library'}<ChevronDown className="ml-auto size-5 text-[#6B7280] group-open:rotate-180" aria-hidden="true" /></summary>
     <p className="mt-2 text-sm text-slate-700">After approval, everyone with Track Trace can use this map and its timing markers. Your sessions stay private.</p>
     {track.submission?.status==='rejected' && <p role="status" className="mt-2 text-sm">Changes requested: {track.submission.review_note || 'Review the scan and resubmit.'}</p>}
     <form onSubmit={event=>void submit(event)} className="mt-3 space-y-3" aria-label={'Submit '+(track.track_name)}>
       <label className="block text-sm font-medium" htmlFor={'layout-'+track.id}>Layout name<input id={'layout-'+track.id} value={layout} onChange={e=>setLayout(e.target.value)} placeholder="e.g. Main oval, short oval, clockwise" minLength={2} maxLength={80} required className="mt-1 block w-full rounded-lg border border-slate-400 bg-white p-3 text-slate-900" /></label>
       <label className="block text-sm font-medium" htmlFor={'location-'+track.id}>Location<input id={'location-'+track.id} value={location} onChange={e=>setLocation(e.target.value)} placeholder="City, region / country" minLength={3} maxLength={120} required className="mt-1 block w-full rounded-lg border border-slate-400 bg-white p-3 text-slate-900" /></label>
-      <button type="submit" disabled={busy||!key} className="rounded-lg border border-[#007DAE] px-3 py-2 text-sm font-semibold text-[#005779] disabled:opacity-50">{busy?'Submitting…':track.submission?.status==='pending'?'Update submission':'Submit for review'}</button>
+      <button type="submit" disabled={busy||!key} className="min-h-11 rounded-lg bg-[#007DAE] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy?'Submitting…':track.submission?.status==='pending'?'Update submission':'Submit for review'}</button>
     </form>
     {message && <p role="status" className="mt-3 text-sm">{message}</p>}
     {errors.length>0 && <ul role="alert" className="mt-3 list-inside list-disc text-sm text-red-700">{errors.map((error,i)=><li key={i}>{error}</li>)}</ul>}
