@@ -1,3 +1,4 @@
+import { handleWebEvent } from './web.ts';
 // Required secrets:
 // - STRIPE_WEBHOOK_SECRET
 // - STRIPE_SECRET_KEY
@@ -274,6 +275,7 @@ Deno.serve(async (req: Request) => {
   });
 
   try {
+    if (await handleWebEvent(admin,event)) return json({received:true});
     switch (event.type) {
       case 'checkout.session.completed':
         await handleCheckoutSessionCompleted(event, admin, stripeSecretKey);

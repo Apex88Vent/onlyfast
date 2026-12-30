@@ -13,7 +13,7 @@ const uid = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const other = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const base: Billing2027Status = { version: 1, user_id: uid, server_now: '2027-01-25T20:00:00Z', tier: 'sportsman', valid_until: null, provider: null, store: null, interval: null, status: null, expires_at: null, trial_ends_at: null, will_renew: null, promo_claimed_at: null, promo_expires_at: null, claim_window_start: '2027-01-01T08:00:00Z', claim_window_end: '2027-01-31T08:00:00Z', claim_eligible: false, grandfathered: false, protection_status: null, protection_ends_at: null };
 const text = (n: any): string => n == null ? '' : typeof n === 'string' ? n : (Array.isArray(n) ? n : n.children || []).map(text).join('');
-function harness(production = false) {
+function harness(production = false, liveWeb = false) {
   let platform: string | null = null;
   let current = uid, native = false, nativeQa = false;
   let offeringSelection = false;
@@ -27,7 +27,7 @@ function harness(production = false) {
   const user = () => ({ id: current, email: 'racer@example.com', user_metadata: {} });
   const supabase = { auth: { getSession: async () => ({ data: { session: current ? { user: user() } : null } }), getUser: async () => ({ data: { user: user() } }), onAuthStateChange: (cb: any) => { auth.add(cb); return { data: { subscription: { unsubscribe: () => auth.delete(cb) } } }; } }, functions: { invoke: () => { throw Error('No provider or legacy billing function may be invoked'); } } };
   const modules: Record<string, any> = {
-    '@/lib/supabase': { supabase, supabaseUrl: 'https://mfzajhnfonrfuiwxgvhe.supabase.co', supabaseKey: 'fixture' },
+    '@/lib/supabase': { supabase, supabaseUrl: liveWeb ? 'https://thpyjvwtfvfxiufchrxn.supabase.co' : 'https://mfzajhnfonrfuiwxgvhe.supabase.co', supabaseKey: 'fixture' },
     '@/lib/subscription2027Billing': { readSubscription2027Account: (id: string) => read(id), claimSportsman2027: async () => { calls.push('claim'); if (failClaim) throw Error('Claim not confirmed'); bundle.billing = { ...bundle.billing, tier: 'sportsman', claim_eligible: false, promo_claimed_at: base.server_now, promo_expires_at: '2027-02-24T20:00:00Z' }; } },
     '@/lib/subscription': { isActivePaidRow: (row: any) => row?.status === 'active', syncMembershipFromSubscription: async () => { calls.push('membership-read'); }, fetchUserSubscription: async () => { throw Error('2027 Settings must use the canonical account reader'); } },
     '@/lib/paymentVisibility': { get hideExternalPayments() { return native; }, get isNativeApp() { return native; }, isMedianIOSApp: false },
@@ -70,12 +70,12 @@ function harness(production = false) {
   const components = load('components/Subscription2027Plans.tsx');
   return { components, load, set platform(value: string) { platform = value; }, calls, user, supabase, setRead: (fn: typeof read) => { read = fn; }, get bundle() { return bundle; }, set bundle(value: any) { bundle = value; }, set native(value: boolean) { native = value; }, set failClaim(value: boolean) { failClaim = value; }, set failClass(value: boolean) { failClass = value; }, set nativeQa(value: boolean) { nativeQa = value; }, set offeringSelection(value: boolean) { offeringSelection = value; }, requestReview(id: string | null) { reviewRequested = true; reviewGrant = id; }, setStoreAction(fn: typeof storeAction) { storeAction = fn; }, switchUser(id: string) { current = id; for (const cb of auth) cb('SIGNED_IN', id ? { user: user() } : null); } };
 }
-async function mounted(run: (h: ReturnType<typeof harness>, mount: (Component: any, props?: any) => Promise<any>) => Promise<void>, production = false) {
+async function mounted(run: (h: ReturnType<typeof harness>, mount: (Component: any, props?: any) => Promise<any>) => Promise<void>, production = false, liveWeb = false) {
   const saved = ['window', 'document'].map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const);
   Object.defineProperty(globalThis, 'window', { configurable: true, value: new EventTarget() });
   Object.defineProperty(globalThis, 'document', { configurable: true, value: Object.assign(new EventTarget(), { body: { style: {} } }) });
   const views: any[] = [];
-  try { const h = harness(production); await run(h, async (Component, props = {}) => { let v: any; await act(async () => { v = create(React.createElement(Component, props)); }); views.push(v); return v; }); }
+  try { const h = harness(production, liveWeb); await run(h, async (Component, props = {}) => { let v: any; await act(async () => { v = create(React.createElement(Component, props)); }); views.push(v); return v; }); }
   finally { try { await act(async () => { for (const v of views) v.unmount(); }); } finally { for (const [name, descriptor] of saved) { if (descriptor) Object.defineProperty(globalThis, name, descriptor); else Reflect.deleteProperty(globalThis, name); } } }
 }
 const button = (v: any, label: string) => v.root.findAllByType('button').find((b: any) => text(b) === label);
@@ -573,4 +573,39 @@ for (const platform of ['android','ios']) {
       assert(!button(v,'Continue with Pro').props.disabled);
     },true));
   }
+}
+
+for(const scenario of ['promo','standard','returning','portal','native','disabled','cancel','verify']){
+ test('browser checkout '+scenario,()=>mounted(async(h,mount)=>{
+    newSignup(h);
+    h.native=scenario==='native';h.nativeQa=false;h.offeringSelection=true;
+    const redirects:string[]=[], requests:any[]=[];
+    const href='https://onlyfast.app/upgrade'+(['verify','cancel'].includes(scenario)?'?web_checkout='+scenario:'');
+    Object.assign(window,{location:{href,origin:'https://onlyfast.app',assign:(u:string)=>redirects.push(u),replace:(u:string)=>redirects.push(u)},history:{replaceState(){}}});
+    if(scenario==='portal')h.bundle.billing={...base,provider:'stripe',store:'stripe',tier:'pro',status:'active',expires_at:'2027-04-01T00:00:00Z'};
+    h.supabase.functions.invoke=async(name,{body})=>{
+      requests.push(body);assert.equal(name,'web-checkout-2027');
+      const eligible=scenario!=='returning';
+      return {data:body.op==='options'?{enabled:scenario!=='disabled',eligible,promo:eligible}:
+        body.op==='verify'?{state:'trialing'}:body.op==='cancel'?{state:'none'}:
+        {url:body.op==='portal'?'https://billing.stripe.com/test':'https://checkout.stripe.com/test'}};
+    };
+    const v=await mount(h.components.default,{userId:uid,onContinue:()=>{}});
+    if(scenario==='native'){assert.equal(requests.length,0);return;}
+    if(scenario==='verify'){assert.deepEqual(redirects,['/app']);return;}
+    if(scenario==='disabled'){assert(!button(v,'Select Pro'));return;}
+    if(scenario==='portal'){
+      await act(async()=>button(v,'Manage or cancel subscription').props.onClick());
+      assert.deepEqual(redirects,['https://billing.stripe.com/test']);return;
+    }
+    if(scenario==='cancel')assert.equal(requests[0].op,'cancel');
+    await act(async()=>button(v,'Select Pro').props.onClick());
+    if(scenario==='promo'){
+      await act(async()=>v.root.findByType('input').props.onChange({target:{value:' tulsa2027 '}}));
+      assert.match(text(v.toJSON()),/30 days free/);
+    }
+    await act(async()=>{button(v,'Continue with Pro').props.onClick();button(v,'Continue with Pro').props.onClick();});
+    assert.deepEqual(redirects,['https://checkout.stripe.com/test']);
+    assert.deepEqual(requests.at(-1),{op:'start',user:uid,plan:'$rc_monthly',code:scenario==='promo'?'TULSA2027':'',days:scenario==='promo'?30:scenario==='returning'?0:14});
+ },true,true));
 }

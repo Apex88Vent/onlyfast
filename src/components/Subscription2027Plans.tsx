@@ -1,3 +1,4 @@
+import { useBrowserCheckout } from './useBrowserCheckout';
 import { observeCheckout, plansEvent } from '@/lib/checkoutDiagnostics';
 import { tulsaCode, tulsaAppleUrl, tulsaOpen } from '@/lib/tulsa2027';
 import ProTrialOffer from '@/components/ProTrialOffer';
@@ -75,17 +76,18 @@ function GooglePlayPromo() {
   </section>;
 }
 
-export function Subscription2027PlanCards({ initialInterval = 'month', currentTier, onPurchase, busy = false, nativeQa = false, storeAction, restoreAction, recovery, planChanges, promo, checkoutPromo, diagnosticUser, loadingOptions }: {
+export function Subscription2027PlanCards({ initialInterval = 'month', currentTier, onPurchase, busy = false, nativeQa = false, storeAction, restoreAction, recovery, planChanges, promo, checkoutPromo, diagnosticUser, loadingOptions, web }: {
   initialInterval?: 'month' | 'year'; currentTier?: string; storeAction?: React.ReactNode;
   onPurchase?: (identifier: Native2027PackageId) => void; busy?: boolean; nativeQa?: boolean;
-  loadingOptions?: boolean; diagnosticUser?: string; checkoutPromo?: React.ReactNode; promo?: React.ReactNode; restoreAction?: React.ReactNode; recovery?: React.ReactNode; planChanges?: React.ReactNode;
+  web?: ReturnType<typeof useBrowserCheckout>; loadingOptions?: boolean; diagnosticUser?: string; checkoutPromo?: React.ReactNode; promo?: React.ReactNode; restoreAction?: React.ReactNode; recovery?: React.ReactNode; planChanges?: React.ReactNode;
 }) {
   const [interval, setInterval] = useState(initialInterval);
   const [selection, setSelection] = useState<Tier2027 | null>(null);
   useEffect(() => {
     if (selection && diagnosticUser) plansEvent(diagnosticUser, 'select', native2027PackageId(selection, interval));
   }, [diagnosticUser, selection, interval]);
-  const showTrial = !storeAction && (!currentTier || currentTier === 'unsubscribed' || currentTier === 'rookie');
+  const showTrial = (!web || web.options?.eligible) && !storeAction && (!currentTier || currentTier === 'unsubscribed' || currentTier === 'rookie');
+  const tulsaTrial = web?.options?.promo && selection==='pro' && interval==='month' && web.code.trim().toUpperCase()===tulsaCode;
   const selectable = !!onPurchase || !!storeAction;
   const selectInterval = (value: 'month' | 'year') => {
     setInterval(value);
@@ -95,7 +97,8 @@ export function Subscription2027PlanCards({ initialInterval = 'month', currentTi
     <header className="space-y-1 text-center">
       <h2 className="of-plan-heading">Choose your plan</h2>
       {promo}
-      {showTrial && <div className="py-2"><ProTrialOffer interval={interval} /></div>}
+      {showTrial && web && <div className="rounded-xl bg-[#0B233C] p-3 text-center font-bold text-white">Try Pro <span className="text-[#57DFFF]">free for {tulsaTrial?'30 days':'2 weeks'}</span></div>}
+      {showTrial && !web && <div className="py-2"><ProTrialOffer interval={interval} /></div>}
       <p className="text-sm text-[#475569]">Ad-free on all plans</p>
       {currentTier && currentTier !== 'unsubscribed' && <p role="status" aria-label="Current membership" className="text-sm text-[#475569]">Current membership <strong className="ml-1 text-[#0F172A]">{subscription2027TierName(currentTier)}</strong></p>}
     </header>
@@ -119,7 +122,7 @@ export function Subscription2027PlanCards({ initialInterval = 'month', currentTi
               <button type="button" disabled={busy} aria-pressed={interval === 'year'} onClick={() => selectInterval('year')} className="min-h-11 rounded-lg px-2 text-[#075B7A] aria-pressed:bg-[#D9F2FC]">Annual <span className="block text-xs">{subscription2027Price('pro', 'year')}</span></button>
             </div>
             <p className="of-pro-savings">Save ${annualSavings} vs. 12 monthly payments <span className="block">${monthlyEquivalent}/month when billed at ${annualPro}/year</span></p>
-            {showTrial && <p className="mt-2 text-sm font-semibold text-[#075B7A]">*14 days free for eligible new subscribers, then {price} USD.</p>}
+            {showTrial && <p className="mt-2 text-sm font-semibold text-[#075B7A]">*{tulsaTrial?'30':'14'} days free for eligible new subscribers, then {price} USD.</p>}
           </>}
           {selectable && <button type="button" aria-label={`Select ${plan.displayName}`} aria-pressed={selected} disabled={busy}
             onClick={() => setSelection(plan.tier)} className="membership-card__select">{selected ? 'Selected' : `Select ${plan.displayName}`}</button>}
@@ -128,7 +131,13 @@ export function Subscription2027PlanCards({ initialInterval = 'month', currentTi
     </div>
     <div className="mx-auto flex max-w-sm flex-col gap-2 text-center">
       {storeAction ?? (onPurchase ? <>
-        {selection === 'pro' && (interval === 'month' && checkoutPromo ? checkoutPromo : showTrial && <ProTrialOffer interval={interval} />)}
+        {web && selection === 'pro' && interval === 'month' && web.options?.promo && <label className="block text-left font-semibold">Promo code (optional)
+          <input type="text" maxLength={30} autoCapitalize="characters" autoComplete="off" disabled={busy} className="mt-1 block w-full rounded-xl border border-slate-400 bg-white p-3 text-base uppercase" value={web.code} onChange={e=>web.setCode(e.target.value)} />
+        </label>}
+        {web && selection==='pro' && web.options?.eligible && <p className="font-bold text-[#075B7A]">
+          {tulsaTrial?'30 days free':'14 days free'}, then {subscription2027Price('pro',interval)} USD.
+        </p>}
+        {!web && selection === 'pro' && (interval === 'month' && checkoutPromo ? checkoutPromo : showTrial && <ProTrialOffer interval={interval} />)}
         {selection && <p className="text-sm text-[#475569]">{subscription2027TierName(selection)} · {subscription2027Price(selection, selection === 'pro' ? interval : 'month')}</p>}
         <button type="button" data-plan-action className="membership-cta !bg-[#007DAE] !text-white disabled:opacity-60"
           disabled={busy || !selection} onClick={() => { if (selection) onPurchase(native2027PackageId(selection, interval)); }}>{busy ? 'Working…' : selection === 'pro' ? 'Continue with Pro' : 'Continue'}</button>
@@ -139,7 +148,7 @@ export function Subscription2027PlanCards({ initialInterval = 'month', currentTi
       {recovery}
     </div>
     <div className="membership-disclosures">
-      <p>New-plan prices are in USD. Your store shows localized prices and determines trial eligibility. Subscriptions renew automatically unless canceled in your store. Existing subscribers keep their original renewal terms.</p>
+      {web ? <p>Prices in USD. Subscriptions renew automatically until canceled. Manage or cancel in Account Settings.</p> : <p>New-plan prices are in USD. Your store shows localized prices and determines trial eligibility. Subscriptions renew automatically unless canceled in your store. Existing subscribers keep their original renewal terms.</p>}
       <p><a href="/privacy-policy" className="underline">Privacy Policy</a>{' · '}<a href="/terms-of-service" className="underline">Terms of Use</a></p>
     </div>
     <MembershipComparison catalog2027 plans={displayPlans}>{planChanges}</MembershipComparison>
@@ -242,6 +251,7 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
   const guard = useRef(new Billing2027RequestGuard()), pending = useRef<symbol | null>(null), owner = useRef(userId), clock = useRef(0), mounted = useRef(false);
   owner.current = userId;
   const account = loaded && loaded.userId === userId ? loaded.account : null;
+  const web = useBrowserCheckout(userId);
   const nativeQa = !!import.meta.env.ONLYFAST_2027_NATIVE_QA_PLATFORM && isNative2027QaContext(import.meta.env.ONLYFAST_2027_NATIVE_QA_PLATFORM,
     import.meta.env.ONLYFAST_2027_NATIVE_QA_ORIGIN, supabaseUrl);
   const release = useRelease2027Controls(userId ?? null);
@@ -391,6 +401,9 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
   const originalStore = account?.billing.provider ? account.billing.store
     : account?.legacy?.subscription_source === 'revenuecat' ? account.legacy.revenuecat_store : null;
   const manageUrl = originalStore ? nativeSubscriptionManagementUrl(null, originalStore) : null;
+  const webReady=!!(web.browser && web.options?.enabled && account && !activeSubscription && !purchaseAvailable);
+  const webManage=web.browser && account?.billing.provider==='stripe' ?
+    <button type="button" className={actionClass} disabled={web.busy} onClick={()=>void web.run('portal')}>Manage or cancel subscription</button> : undefined;
   const managementAction = activeSubscription && isNativeApp ? manageUrl
     ? <a data-plan-action className="membership-cta !bg-[#007DAE] !text-white" href={manageUrl} target="_blank" rel="noopener noreferrer">
       Change plan in {originalStore === 'app_store' ? 'App Store' : 'Google Play'}</a>
@@ -440,17 +453,22 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
     {waitingForOptions && stalled && !account && <button type="button" className={actionClass} disabled={busy} onClick={() => setRetry(value => value + 1)}>Refresh subscription status</button>}
     {userId && !account && !error && !waitingForOptions && <p role="status" className="text-sm">Checking your membership…</p>}
     {error && <div role="alert" className="space-y-2 rounded-xl border border-red-200 bg-white p-4"><p>{error}</p><button type="button" className={actionClass} disabled={busy} onClick={() => setRetry(value => value + 1)}>Refresh subscription status</button></div>}
+    {web.browser && web.message && <div role="status" className="rounded-xl bg-white p-3 text-center">
+      {web.message} {web.message==='Another checkout is open.' && <button type="button" className="underline" disabled={web.busy} onClick={()=>void web.run('cancel')}>Close unfinished checkout</button>}
+    </div>}
     {variant === 'plans' && <Subscription2027PlanCards currentTier={tier}
-      loadingOptions={waitingForOptions && !stalled}
+      web={webReady ? web : undefined}
+      loadingOptions={(waitingForOptions && !stalled) || (web.browser && !web.options && !web.message)}
       diagnosticUser={purchaseAvailable && account && !activeSubscription ? userId : undefined}
       checkoutPromo={platform === 'android' && promo ? <GooglePlayPromo /> : null}
-      busy={busy} nativeQa={nativeQa} promo={promo} storeAction={managementAction}
-      onPurchase={purchaseAvailable && account && !activeSubscription ? identifier => void run('purchase', undefined, identifier) : undefined}
+      busy={busy || (web.browser && web.busy)} nativeQa={nativeQa} promo={promo} storeAction={managementAction ?? webManage}
+      onPurchase={purchaseAvailable && account && !activeSubscription ? identifier => void run('purchase', undefined, identifier) : webReady ? identifier=>void web.run('start',identifier) : undefined}
       restoreAction={restoreAction} recovery={recovery}
       planChanges={tier && <Subscription2027Changes key={userId + ':' + tier} tier={tier} />} />}
     {account && <>
       {variant === 'account' && <Subscription2027Management state={account.billing} serverNow={now} legacy={account.legacy}
         nativeContext={isNativeApp} storeActions={<>
+          {webManage}
           {promo}
           {restoreAction}
           {restoreAvailable && <div className="text-center">
@@ -470,7 +488,7 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
         <p>Claim window remaining: {Math.max(0, Math.ceil((Date.parse(account.billing.claim_window_end) - now) / 3600000))} hours.</p>
         <button type="button" disabled={busy} onClick={() => void run('claim')} className={actionClass}>{busy ? 'Confirming…' : 'Claim your 30 days of Sportsman'}</button>
       </section>}
-      {onContinue && tier === 'unsubscribed' && !purchaseAvailable && (!waitingForOptions || stalled) && <div role="status" className="text-sm text-center p-3">
+      {onContinue && tier === 'unsubscribed' && !purchaseAvailable && !webReady && !(web.browser && !web.options && !web.message) && (!waitingForOptions || stalled) && <div role="status" className="text-sm text-center p-3">
         {isNativeApp ? 'Store checkout is unavailable. Reopen OnlyFast and check your subscription.' : <>
           Choose a plan in the OnlyFast app using this account, then refresh here.
           <div className="flex justify-center gap-4 py-3">
