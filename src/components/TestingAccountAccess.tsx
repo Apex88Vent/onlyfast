@@ -48,9 +48,8 @@ export default function TestingAccountAccess() {
   };
   if (!enabled) return null;
   const needsClass = access?.selection_required && ['sportsman','pro'].includes(access.tier);
-  if (!error && !needsClass && access?.tier !== 'unsubscribed') return null;
+  if (!error && !needsClass) return null;
   return <aside className="mx-auto max-w-7xl px-4 py-3 text-sm text-slate-800" aria-label="Account permissions">
-    {access?.tier === 'unsubscribed' && <p role="status" className="rounded-lg border bg-blue-50 p-3">Your account is read-only. Your saved setups, notes, results and schedules remain available. <a className="font-semibold underline" href="/pricing">View subscription options</a> to enable racing changes.</p>}
     {needsClass && <div className="space-y-3 rounded-lg border bg-amber-50 p-4">
       <h2 className="font-bold">Choose your active racing class</h2>
       <p>Your new subscription includes one active class. All previous classes remain saved and viewable as read-only. Racing edits stay locked until you choose.</p>

@@ -117,7 +117,7 @@ test('signed-in QA plan and account screens reach the stock flow and refresh onl
   assert.equal(v.root.findAllByProps({ 'data-plan-action': true }).length, 1);
   assert.equal(v.root.findAllByType('button').filter((b: any) => text(b) === 'Restore Purchases').length, 1);
   await act(async () => button(v, 'Annual $60/year').props.onClick());
-  await act(async () => { button(v, 'Continue').props.onClick(); button(v, 'Continue').props.onClick(); });
+  await act(async () => { button(v, 'Continue with Pro').props.onClick(); button(v, 'Continue with Pro').props.onClick(); });
   assert.deepEqual(h.calls, ['purchase']);
   assert.match(text(v.toJSON()), /Server verification pending/);
   await act(async () => button(v, 'Verify store access').props.onClick());
@@ -162,8 +162,8 @@ test('Sportsman restrictions, Pro/Factory telemetry and additional comparison fe
   const s = text(v.root.findByProps({ 'data-plan': 'sportsman' }));
   for (const phrase of ['One active car class', '2 active base setups', '5 active race setup slots', '48-hour', '2 timing scans', '1 Setup Assist per race weekend']) assert(s.includes(phrase), phrase);
   const pro = text(v.root.findByProps({ 'data-plan': 'pro' }));
-  assert.match(pro, /Track Trace telemetry/); assert.match(pro, /Unlimited timing scans/);
-  assert.match(text(v.root.findByProps({ 'data-plan': 'factory' })), /Everything in Pro/);
+  assert.match(pro, /Track Trace lap timing and telemetry/); assert.match(pro, /Unlimited timing scans/);
+  assert.match(text(v.root.findByProps({ 'data-plan': 'factory' })), /Unlimited cars and classes/);
   const trackTrace = v.root.findAllByProps({ role: 'row' }).find((row: any) => text(row).startsWith('Track Trace recording'));
   assert.deepEqual(trackTrace.findAllByProps({ role: 'cell' }).map(text), ['FactoryIncluded', 'ProIncluded', 'SportsmanLocked']);
   const all = text(v.toJSON()); for (const feature of ['Setup export', 'Leaderboard badges', 'Advanced profile', 'Timing scans / race weekend']) assert(all.includes(feature));
@@ -184,7 +184,7 @@ for (const plan of ['pro', 'teams']) test(`existing ${plan} keeps provider ident
 
 test('verified expiration overrides legacy paid display and grandfather/renewal evidence is never fabricated', () => mounted(async (h, mount) => {
   const v = await mount(h.components.Subscription2027Management, { state: { ...base, tier: 'pro', valid_until: '2027-01-24T20:00:00Z', protection_status: 'candidate' }, serverNow: Date.parse(base.server_now) });
-  assert.match(text(v.toJSON()), /Historical read-only/); assert.match(text(v.toJSON()), /awaiting verification/); assert(!text(v.toJSON()).includes('protected through'));
+  assert.match(text(v.toJSON()), /No active plan/); assert.match(text(v.toJSON()), /awaiting verification/); assert(!text(v.toJSON()).includes('protected through'));
 }));
 
 test('verified annual trial, canceled renewal and grandfather date are displayed from server facts', () => mounted(async (h, mount) => {
@@ -329,7 +329,7 @@ test('selection reaches the chosen monthly package and store errors are shown ne
     await act(async () => v.root.findByProps({ 'data-plan': plan }).props.onClick());
     assert.equal(v.root.findByProps({ 'data-plan': plan }).props['data-selected'], true);
     assert.equal(v.root.findAllByType('article').filter((card: any) => card.props['data-selected']).length, 1);
-    await act(async () => button(v, 'Continue').props.onClick());
+    await act(async () => button(v, plan === 'pro' ? 'Continue with Pro' : 'Continue').props.onClick());
     assert.equal(h.calls.at(-1), `purchase:${identifier}`);
     assert.match(text(v.root.findByProps({ role: 'alert' })), /store could not open/);
   }
@@ -393,6 +393,12 @@ test('canonical provider state never borrows a stale historical store or expirat
 test('signed-out pricing renders exactly three plans without dereferencing a missing account or reading account data', () => mounted(async (h, mount) => {
   h.switchUser(''); h.setRead(async () => { throw Error('Signed-out pricing must not request account data'); });
   const v = await mount(h.load('pages/Upgrade.tsx').default);
-  assert.match(text(v.toJSON()), /Sign in to choose your plan/); assert.equal(v.root.findAllByType('article').length, 3);
+  assert.match(text(v.toJSON()), /Sign in or create an account/); assert.equal(v.root.findAllByType('article').length, 3);
   assert.equal(v.root.findAllByProps({ 'aria-label': '2027 subscription management' }).length, 0); assert(!button(v, 'Continue with current access'));
+}));
+
+test('new accounts see the Pro offer without an existing membership label', () => mounted(async (h, mount) => {
+  const v = await mount(h.components.Subscription2027PlanCards, { currentTier: 'unsubscribed' });
+  assert.doesNotMatch(text(v.toJSON()), /read-only|Current membership/i);
+  assert.match(text(v.toJSON()), /14 days free/);
 }));

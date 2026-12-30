@@ -71,7 +71,7 @@ export function Subscription2027PlanCards({ initialInterval = 'month', currentTi
       <h2 className="of-plan-heading">Choose your plan</h2>
       {showTrial && <div className="py-2"><ProTrialOffer interval={interval} /></div>}
       <p className="text-sm text-[#475569]">Ad-free on all plans</p>
-      {currentTier && <p role="status" aria-label="Current membership" className="text-sm text-[#475569]">Current membership <strong className="ml-1 text-[#0F172A]">{subscription2027TierName(currentTier)}</strong></p>}
+      {currentTier && currentTier !== 'unsubscribed' && <p role="status" aria-label="Current membership" className="text-sm text-[#475569]">Current membership <strong className="ml-1 text-[#0F172A]">{subscription2027TierName(currentTier)}</strong></p>}
     </header>
     <div className="membership-plans membership-plans--compact">
       {displayPlans.map(plan => {

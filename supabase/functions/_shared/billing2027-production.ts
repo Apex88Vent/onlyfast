@@ -90,13 +90,40 @@ export function nativeBilling2027Handler(action: Action, env: Env, createClient:
       });
       if (!response.ok) throw new Error('PROVIDER_UNAVAILABLE');
       const body = await response.json();
-      if (body?.subscriber?.original_app_user_id !== userId) return json({ error: 'Provider ownership requires review' }, 409);
+      const original = body?.subscriber?.original_app_user_id;
+      const anonymous = typeof original === 'string' && /^\$RCAnonymousID:[a-f0-9]{32}$/i.test(original);
+      const review = () => json({ error: 'Provider ownership requires review' }, 409);
+      if (original !== userId && !anonymous) return review();
+      if (anonymous && event && (event.app_user_id !== userId || event.original_app_user_id !== original ||
+          !Array.isArray(event.aliases) || !event.aliases.includes(userId) ||
+          event.aliases.some((id: unknown) => id !== userId && id !== original))) return review();
       const snapshot = await mapRevenueCat2027WithAppleOffer(body, rows, Date.now(), null, 'production', verifyOffer);
       let appleTrial: VerifiedSubscription | undefined;
+
+      // The authenticated lookup can confirm an empty account. It cannot establish
+      // ownership of a purchase made under an anonymous RevenueCat identity.
+      if (anonymous && !event) {
+        if (action !== 'sync') return review();
+        const actor = createClient(PRODUCTION_BILLING_URL, serviceKey, { ...clientOptions, global: { headers: { Authorization: authorization } } });
+        const status = await actor.rpc('get_onlyfast_2027_billing_status');
+        if (status.error || status.data?.user_id !== userId) throw new Error('STATUS_UNAVAILABLE');
+        const empty = Object.keys(body.subscriber.subscriptions).length === 0 &&
+          Object.keys(body.subscriber.entitlements).length === 0 &&
+          Object.keys(body.subscriber.non_subscriptions ?? {}).length === 0;
+        if (!empty && status.data.provider !== 'revenuecat') return review();
+        return json({ subscription: status.data });
+      }
 
       if (event) {
         const subscription = snapshot.subscriptions.find(s => s.registry_id === eventProduct.id &&
           s.transaction_id && s.transaction_id === String(event.transaction_id));
+        // Only an authenticated, single-account webhook matching the fetched
+        // transaction may establish a new binding. Keep receipt/lineage checks in SQL.
+        if (anonymous && (!subscription || !event.original_transaction_id || event.is_family_share ||
+            snapshot.subscriptions.some(s => s !== subscription && s.status !== 'expired' && s.status !== 'refunded'))) {
+          return !subscription && ['INITIAL_PURCHASE','RENEWAL'].includes(event.type)
+            ? json({ error: 'Awaiting provider transaction verification' }, 503) : review();
+        }
         if (subscription) {
           if (typeof event.original_transaction_id === 'string' && event.original_transaction_id) subscription.lineage_id = event.original_transaction_id;
           if (eventProduct.id === 'apple_pro_production' && event.type === 'INITIAL_PURCHASE' &&

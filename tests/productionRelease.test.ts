@@ -73,10 +73,10 @@ test('Tulsa homepage packaging preserves the approved application and rejects ch
   try {
     await mkdir(join(directory, 'assets'));
     await writeFile(join(directory, 'index.html'), homepage);
-    await writeFile(join(directory, 'assets/main-home.js'), 'OnlyFast Caution QcoWkmoIisI');
+    await writeFile(join(directory, 'assets/main-home.js'), 'OnlyFast Caution QcoWkmoIisI of_is_owner /owner-analytics');
     await assert.rejects(retainTulsaApp(directory, inventory, async () => new Response('unexpected')), /Unexpected live file/);
     await retainTulsaApp(directory, inventory, async url => new Response(files[new URL(url).pathname.slice(1)]));
-    assert.equal(await readFile(join(directory, 'app-shell.html'), 'utf8'), files['index.html']);
+    assert.equal(await readFile(join(directory, 'app-shell.html'), 'utf8'), homepage);
     assert.equal(await readFile(join(directory, 'public-home.html'), 'utf8'), homepage);
     await assert.rejects(readFile(join(directory, 'index.html')), { code: 'ENOENT' });
   } finally {

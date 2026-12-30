@@ -67,6 +67,7 @@ export async function reconcileNative2027(uid:string) {
   const session = await billingActionSession(uid);
   const r=await supabase.functions.invoke('billing-2027-sync',{body:{},headers:{Authorization:'Bearer '+session.access_token}});
   await verifySession(uid);
+  if(r.error?.context?.status === 409) throw new Error('Store account verification is incomplete. If you just subscribed, wait a moment and tap Verify store access. If this continues, contact support before trying another purchase.');
   if(r.error)throw new Error('The store subscription could not be verified. No new access was confirmed.');
   return verifyBilling2027Status(uid,r.data?.subscription);
 }

@@ -53,7 +53,7 @@ export function subscription2027Price(tier: Tier2027, interval: 'month' | 'year'
 /** Presentation only; original provider plans/SKUs and server permissions are unchanged. */
 export function subscription2027TierName(tier: string) {
   if (tier === 'team' || tier === 'teams') return PLANS_2027.find(plan => plan.tier === 'factory')!.displayName;
-  if (tier === 'unsubscribed') return 'Historical read-only';
+  if (tier === 'unsubscribed') return 'No active plan';
   if (tier === 'rookie') return 'Rookie transition';
   if (tier === 'admin') return 'Admin';
   return PLANS_2027.find(plan => plan.tier === tier)?.displayName || 'Access not verified';

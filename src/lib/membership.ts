@@ -405,7 +405,7 @@ const normCar = (v: string) => (v || '').trim().toLowerCase();
  * easy to unit test and call from the real save flow.
  */
 export function checkSavePermission(ctx: SavePermissionContext): SavePermission {
-  if (ctx.tier === 'unsubscribed') return { allowed: false, reason: 'subscription_read_only', upgradeText: 'Your account is read-only. Choose an active subscription to save changes.' };
+  if (ctx.tier === 'unsubscribed') return { allowed: false, reason: 'subscription_read_only', upgradeText: 'Choose a plan to save changes.' };
   const limits = tierLimits[ctx.tier];
 
   // --- Car-type lock (applies to every tier with a finite maxCars) ----------
