@@ -200,12 +200,18 @@ function signal(uid:string,stage:string) {
     void Promise.resolve(supabase.rpc('of_signup_signal',{expected_user:uid,stage})).catch(()=>{});
   }
 }
-export default function Subscription2027Plans({ userId, variant = 'plans', onContinue, onBack, showBrand = false }: {
-  userId?: string; variant?: 'plans' | 'account'; onContinue?: () => void | Promise<void>; onBack?: () => void; showBrand?: boolean;
+function verifiedSignup(account: Account, uid: string, at: number) {
+  const tier = billing2027TierAt(account.billing, at);
+  return account.billing.user_id === uid && hasBilling2027ProviderSubscription(account.billing, at) &&
+    tier !== 'unsubscribed' && account.access.tier === tier && !account.access.selection_required;
+}
+export default function Subscription2027Plans({ userId, variant = 'plans', onContinue, onBack, onboarding = false, showBrand = false }: {
+  userId?: string; variant?: 'plans' | 'account'; onContinue?: () => void | Promise<void>; onBack?: () => void; onboarding?: boolean; showBrand?: boolean;
 }) {
   const [loaded, setLoaded] = useState<{ userId: string; account: Account } | null>(null);
   const [error, setError] = useState(''), [busy, setBusy] = useState(false), [retry, setRetry] = useState(0), [now, setNow] = useState(Date.now());
   const [storeNotice, setStoreNotice] = useState('');
+  const autoAttempt = useRef<string | null>(null);
   const [storeFailed, setStoreFailed] = useState(false);
   const guard = useRef(new Billing2027RequestGuard()), pending = useRef<symbol | null>(null), owner = useRef(userId), clock = useRef(0), mounted = useRef(false);
   owner.current = userId;
@@ -222,6 +228,7 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
   const purchaseAvailable = nativeQa || (nativeRelease && release.purchase_ui);
   useEffect(() => {
     const requestGuard = guard.current;
+    autoAttempt.current = null;
     setLoaded(null); setError(''); setStoreNotice(''); setBusy(false); pending.current = null; mounted.current = true;
     let active = true;
     const refresh = async () => {
@@ -245,7 +252,7 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
     const timer = setInterval(() => setNow(Date.now() + clock.current), 1000);
     return () => { active = false; mounted.current = false; requestGuard.begin(null); auth.data.subscription.unsubscribe(); clearInterval(timer); window.removeEventListener('focus', focus); window.removeEventListener('membership-updated', focus); };
   }, [userId, retry]);
-  const run = async (action: 'claim' | 'continue' | 'class' | Native2027BillingAction, car?: string, selectedPackage?: Native2027PackageId) => {
+  const run = async (action: 'claim' | 'continue' | 'finishSignup' | 'class' | Native2027BillingAction, car?: string, selectedPackage?: Native2027PackageId) => {
     if (!userId || pending.current) return;
     const uid = userId, revision = guard.current.begin(uid);
     const operation = Symbol();
@@ -258,7 +265,21 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
         const { runNative2027Billing } = await loadNativeBilling();
         if (!guard.current.current(uid, revision)) return;
         if (action === 'purchase') signal(uid,'purchase');
-        const result = await runNative2027Billing(uid, action, selectedPackage);
+        let result = await runNative2027Billing(uid, action, selectedPackage);
+        // Retry verification only, never the store transaction. A canceled purchase
+        // and an empty restore are terminal and do not start this loop.
+        if (!guard.current.current(uid, revision)) return;
+        if (onboarding && result.pending) {
+          setStoreNotice('Waiting for store confirmation. We’ll check again automatically. You don’t need to purchase again.');
+          for (const delay of [1500, 3000, 5000]) {
+            await new Promise(resolve => setTimeout(resolve, delay));
+            if (!guard.current.current(uid, revision)) return;
+            try { result = await runNative2027Billing(uid, 'refresh'); }
+            catch { continue; }
+            if (!guard.current.current(uid, revision)) return;
+            if (!result.pending) break;
+          }
+        }
         if (!guard.current.current(uid, revision)) return;
         if (!result.verified) { setStoreNotice(result.message); return; }
         verifiedStoreNotice = result.message;
@@ -275,6 +296,10 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
           if (current.access.selection_required) throw new Error('Confirm your active car class before continuing.');
           if (billing2027TierAt(current.billing, Date.parse(current.billing.server_now)) === 'unsubscribed') {
             throw new Error('Choose a plan or restore your subscription to continue.');
+          }
+          if (action === 'finishSignup' && !verifiedSignup(current, uid, Date.parse(current.billing.server_now))) {
+            setLoaded({ userId: uid, account: current });
+            throw new Error('Membership changed. Refresh your subscription status to continue.');
           }
           signal(uid,'continue');
           await onContinue?.();
@@ -298,6 +323,15 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
   };
   const tier = account ? billing2027TierAt(account.billing, now) : undefined;
   const activeSubscription = account && (hasBilling2027ProviderSubscription(account.billing, now) || isActivePaidRow(account.legacy));
+  // Signup only. The same guarded continue action rechecks the signed-in
+  // account before saving the selected class, including after a cold start.
+  const readyToFinish = onboarding && variant === 'plans' && userId && onContinue && account &&
+    verifiedSignup(account, userId, now);
+  useEffect(() => {
+    if (!readyToFinish || !userId || busy || pending.current || autoAttempt.current === userId) return;
+    autoAttempt.current = userId;
+    void run('finishSignup');
+  }, [readyToFinish, userId, busy, run]);
   const originalStore = account?.billing.provider ? account.billing.store
     : account?.legacy?.subscription_source === 'revenuecat' ? account.legacy.revenuecat_store : null;
   const manageUrl = originalStore ? nativeSubscriptionManagementUrl(null, originalStore) : null;
@@ -319,6 +353,9 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
       <div>{checkSubscription('Verify store access')}</div>
     </details>
   </div> : undefined;
+  if (readyToFinish && (busy || autoAttempt.current !== userId)) {
+    return <p role="status" className="p-6 text-center font-semibold">Membership confirmed. Opening your dashboard…</p>;
+  }
   return <div className={`min-w-0 space-y-4 text-[#1A1B23]${variant === 'plans' ? ' mx-auto max-w-5xl' : ''}`}>
     {(showBrand || onBack) && <div className="relative flex min-h-11 items-center justify-center px-12">
       {onBack && <button type="button" className="membership-back !top-0" disabled={busy} onClick={onBack} aria-label="Go back"><ChevronLeft size={20} aria-hidden="true" /></button>}

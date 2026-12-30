@@ -402,3 +402,86 @@ test('new accounts see the Pro offer without an existing membership label', () =
   assert.doesNotMatch(text(v.toJSON()), /read-only|Current membership/i);
   assert.match(text(v.toJSON()), /14 days free/);
 }));
+
+function paidSignup(h: ReturnType<typeof harness>, store = 'app_store') {
+  h.bundle = { ...h.bundle, billing: { ...base, tier:'pro', provider:'revenuecat', store,
+    status:'trialing', expires_at:'2027-02-08T20:00:00Z', trial_ends_at:'2027-02-08T20:00:00Z' },
+    access:{ ...h.bundle.access, tier:'pro', active_class:null } };
+}
+function newSignup(h: ReturnType<typeof harness>) {
+  h.native = true; h.nativeQa = true;
+  h.bundle = { ...h.bundle, billing:{ ...base, tier:'unsubscribed' },
+    access:{ ...h.bundle.access, tier:'unsubscribed', active_class:null } };
+}
+const resumeProps = {userId:uid,initialStep:'plan',initialDiscipline:'dirt_oval',initialClass:'Dwarf Cars'};
+for (const store of ['app_store','play_store']) {
+  test(store+' trial opens dashboard once without a second tap', () => mounted(async (h,mount)=>{
+    newSignup(h);
+    h.setStoreAction(async (_id,action,identifier)=>{
+      h.calls.push(action+':'+identifier); paidSignup(h,store); return {verified:true,message:'verified'};
+    });
+    const v=await mount(h.load('components/OnboardingFlow.tsx').default, {...resumeProps,onComplete:(car:string)=>h.calls.push('landing:'+car)});
+    await act(async()=>button(v,'Annual $60/year').props.onClick());
+    await act(async()=>button(v,'Continue with Pro').props.onClick());
+    await act(async()=>window.dispatchEvent(new Event('focus')));
+    assert.deepEqual(h.calls,['purchase:$rc_annual','membership-read','landing:Dwarf Cars']);
+  }));
+}
+test('reopening signup completes an existing trial with no store call',()=>mounted(async(h,mount)=>{
+  paidSignup(h);
+  await mount(h.load('components/OnboardingFlow.tsx').default,{...resumeProps,onComplete:(car:string)=>h.calls.push(car)});
+  assert.deepEqual(h.calls,['Dwarf Cars']);
+}));
+test('pending signup checks status again and never purchases twice',()=>mounted(async(h,mount)=>{
+  newSignup(h);
+  h.setStoreAction(async (_id,action)=>{
+    h.calls.push(action);
+    if(action==='purchase')return {verified:false,pending:true,message:'Waiting'};
+    paidSignup(h);return {verified:true,message:'verified'};
+  });
+  const v=await mount(h.components.default,{userId:uid,onboarding:true,onContinue:()=>h.calls.push('done')});
+  await act(async()=>button(v,'Select Pro').props.onClick());
+  await act(async()=>button(v,'Continue with Pro').props.onClick());
+  assert.match(text(v.toJSON()),/check again automatically/);
+  await act(async()=>{await new Promise(resolve=>setTimeout(resolve,1700));});
+  assert.deepEqual(h.calls,['purchase','refresh','membership-read','done']);
+}));
+test('cancel leaves signup open, with no automatic continuation',()=>mounted(async(h,mount)=>{
+  newSignup(h);
+  h.setStoreAction(async (_id,action)=>{h.calls.push(action);return {verified:false,message:'Canceled'};});
+  const v=await mount(h.components.default,{userId:uid,onboarding:true,onContinue:()=>h.calls.push('done')});
+  await act(async()=>button(v,'Select Pro').props.onClick());
+  await act(async()=>button(v,'Continue with Pro').props.onClick());
+  assert.deepEqual(h.calls,['purchase']);assert.match(text(v.toJSON()),/Canceled/);
+}));
+test('required class choice blocks automatic completion',()=>mounted(async(h,mount)=>{
+  paidSignup(h);h.bundle.access.selection_required=true;
+  await mount(h.components.default,{userId:uid,onboarding:true,onContinue:()=>h.calls.push('done')});
+  assert.deepEqual(h.calls,[]);
+}));
+test('signup failure allows manual retry without repeat purchase',()=>mounted(async(h,mount)=>{
+  paidSignup(h);
+  const v=await mount(h.components.default,{userId:uid,onboarding:true,onContinue:()=>{h.calls.push('done'); if(h.calls.length===1)throw Error('Save failed');}});
+  assert.deepEqual(h.calls,['done']);
+  await act(async()=>button(v,'Continue with current access').props.onClick());
+  assert.deepEqual(h.calls,['done','done']);
+}));
+
+test('signup rechecks current access before completing and rejects a revoked trial',()=>mounted(async(h,mount)=>{
+  paidSignup(h);
+  const snapshot=structuredClone(h.bundle);
+  newSignup(h);
+  let calls=0;
+  h.setRead(async()=>++calls===1?snapshot:h.bundle);
+  await mount(h.components.default,{userId:uid,onboarding:true,onContinue:()=>h.calls.push('done')});
+  assert.equal(calls,2);
+  assert.deepEqual(h.calls,[]);
+}));
+test('sign-out during final membership check cancels navigation',()=>mounted(async(h,mount)=>{
+  paidSignup(h);
+  let reads=0;
+  h.setRead(async()=>{if(++reads===2)h.switchUser('');return h.bundle;});
+  await mount(h.components.default,{userId:uid,onboarding:true,onContinue:()=>h.calls.push('done')});
+  assert.equal(reads,2);
+  assert.deepEqual(h.calls,[]);
+}));

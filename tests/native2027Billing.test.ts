@@ -128,7 +128,10 @@ test('cancel and known store failure release the lock without syncing; pending w
   assert.match((await local.run('purchase')).message, /pending/);
   assert.equal(local.markers.size, 1);
   assert.match((await local.run('purchase')).message, /awaiting server/);
-  assert.match((await local.run('refresh')).message, /awaiting server/);
+  const delayed = await local.run('refresh');
+  assert.match(delayed.message, /awaiting server/);
+  assert.equal(delayed.pending,true);
+  assert.equal(delayed.verified,false);
   local.setReconcile(async () => paid);
   assert.equal((await local.run('refresh')).verified, true);
   assert.equal(local.markers.size, 0);

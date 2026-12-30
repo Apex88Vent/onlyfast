@@ -83,7 +83,7 @@ const PlanSelection: React.FC<PlanSelectionProps> = ({ onComplete, onBack, userI
 export default function AuthorizedPlanSelection(props: PlanSelectionProps) {
   const release = useRelease2027Controls(props.userId ?? null);
   if (import.meta.env.ONLYFAST_2027_RELEASE || import.meta.env.ONLYFAST_2027_PREVIEW || (props.onboarding ? release.onboarding : release.offering_selection)) return <section className="membership-selection">
-    <Subscription2027Plans key={props.userId} userId={props.userId} onContinue={props.userId ? props.onComplete : undefined} onBack={props.onBack} showBrand={!props.onboarding} />
+    <Subscription2027Plans key={props.userId} onboarding={props.onboarding} userId={props.userId} onContinue={props.userId ? props.onComplete : undefined} onBack={props.onBack} showBrand={!props.onboarding} />
   </section>;
   const selection = <TestSubscriptionGate key={props.userId} userId={props.userId} onContinue={props.onComplete} onBack={props.onBack} showBrand={!props.onboarding}>
     <PlanSelection {...props} />

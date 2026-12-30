@@ -11,7 +11,7 @@ import { reconcileNative2027, requireProductionStoreAction, type Billing2027Stat
 // offering ID. The legacy monthly package overlaps, so require the full set.
 const packages = Object.values(NATIVE_2027_PACKAGE_IDS);
 export type Native2027BillingAction = 'purchase' | 'restore' | 'refresh';
-type Result = { message: string; verified: boolean };
+type Result = { message: string; verified: boolean; pending?: boolean };
 let inFlight = false;
 
 const pendingKey = (uid: string) => import.meta.env.ONLYFAST_2027_RELEASE
@@ -43,7 +43,8 @@ export async function runNative2027Billing(uid: string, action: Native2027Billin
       localStorage.removeItem(pendingKey(uid));
       return { message: 'OnlyFast verified your store membership.', verified: true };
     }
-    return { message: native2027BillingPending(uid) ? waiting : 'OnlyFast found no active store subscription for this account.', verified: true };
+    if (native2027BillingPending(uid)) return { message: waiting, verified: false, pending: true };
+    return { message: 'OnlyFast found no active store subscription for this account.', verified: true };
   };
 
   try {
@@ -62,7 +63,7 @@ export async function runNative2027Billing(uid: string, action: Native2027Billin
     if (action === 'refresh') return confirm(await reconcile());
     if (action === 'purchase') {
       if (!selectedPackage || !packages.includes(selectedPackage)) throw new Error('Select an available plan before continuing.');
-      if (native2027BillingPending(uid)) return { message: waiting, verified: false };
+      if (native2027BillingPending(uid)) return { message: waiting, verified: false, pending: true };
     }
     const prior = await reconcile();
     if (action === 'purchase' && (hasBilling2027ProviderSubscription(prior) || isActivePaidRow(await fetchUserSubscription(uid)))) {
@@ -90,7 +91,7 @@ export async function runNative2027Billing(uid: string, action: Native2027Billin
     } catch (error) {
       assertAccount();
       if (error instanceof NativePurchaseError) {
-        if (error.pending) return { message: `The store payment is pending. ${waiting}`, verified: false };
+        if (error.pending) return { message: `The store payment is pending. ${waiting}`, verified: false, pending: true };
         if (action === 'purchase') localStorage.removeItem(pendingKey(uid));
         if (error.cancelled) return { message: 'Store action canceled.', verified: false };
       }
@@ -98,7 +99,7 @@ export async function runNative2027Billing(uid: string, action: Native2027Billin
     }
 
     try { return confirm(await reconcile()); }
-    catch { assertAccount(); return { message: waiting, verified: false }; }
+    catch { assertAccount(); return { message: waiting, verified: false, pending: true }; }
   } finally {
     stop?.();
     inFlight = false;
