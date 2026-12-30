@@ -1,3 +1,4 @@
+import CheckoutDiagnostics from '@/components/CheckoutDiagnostics';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
@@ -10,7 +11,7 @@ type Report = {
  paid:number; trials:number; starts:number; converted:number; nonrenewing:number;
  monthly:number|null; unknown:number; plans:Counts; stores:Counts; events:Counts;
 };
-const tabs=['Overview','Marketing','App usage','Revenue','Tulsa','Signups'];
+const tabs=['Overview','Marketing','App usage','Revenue','Tulsa','Signups','Checkout'];
 const pacific = () => new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Los_Angeles'}).format(new Date());
 function shift(date:string,n:number) {
  const d=new Date(date+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10);
@@ -21,7 +22,7 @@ function Rows({title,values}:{title:string;values:Counts}) {
  return <section className={panel}><h2 className="font-bold mb-3">{title}</h2>
  {!rows.length && <p className="text-slate-400">No recorded activity</p>}
  {rows.map(([name,n])=><div className="mb-3" key={name}>
- <div className="flex justify-between gap-3 text-sm"><span className="capitalize break-all">{name.toLowerCase().replaceAll('_',' ')}</span><strong>{n}</strong></div>
+ <div className="flex justify-between gap-3 text-sm"><span className="capitalize break-all">{name.toLowerCase().replace(/_/g,' ')}</span><strong>{n}</strong></div>
  <div className="mt-1 h-1 rounded bg-slate-700"><div className="h-full rounded bg-sky-400" style={{width:100*n/Math.max(1,rows[0][1])+'%'}} /></div>
  </div>)}</section>;
 }
@@ -93,6 +94,7 @@ export default function OwnerAnalytics() {
  {tab===3 && <><Cards items={{'Trial starts':d.starts,'Converted in period':d.converted,'Conversion':d.starts?Math.round(100*d.converted/d.starts)+'%':'—','Billing issues':d.events?.BILLING_ISSUE||0}}/>
  <p className="text-xs text-slate-400">Conversions count trial starts with a paid record in the same window. Recent trials may still convert. Cancellations include billing failures.</p>
  <Rows title="Paid plans now" values={d.plans}/><Rows title="Paid by store now" values={d.stores}/><Rows title="RevenueCat events" values={d.events}/></>}
+ {tab===6 && <CheckoutDiagnostics key={key} start={start} end={end}/>}
  {tab===5 && d.funnel && <>
  <h2 className="font-bold">Accounts created in range · progress through now</h2>
  <Cards items={Object.fromEntries(['Registered','Reached plan step','Completed onboarding','Rookie eligible'].map(k=>[k,d.funnel[k]]))}/>

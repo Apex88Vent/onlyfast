@@ -50,8 +50,8 @@ function harness(supportsDirectPurchase = true) {
   const storage = { getItem: (key: string) => markers.get(key), setItem: (key: string, value: string) => markers.set(key, value), removeItem: (key: string) => markers.delete(key) };
   new Function('require', 'exports', 'localStorage', source)((key: string) => modules[key], exports, storage);
   return {
-    run: (action: 'purchase' | 'restore' | 'refresh', identifier: Native2027PackageId = '$rc_monthly') =>
-      exports.runNative2027Billing(uid, action, action === 'purchase' ? identifier : undefined), calls, markers,
+    run: (action: 'purchase' | 'restore' | 'refresh', identifier: Native2027PackageId = '$rc_monthly', observer?: (s:string)=>void) =>
+      exports.runNative2027Billing(uid, action, action === 'purchase' ? identifier : undefined, observer), calls, markers,
     setAvailable: (value: boolean) => { available = value; },
     setPackages: (value: string[]) => { identifiers = value; },
     setLegacyPaid: () => { legacyPaid = true; },
@@ -233,4 +233,26 @@ test('QA build config rejects production, agency, ordinary origins and wrong nat
       if (value === undefined) delete process.env[key]; else process.env[key] = value;
     }
   }
+});
+
+test('throwing diagnostics never interrupt purchase, change the selected package or retry a charge', async () => {
+  const local = harness();
+  let reads=0;
+  local.setReconcile(async()=>++reads===1?empty:paid);
+  const stages:string[]=[];
+  const r=await local.run('purchase','$rc_annual',s=>{ stages.push(s); throw Error('diagnostics failed'); });
+  assert.equal(r.verified,true);
+  assert.deepEqual(local.calls.filter(x=>x.startsWith('purchase:')),['purchase:$rc_annual']);
+  assert.equal(reads,2);
+  assert(stages.includes('paywall-request'));
+});
+test('post-store verification failure stays pending with a broken observer', async () => {
+  const local = harness();
+  let reads=0;
+  local.setReconcile(async()=>{ if (++reads===1) return empty; throw Error('offline'); });
+  const stages:string[]=[];
+  const r=await local.run('purchase','$rc_monthly',s=>{ stages.push(s); throw Error('offline'); });
+  assert(r.pending);
+  assert.equal(stages.at(-1),'verification-error');
+  assert.equal(local.calls.filter(x=>x.startsWith('purchase:')).length,1);
 });

@@ -1,3 +1,4 @@
+import { observeCheckout, plansEvent } from '@/lib/checkoutDiagnostics';
 import { tulsaCode, tulsaAppleUrl, tulsaOpen } from '@/lib/tulsa2027';
 import ProTrialOffer from '@/components/ProTrialOffer';
 import { analyticsEnabledInBuild, getAnalyticsConsent } from '@/lib/analytics';
@@ -74,13 +75,16 @@ function GooglePlayPromo() {
   </section>;
 }
 
-export function Subscription2027PlanCards({ initialInterval = 'month', currentTier, onPurchase, busy = false, nativeQa = false, storeAction, restoreAction, recovery, planChanges, promo, checkoutPromo }: {
+export function Subscription2027PlanCards({ initialInterval = 'month', currentTier, onPurchase, busy = false, nativeQa = false, storeAction, restoreAction, recovery, planChanges, promo, checkoutPromo, diagnosticUser }: {
   initialInterval?: 'month' | 'year'; currentTier?: string; storeAction?: React.ReactNode;
   onPurchase?: (identifier: Native2027PackageId) => void; busy?: boolean; nativeQa?: boolean;
-  checkoutPromo?: React.ReactNode; promo?: React.ReactNode; restoreAction?: React.ReactNode; recovery?: React.ReactNode; planChanges?: React.ReactNode;
+  diagnosticUser?: string; checkoutPromo?: React.ReactNode; promo?: React.ReactNode; restoreAction?: React.ReactNode; recovery?: React.ReactNode; planChanges?: React.ReactNode;
 }) {
   const [interval, setInterval] = useState(initialInterval);
   const [selection, setSelection] = useState<Tier2027 | null>(null);
+  useEffect(() => {
+    if (selection && diagnosticUser) plansEvent(diagnosticUser, 'select', native2027PackageId(selection, interval));
+  }, [diagnosticUser, selection, interval]);
   const showTrial = !storeAction && (!currentTier || currentTier === 'unsubscribed' || currentTier === 'rookie');
   const selectable = !!onPurchase || !!storeAction;
   const selectInterval = (value: 'month' | 'year') => {
@@ -244,7 +248,10 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
   const nativeRelease = import.meta.env.ONLYFAST_2027_RELEASE && nativePurchasesEnabled && isMedianUserAgent(navigator.userAgent) && release.offering_selection;
   const restoreAvailable = nativeQa || nativeRelease;
   useEffect(()=>{
-    if (variant==='plans' && userId && account) signal(userId,'plans');
+    if (variant==='plans' && userId && account) {
+      signal(userId,'plans');
+      plansEvent(userId,'view');
+    }
   },[variant,userId,!!account]);
   const purchaseAvailable = nativeQa || (nativeRelease && release.purchase_ui);
   useEffect(() => {
@@ -261,7 +268,7 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
         clock.current = Date.parse(next.billing.server_now) - Date.now();
         setNow(Date.now() + clock.current); setLoaded({ userId, account: next }); setError('');
       } catch (reason) {
-        if (active && guard.current.current(userId, revision)) { setLoaded(null); setError(reason instanceof Error ? reason.message : 'Subscription status is unavailable.'); }
+        if (active && guard.current.current(userId, revision)) { if (variant === 'plans') plansEvent(userId,'plans_error'); setLoaded(null); setError(reason instanceof Error ? reason.message : 'Subscription status is unavailable.'); }
       }
     };
     void refresh();
@@ -279,6 +286,7 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
     const operation = Symbol();
     pending.current = operation; setBusy(true); setError(''); setStoreNotice(''); setStoreFailed(false);
     const storeAction = action === 'purchase' || action === 'restore' || action === 'refresh';
+    const checkout = action === 'purchase' ? observeCheckout(uid, selectedPackage) : undefined;
     let verifiedStoreNotice = '';
     try {
       if (storeAction) {
@@ -286,7 +294,8 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
             (action === 'purchase' ? !purchaseAvailable : !restoreAvailable)) throw new Error('Store subscriptions are unavailable in this environment.');
         if (!guard.current.current(uid, revision)) return;
         if (action === 'purchase') signal(uid,'purchase');
-        let result = await runNative2027Billing(uid, action, selectedPackage);
+        let result = await runNative2027Billing(uid, action, selectedPackage, checkout?.observe);
+        checkout?.returned(result);
         // Retry verification only, never the store transaction. A canceled purchase
         // and an empty restore are terminal and do not start this loop.
         if (!guard.current.current(uid, revision)) return;
@@ -334,6 +343,7 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
       await syncMembershipFromSubscription();
       if (verifiedStoreNotice && guard.current.current(uid, revision)) setStoreNotice(verifiedStoreNotice);
     } catch (reason) {
+      checkout?.failed(reason);
       if (guard.current.current(uid, revision)) {
         const message = reason instanceof Error ? reason.message : 'The action could not be confirmed. Please try again.';
         if (storeAction) { setStoreFailed(true); setStoreNotice(message); }
@@ -405,6 +415,7 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
     {userId && !account && !error && <p role="status" className="text-sm">Checking your membership…</p>}
     {error && <div role="alert" className="space-y-2 rounded-xl border border-red-200 bg-white p-4"><p>{error}</p><button type="button" className={actionClass} disabled={busy} onClick={() => setRetry(value => value + 1)}>Refresh subscription status</button></div>}
     {variant === 'plans' && <Subscription2027PlanCards currentTier={tier}
+      diagnosticUser={purchaseAvailable && account && !activeSubscription ? userId : undefined}
       checkoutPromo={platform === 'android' && promo ? <GooglePlayPromo /> : null}
       busy={busy} nativeQa={nativeQa} promo={promo} storeAction={managementAction}
       onPurchase={purchaseAvailable && account && !activeSubscription ? identifier => void run('purchase', undefined, identifier) : undefined}

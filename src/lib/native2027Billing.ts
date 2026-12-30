@@ -18,7 +18,8 @@ function native2027BillingPending(uid: string) {
   catch { return true; }
 }
 
-export async function runNative2027Billing(uid: string, action: Native2027BillingAction, selectedPackage?: Native2027PackageId): Promise<Result> {
+export async function runNative2027Billing(uid: string, action: Native2027BillingAction, selectedPackage?: Native2027PackageId,
+  observe?: (stage: import('./nativePurchaseController').NativePaywallStage | 'verification-error') => void): Promise<Result> {
   // Median does not report the offering ID. Require the complete package set.
   const packages = Object.values(NATIVE_2027_PACKAGE_IDS);
   const production = import.meta.env.ONLYFAST_2027_RELEASE === true && nativePurchasesEnabled && isMedianUserAgent(navigator.userAgent);
@@ -85,7 +86,8 @@ export async function runNative2027Billing(uid: string, action: Native2027Billin
         await beforeStoreAction();
         await nativePurchases.run(uid, action);
       } else {
-        await nativePurchases.run(uid, action, { packages, selectedPackage, beforeStoreAction });
+        await nativePurchases.run(uid, action, { packages, selectedPackage, beforeStoreAction },
+          observe && (stage => { try { observe(stage); } catch { /* Diagnostics cannot stop a purchase. */ } }));
       }
     } catch (error) {
       assertAccount();
@@ -98,7 +100,11 @@ export async function runNative2027Billing(uid: string, action: Native2027Billin
     }
 
     try { return confirm(await reconcile()); }
-    catch { assertAccount(); return { message: waiting, verified: false, pending: true }; }
+    catch {
+      assertAccount();
+      try { observe?.('verification-error'); } catch { /* Keep pending result. */ }
+      return { message: waiting, verified: false, pending: true };
+    }
   } finally {
     stop?.();
     inFlight = false;
