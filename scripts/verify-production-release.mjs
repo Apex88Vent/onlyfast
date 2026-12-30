@@ -32,6 +32,10 @@ export function verifyReleaseOutput(output, release2027 = false) {
     if (entry.type === 'chunk') {
       for (const id of Object.keys(entry.modules)) {
         assert.ok(!forbiddenModules.test(id.replaceAll('\\', '/')), `Non-release module: ${path.basename(id)}`);
+        if (release2027 && /\/native2027Billing\.ts$/.test(id.replaceAll('\\', '/'))) {
+          assert.ok(Object.keys(entry.modules).some(file => file.replaceAll('\\', '/').endsWith('/Subscription2027Plans.tsx')),
+            'Keep store billing in the plan screen bundle so open sessions survive deploys');
+        }
         assert.ok(release2027 || !/\/native2027Billing\.[jt]s$/.test(id.replaceAll('\\', '/')), `Non-release module: ${path.basename(id)}`);
       }
     }

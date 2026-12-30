@@ -7,9 +7,6 @@ import { hasBilling2027ProviderSubscription } from './billing2027State';
 import { NATIVE_2027_PACKAGE_IDS, type Native2027PackageId } from './subscription2027Catalog';
 import { reconcileNative2027, requireProductionStoreAction, type Billing2027Status } from './subscription2027Billing';
 
-// Median returns the packages of the customer's current offering, without its
-// offering ID. The legacy monthly package overlaps, so require the full set.
-const packages = Object.values(NATIVE_2027_PACKAGE_IDS);
 export type Native2027BillingAction = 'purchase' | 'restore' | 'refresh';
 type Result = { message: string; verified: boolean; pending?: boolean };
 let inFlight = false;
@@ -22,6 +19,8 @@ function native2027BillingPending(uid: string) {
 }
 
 export async function runNative2027Billing(uid: string, action: Native2027BillingAction, selectedPackage?: Native2027PackageId): Promise<Result> {
+  // Median does not report the offering ID. Require the complete package set.
+  const packages = Object.values(NATIVE_2027_PACKAGE_IDS);
   const production = import.meta.env.ONLYFAST_2027_RELEASE === true && nativePurchasesEnabled && isMedianUserAgent(navigator.userAgent);
   if (!production && !isNative2027BillingQa()) throw new Error('Open the signed OnlyFast 2027 app.');
   if (inFlight) throw new Error('A store request is already in progress.');

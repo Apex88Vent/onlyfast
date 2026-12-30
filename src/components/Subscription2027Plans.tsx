@@ -10,7 +10,7 @@ import { isActivePaidRow, syncMembershipFromSubscription, type UserSubscriptionR
 import { supabase, supabaseUrl } from '@/lib/supabase';
 import { isNativeApp } from '@/lib/paymentVisibility';
 import { isNative2027QaContext, nativeSubscriptionManagementUrl } from '@/lib/nativeEnvironment';
-import type { Native2027BillingAction } from '@/lib/native2027Billing';
+import { runNative2027Billing, type Native2027BillingAction } from '@/lib/native2027Billing';
 import { useRelease2027Controls } from '@/hooks/useRelease2027Controls';
 import { nativePurchasesEnabled } from '@/lib/nativePurchases';
 import { isMedianUserAgent, nativePlatform } from '@/lib/nativeEnvironment';
@@ -218,7 +218,6 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
   const guard = useRef(new Billing2027RequestGuard()), pending = useRef<symbol | null>(null), owner = useRef(userId), clock = useRef(0), mounted = useRef(false);
   owner.current = userId;
   const account = loaded && loaded.userId === userId ? loaded.account : null;
-  const loadNativeBilling = import.meta.env.ONLYFAST_2027_RELEASE || import.meta.env.ONLYFAST_2027_NATIVE_QA_PLATFORM ? () => import('@/lib/native2027Billing') : null;
   const nativeQa = !!import.meta.env.ONLYFAST_2027_NATIVE_QA_PLATFORM && isNative2027QaContext(import.meta.env.ONLYFAST_2027_NATIVE_QA_PLATFORM,
     import.meta.env.ONLYFAST_2027_NATIVE_QA_ORIGIN, supabaseUrl);
   const release = useRelease2027Controls(userId ?? null);
@@ -263,8 +262,8 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
     let verifiedStoreNotice = '';
     try {
       if (storeAction) {
-        if (!loadNativeBilling || (action === 'purchase' ? !purchaseAvailable : !restoreAvailable)) throw new Error('Store subscriptions are unavailable in this environment.');
-        const { runNative2027Billing } = await loadNativeBilling();
+        if (!(import.meta.env.ONLYFAST_2027_RELEASE || import.meta.env.ONLYFAST_2027_NATIVE_QA_PLATFORM) ||
+            (action === 'purchase' ? !purchaseAvailable : !restoreAvailable)) throw new Error('Store subscriptions are unavailable in this environment.');
         if (!guard.current.current(uid, revision)) return;
         if (action === 'purchase') signal(uid,'purchase');
         let result = await runNative2027Billing(uid, action, selectedPackage);

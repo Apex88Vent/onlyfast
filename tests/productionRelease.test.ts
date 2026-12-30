@@ -24,9 +24,21 @@ test('production artifact check rejects reachable custom bridges, QA controls an
   assert.equal(verifyReleaseOutput([chunk('C:/onlyfast/src/lib/nativePurchaseController.ts')])[0].sha256.length, 64);
 });
 
-test('production sources contain both archived dashboard graphs with their original bytes', async () => {
+test('checkout must ship with the plan screen in production', () => {
+  const billing = chunk('src/lib/native2027Billing.ts');
+  assert.throws(() => verifyReleaseOutput([billing], true), /Keep store billing/);
+  assert.doesNotThrow(() => verifyReleaseOutput([{ ...billing, modules: {
+    ...billing.modules, 'src/components/Subscription2027Plans.tsx': {},
+  } }], true));
+});
+
+test('production sources retain both dashboards and earlier checkout modules with their original bytes', async () => {
   const manifest = JSON.parse(await readFile(new URL('../scripts/retained-web-assets.json', import.meta.url), 'utf8'));
-  assert(manifest.deployments.every(deployment => deployment.assets.some(asset => asset.startsWith('SetupDashboard-'))));
+  const assets = manifest.deployments.flatMap((deployment: {assets: string[]}) => deployment.assets);
+  for (const name of ['SetupDashboard-BcH-Rr2W.js', 'SetupDashboard-8rxrSZ1w.js',
+    'native2027Billing-DyQDF0pW.js', 'native2027Billing-CrFL1oSH.js', 'native2027Billing-BVu-Mdlg.js']) {
+    assert(assets.includes(name), name);
+  }
   assert.equal(await verifyRetainedWebAssets(fileURLToPath(new URL('../public', import.meta.url)), manifest), Object.keys(manifest.files).length);
 });
 
