@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 60">
+  <title>Try it free!</title>
+  <path d="M33 5H287Q298 5 292 15L273 49Q270 55 262 55H13Q2 55 8 45L25 10Q27 5 33 5Z" fill="#fff000" stroke="white" stroke-width="9"/>
+  <path d="M33 5H287Q298 5 292 15L273 49Q270 55 262 55H13Q2 55 8 45L25 10Q27 5 33 5Z" fill="#fff000" stroke="#081d34" stroke-width="4"/>
+  <g fill="#071c34">
+    <path d="M27 20L57 15L55 22H26ZM21 31L54 26L52 33H20ZM16 42L51 37L49 44H15Z"/>
+    <g transform="translate(62 13) skewX(-15) scale(.88 1)" fill-rule="evenodd">
+      <path d="M0 0H21V7H15V34H6V7H0Z"/>
+      <path transform="translate(23)" d="M0 0H14Q22 0 22 7V13Q22 18 17 19L23 34H14L9 21H8V34H0ZM8 7V14H12Q14 14 14 12V9Q14 7 12 7Z"/>
+      <path transform="translate(46)" d="M0 0H9L12 13L15 0H24L16 21V34H7V21Z"/>
+      <path d="M78 0H87V34H78Z"/>
+      <path transform="translate(90)" d="M0 0H21V7H15V34H6V7H0Z"/>
+      <path transform="translate(120)" d="M0 0H18V7H8V14H17V21H8V34H0Z"/>
+      <path transform="translate(140)" d="M0 0H14Q22 0 22 7V13Q22 18 17 19L23 34H14L9 21H8V34H0ZM8 7V14H12Q14 14 14 12V9Q14 7 12 7Z"/>
+      <path transform="translate(165)" d="M0 0H18V7H8V13H17V20H8V27H18V34H0Z"/>
+      <path transform="translate(185)" d="M0 0H18V7H8V13H17V20H8V27H18V34H0Z"/>
+      <path d="M206 0H215L214 24H207ZM206 26H214V34H206Z"/>
+    </g>
+    <path transform="translate(272 15) skewX(-27)" d="M0 0H8V8H0ZM-8 8H0V16H-8ZM0 16H8V24H0ZM-8 24H0V32H-8ZM-16 16H-8V24H-16Z"/>
+  </g>
+</svg>
