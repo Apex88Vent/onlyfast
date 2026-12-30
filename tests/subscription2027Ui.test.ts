@@ -499,6 +499,16 @@ for (const variant of ['plans','account']) {
     const v = await mount(h.components.default, {userId:uid, variant});
     assert.match(text(v.toJSON()),/Redeem code/);
     assert.doesNotMatch(text(v.toJSON()),/in the App Store/);
+    if (variant === 'plans') {
+      await act(async()=>v.root.findByProps({'data-plan':'pro'}).props.onClick());
+      const card = v.root.findByProps({'aria-label':'Google Play promo code'});
+      assert.match(text(card),/TULSA2027.*Redeem code/);
+      assert(button(v,'Copy code'));
+      assert(button(v,'Continue with Pro'));
+      assert.deepEqual(h.calls,[]);
+      await act(async()=>v.root.findAllByType('button').find((b:any)=>text(b).startsWith('Annual ')).props.onClick());
+      assert.equal(v.root.findAllByProps({'aria-label':'Google Play promo code'}).length,0);
+    }
     await act(async()=>button(v, 'Open Pro Monthly in Google Play').props.onClick());
     assert.deepEqual(h.calls,['purchase:$rc_monthly']);
     h.platform = 'ios';

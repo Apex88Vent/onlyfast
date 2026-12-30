@@ -54,10 +54,30 @@ const cardFeatures = {
   ],
 };
 
-export function Subscription2027PlanCards({ initialInterval = 'month', currentTier, onPurchase, busy = false, nativeQa = false, storeAction, restoreAction, recovery, planChanges, promo }: {
+function GooglePlayPromo() {
+  const [label, setLabel] = useState('Copy code');
+  async function copyCode() {
+    try {
+      await navigator.clipboard.writeText(tulsaCode);
+      setLabel('Copied');
+    } catch {
+      setLabel('Hold code to copy');
+    }
+  }
+  return <section aria-label="Google Play promo code" className="rounded-xl border border-[#91C9DE] bg-[#EFF9FF] px-3 pb-3 text-sm text-[#0C243B]">
+    <div className="flex flex-wrap items-center justify-center gap-x-3">
+      <strong className="select-all text-lg">{tulsaCode}</strong>
+      <button type="button" onClick={copyCode} className="min-h-11 font-bold text-[#005979] underline" aria-live="polite">{label}</button>
+    </div>
+    <p>Tap <strong>Continue with Pro</strong>, then your Google Play payment method → <strong>Redeem code</strong>.</p>
+    <p className="mt-1 font-semibold">Check for 30 days free before subscribing.</p>
+  </section>;
+}
+
+export function Subscription2027PlanCards({ initialInterval = 'month', currentTier, onPurchase, busy = false, nativeQa = false, storeAction, restoreAction, recovery, planChanges, promo, checkoutPromo }: {
   initialInterval?: 'month' | 'year'; currentTier?: string; storeAction?: React.ReactNode;
   onPurchase?: (identifier: Native2027PackageId) => void; busy?: boolean; nativeQa?: boolean;
-  promo?: React.ReactNode; restoreAction?: React.ReactNode; recovery?: React.ReactNode; planChanges?: React.ReactNode;
+  checkoutPromo?: React.ReactNode; promo?: React.ReactNode; restoreAction?: React.ReactNode; recovery?: React.ReactNode; planChanges?: React.ReactNode;
 }) {
   const [interval, setInterval] = useState(initialInterval);
   const [selection, setSelection] = useState<Tier2027 | null>(null);
@@ -104,7 +124,7 @@ export function Subscription2027PlanCards({ initialInterval = 'month', currentTi
     </div>
     <div className="mx-auto flex max-w-sm flex-col gap-2 text-center">
       {storeAction ?? (onPurchase ? <>
-        {selection === 'pro' && showTrial && <ProTrialOffer interval={interval} />}
+        {selection === 'pro' && (interval === 'month' && checkoutPromo ? checkoutPromo : showTrial && <ProTrialOffer interval={interval} />)}
         {selection && <p className="text-sm text-[#475569]">{subscription2027TierName(selection)} · {subscription2027Price(selection, selection === 'pro' ? interval : 'month')}</p>}
         <button type="button" data-plan-action className="membership-cta !bg-[#007DAE] !text-white disabled:opacity-60"
           disabled={busy || !selection} onClick={() => { if (selection) onPurchase(native2027PackageId(selection, interval)); }}>{busy ? 'Working…' : selection === 'pro' ? 'Continue with Pro' : 'Continue'}</button>
@@ -385,6 +405,7 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
     {userId && !account && !error && <p role="status" className="text-sm">Checking your membership…</p>}
     {error && <div role="alert" className="space-y-2 rounded-xl border border-red-200 bg-white p-4"><p>{error}</p><button type="button" className={actionClass} disabled={busy} onClick={() => setRetry(value => value + 1)}>Refresh subscription status</button></div>}
     {variant === 'plans' && <Subscription2027PlanCards currentTier={tier}
+      checkoutPromo={platform === 'android' && promo ? <GooglePlayPromo /> : null}
       busy={busy} nativeQa={nativeQa} promo={promo} storeAction={managementAction}
       onPurchase={purchaseAvailable && account && !activeSubscription ? identifier => void run('purchase', undefined, identifier) : undefined}
       restoreAction={restoreAction} recovery={recovery}
