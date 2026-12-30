@@ -149,7 +149,10 @@ export function mapRevenueCat2027(body: any, rows: RegistryProduct[], now = Date
               !['SANDBOX_TRIAL_EVIDENCE_REQUIRED','UNVERIFIED_SANDBOX_TRIAL'].includes(error.message)) throw error;
           throw new AppleOfferVerificationRequired(error.message, offerPurchase);
         }
-      } else if (Date.parse(expiration)-Date.parse(lastPurchase) !== 14*DAY_MS) {
+      } else if (Math.abs(Date.parse(expiration) - Date.parse(lastPurchase) - 14 * DAY_MS) >
+          (environment === 'production' ? 60_000 : 0)) {
+        // Play can timestamp the start a few seconds after calculating expiry.
+        // Validate the term with bounded clock skew. Never recalculate the store expiry.
         if (offerPurchase) throw new AppleOfferVerificationRequired('UNEXPECTED_INTRODUCTORY_TRIAL_TERMS', offerPurchase);
         throw new Error('UNEXPECTED_INTRODUCTORY_TRIAL_TERMS');
       }
