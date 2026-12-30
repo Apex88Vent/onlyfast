@@ -1,11 +1,10 @@
+import { tulsaCode, tulsaOpen } from '../lib/tulsa2027';
 // Only the 2027 marketing review and release use this content.
 export const launchMarketing = {
   tulsa: {
     enabled: true,
-    code: 'Tulsa27',
-    // Apple offer reference TULSA2027 is not evidence of the customer-facing code.
-    // Confirm the public code, checkout and terms before publishing the offer.
-    offerVerified: false,
+    code: tulsaCode,
+    offerVerified: true,
   },
   video: {
     urlOrId: 'https://youtu.be/QcoWkmoIisI',
@@ -70,5 +69,5 @@ export function publishedDrivers(entries: Ambassador[]) {
 }
 
 export function tulsaOfferVisible(review: boolean, event = launchMarketing.tulsa) {
-  return event.enabled && !!event.code.trim() && (review || event.offerVerified);
+  return event.enabled && !!event.code.trim() && (review || (event.offerVerified && tulsaOpen(Date.now())));
 }

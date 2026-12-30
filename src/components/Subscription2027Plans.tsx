@@ -1,3 +1,4 @@
+import { tulsaCode, tulsaAppleUrl, tulsaOpen } from '@/lib/tulsa2027';
 import ProTrialOffer from '@/components/ProTrialOffer';
 import { analyticsEnabledInBuild, getAnalyticsConsent } from '@/lib/analytics';
 import React, { useEffect, useRef, useState } from 'react';
@@ -12,7 +13,7 @@ import { isNative2027QaContext, nativeSubscriptionManagementUrl } from '@/lib/na
 import type { Native2027BillingAction } from '@/lib/native2027Billing';
 import { useRelease2027Controls } from '@/hooks/useRelease2027Controls';
 import { nativePurchasesEnabled } from '@/lib/nativePurchases';
-import { isMedianUserAgent } from '@/lib/nativeEnvironment';
+import { isMedianUserAgent, nativePlatform } from '@/lib/nativeEnvironment';
 import { changeActiveClass } from '@/lib/activeClass';
 import { getDisciplineSetupClasses } from '@/lib/setupLibraryAccess';
 import type { TestingAccountAccess } from '@/hooks/useTestingAccountAccess';
@@ -53,10 +54,10 @@ const cardFeatures = {
   ],
 };
 
-export function Subscription2027PlanCards({ initialInterval = 'month', currentTier, onPurchase, busy = false, nativeQa = false, storeAction, restoreAction, recovery, planChanges }: {
+export function Subscription2027PlanCards({ initialInterval = 'month', currentTier, onPurchase, busy = false, nativeQa = false, storeAction, restoreAction, recovery, planChanges, promo }: {
   initialInterval?: 'month' | 'year'; currentTier?: string; storeAction?: React.ReactNode;
   onPurchase?: (identifier: Native2027PackageId) => void; busy?: boolean; nativeQa?: boolean;
-  restoreAction?: React.ReactNode; recovery?: React.ReactNode; planChanges?: React.ReactNode;
+  promo?: React.ReactNode; restoreAction?: React.ReactNode; recovery?: React.ReactNode; planChanges?: React.ReactNode;
 }) {
   const [interval, setInterval] = useState(initialInterval);
   const [selection, setSelection] = useState<Tier2027 | null>(null);
@@ -69,6 +70,7 @@ export function Subscription2027PlanCards({ initialInterval = 'month', currentTi
   return <section aria-label="2027 subscription plans" className="space-y-4">
     <header className="space-y-1 text-center">
       <h2 className="of-plan-heading">Choose your plan</h2>
+      {promo}
       {showTrial && <div className="py-2"><ProTrialOffer interval={interval} /></div>}
       <p className="text-sm text-[#475569]">Ad-free on all plans</p>
       {currentTier && currentTier !== 'unsubscribed' && <p role="status" aria-label="Current membership" className="text-sm text-[#475569]">Current membership <strong className="ml-1 text-[#0F172A]">{subscription2027TierName(currentTier)}</strong></p>}
@@ -343,6 +345,26 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
   const restoreAction = account && (restoreAvailable || isNativeApp) ? <button type="button"
     className="min-h-11 w-full rounded-xl px-3 text-sm font-semibold text-[#007DAE] underline disabled:cursor-not-allowed disabled:opacity-60"
     disabled={busy || !restoreAvailable} onClick={() => void run('restore')}>Restore Purchases</button> : undefined;
+  const platform = purchaseAvailable ? nativePlatform(navigator.userAgent, navigator.maxTouchPoints) : null;
+  const promo = platform && account && !activeSubscription && tulsaOpen(now) ? (
+    <details className="mx-auto max-w-md rounded-xl border border-[#007DAE] bg-[#EFF9FF] px-4 text-left text-sm text-[#0C243B]">
+      <summary className="cursor-pointer py-3 text-center font-bold text-[#005979]">Have a promo code? · Tulsa Shootout</summary>
+      <div className="space-y-2 pb-3">
+        <p className="text-lg font-extrabold">Pro Monthly · {platform === 'ios' ? '1 month' : '30 days'} free</p>
+        <p>New subscribers only. Redeem <strong className="select-all">{tulsaCode}</strong> by Jan 31, 2027 while available. Then $7.99/month US unless canceled. Replaces the 2-week trial.</p>
+        {platform === 'android' ? <>
+          <p>Open Google Play below. Tap your payment method, choose <strong>Redeem code</strong> and enter <strong className="select-all">{tulsaCode}</strong>. Only subscribe if Google shows 30 days free.</p>
+          <button type="button" className={actionClass + ' w-full bg-white'} disabled={busy}
+            onClick={() => void run('purchase', undefined, '$rc_monthly')}>Open Pro Monthly in Google Play</button>
+        </> : <>
+          <p>Confirm the free month in the App Store. Return here and tap Restore Purchases to verify your access.</p>
+          {!busy && <a className={actionClass + ' block bg-white text-center'} href={tulsaAppleUrl} target="_blank" rel="noopener noreferrer">Redeem {tulsaCode} in the App Store</a>}
+          {restoreAction}
+        </>}
+        {storeNotice && <p role="status">{storeNotice}</p>}
+      </div>
+    </details>
+  ) : null;
   const checkSubscription = (label: string) => <button type="button"
     className="min-h-11 px-3 text-sm font-semibold text-[#007DAE] underline disabled:opacity-60"
     disabled={busy} onClick={() => void run('refresh')}>{label}</button>;
@@ -364,13 +386,14 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
     {userId && !account && !error && <p role="status" className="text-sm">Checking your membership…</p>}
     {error && <div role="alert" className="space-y-2 rounded-xl border border-red-200 bg-white p-4"><p>{error}</p><button type="button" className={actionClass} disabled={busy} onClick={() => setRetry(value => value + 1)}>Refresh subscription status</button></div>}
     {variant === 'plans' && <Subscription2027PlanCards currentTier={tier}
-      busy={busy} nativeQa={nativeQa} storeAction={managementAction}
+      busy={busy} nativeQa={nativeQa} promo={promo} storeAction={managementAction}
       onPurchase={purchaseAvailable && account && !activeSubscription ? identifier => void run('purchase', undefined, identifier) : undefined}
       restoreAction={restoreAction} recovery={recovery}
       planChanges={tier && <Subscription2027Changes key={userId + ':' + tier} tier={tier} />} />}
     {account && <>
       {variant === 'account' && <Subscription2027Management state={account.billing} serverNow={now} legacy={account.legacy}
         nativeContext={isNativeApp} storeActions={<>
+          {promo}
           {restoreAction}
           {restoreAvailable && <div className="text-center">
             {checkSubscription('Check subscription')}

@@ -14,9 +14,10 @@ for (const store of ['play_store','app_store'] as const) {
       store, product_id:sku, base_plan:google ? plan : '', interval, tier:'pro', entitlement:'OnlyFast Pro',
       legacy:false, enabled:true, intro_days:14, duration_verified:true,
     };
-    function check(offset:number) {
+    function check(offset:number, startTime = start, owner = "PURCHASED") {
+      const start = startTime;
       const expires_date = new Date(start + 14*day + offset).toISOString();
-      const sub = { store, is_sandbox:false, period_type:'trial', ownership_type:'PURCHASED',
+      const sub = { store, is_sandbox:false, period_type:'trial', ownership_type:owner,
         purchase_date:new Date(start).toISOString(), expires_date, store_transaction_id:'fixture' };
       const body = { request_date_ms:start+30000, subscriber:{ subscriptions:{[sku]:sub},
         entitlements:{'OnlyFast Pro':{product_identifier:sku,expires_date}} } };
@@ -27,6 +28,17 @@ for (const store of ['play_store','app_store'] as const) {
     }
     test(store+' '+interval+' preserves provider expiry with small timestamp differences',()=>{
       for (const offset of [-2546,-60000,0,60000]) check(offset);
+    });
+    test(store+' '+interval+' limits Tulsa terms to verified Play monthly purchases in the campaign',()=>{
+      const open = Date.parse('2026-12-30T01:00:00Z');
+      const close = Date.parse('2027-02-01T08:00:00Z');
+      if (google && plan === 'monthly') {
+        check(16*day-2000, open);
+        check(16*day, close-1);
+        assert.throws(()=>check(16*day, open, 'UNKNOWN'));
+        assert.throws(()=>check(16*day+60001, open));
+      } else assert.throws(()=>check(16*day, open));
+      for (const when of [open-1,close]) assert.throws(()=>check(16*day, when));
     });
     test(store+' '+interval+' rejects materially different trial terms',()=>{
       for(const offset of [-60001,60001,-7*day,16*day]) assert.throws(()=>check(offset),/UNEXPECTED_INTRODUCTORY_TRIAL_TERMS/);

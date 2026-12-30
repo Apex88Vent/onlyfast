@@ -47,10 +47,15 @@ export function TulsaBanner({ review }: { review: boolean }) {
     {tulsaOfferVisible(review) && <div className="of-tulsa-special">
       <div className="of-container">
         <span className="of-tulsa-label"><Gift size={18} aria-hidden="true" />Tulsa Shootout special</span>
-        <strong>1 month free of OnlyFast Pro!</strong>
-        <span className="of-redeem"><span>Use code</span> <TulsaCode code={tulsa.code} /> <span>at checkout.</span></span>
+        <strong>Get your first month of Pro free</strong>
+        <span className="of-redeem"><span>Use code</span> <TulsaCode code={tulsa.code} /> <span>in the OnlyFast app.</span></span>
       </div>
-      <small>New subscribers on eligible Pro Monthly plans. Renews at $7.99/month in the US unless canceled. Cannot be combined with a trial.</small>
+      <div className="mx-auto mt-2 max-w-2xl px-5 text-sm leading-5">
+        <p>Sign in to OnlyFast and tap <strong>Have a promo code?</strong> on the plan screen.</p>
+        <p><strong>iPhone</strong> · Redeem in the App Store, then return to OnlyFast and tap Restore Purchases.</p>
+        <p><strong>Android</strong> · Open Pro Monthly, tap your Google Play payment method and choose Redeem code. Enter <strong>{tulsa.code}</strong> and check for 30 days free before subscribing.</p>
+      </div>
+      <small>New Pro Monthly subscribers only. Through Jan 31, 2027 while codes last. One month on Apple or 30 days on Google Play, then $7.99/month US unless canceled. Replaces the two-week trial.</small>
     </div>}
   </aside>;
 }

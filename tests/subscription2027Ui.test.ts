@@ -14,6 +14,7 @@ const other = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const base: Billing2027Status = { version: 1, user_id: uid, server_now: '2027-01-25T20:00:00Z', tier: 'sportsman', valid_until: null, provider: null, store: null, interval: null, status: null, expires_at: null, trial_ends_at: null, will_renew: null, promo_claimed_at: null, promo_expires_at: null, claim_window_start: '2027-01-01T08:00:00Z', claim_window_end: '2027-01-31T08:00:00Z', claim_eligible: false, grandfathered: false, protection_status: null, protection_ends_at: null };
 const text = (n: any): string => n == null ? '' : typeof n === 'string' ? n : (Array.isArray(n) ? n : n.children || []).map(text).join('');
 function harness() {
+  let platform: string | null = null;
   let current = uid, native = false, nativeQa = false;
   let offeringSelection = false;
   let reviewRequested = false;
@@ -30,7 +31,7 @@ function harness() {
     '@/lib/subscription2027Billing': { readSubscription2027Account: (id: string) => read(id), claimSportsman2027: async () => { calls.push('claim'); if (failClaim) throw Error('Claim not confirmed'); bundle.billing = { ...bundle.billing, tier: 'sportsman', claim_eligible: false, promo_claimed_at: base.server_now, promo_expires_at: '2027-02-24T20:00:00Z' }; } },
     '@/lib/subscription': { isActivePaidRow: (row: any) => row?.status === 'active', syncMembershipFromSubscription: async () => { calls.push('membership-read'); }, fetchUserSubscription: async () => { throw Error('2027 Settings must use the canonical account reader'); } },
     '@/lib/paymentVisibility': { get hideExternalPayments() { return native; }, get isNativeApp() { return native; }, isMedianIOSApp: false },
-    '@/lib/nativeEnvironment': { isNative2027QaContext: () => nativeQa, nativePlatform: () => null, nativeSubscriptionManagementUrl },
+    '@/lib/nativeEnvironment': { isNative2027QaContext: () => nativeQa, nativePlatform: () => platform, nativeSubscriptionManagementUrl },
     '@/lib/nativePurchases': { nativePurchasesEnabled: false },
     '@/hooks/useRelease2027Controls': { useRelease2027Controls: () => ({ offering_selection: offeringSelection }) },
     '@/lib/appleReviewBilling': { canUseAppleReviewBilling: async (id: string) => id === reviewGrant },
@@ -67,7 +68,7 @@ function harness() {
     cache.set(file, mod.exports); return mod.exports;
   }
   const components = load('components/Subscription2027Plans.tsx');
-  return { components, load, calls, user, supabase, setRead: (fn: typeof read) => { read = fn; }, get bundle() { return bundle; }, set bundle(value: any) { bundle = value; }, set native(value: boolean) { native = value; }, set failClaim(value: boolean) { failClaim = value; }, set failClass(value: boolean) { failClass = value; }, set nativeQa(value: boolean) { nativeQa = value; }, set offeringSelection(value: boolean) { offeringSelection = value; }, requestReview(id: string | null) { reviewRequested = true; reviewGrant = id; }, setStoreAction(fn: typeof storeAction) { storeAction = fn; }, switchUser(id: string) { current = id; for (const cb of auth) cb('SIGNED_IN', id ? { user: user() } : null); } };
+  return { components, load, set platform(value: string) { platform = value; }, calls, user, supabase, setRead: (fn: typeof read) => { read = fn; }, get bundle() { return bundle; }, set bundle(value: any) { bundle = value; }, set native(value: boolean) { native = value; }, set failClaim(value: boolean) { failClaim = value; }, set failClass(value: boolean) { failClass = value; }, set nativeQa(value: boolean) { nativeQa = value; }, set offeringSelection(value: boolean) { offeringSelection = value; }, requestReview(id: string | null) { reviewRequested = true; reviewGrant = id; }, setStoreAction(fn: typeof storeAction) { storeAction = fn; }, switchUser(id: string) { current = id; for (const cb of auth) cb('SIGNED_IN', id ? { user: user() } : null); } };
 }
 async function mounted(run: (h: ReturnType<typeof harness>, mount: (Component: any, props?: any) => Promise<any>) => Promise<void>) {
   const saved = ['window', 'document'].map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const);
@@ -485,3 +486,27 @@ test('sign-out during final membership check cancels navigation',()=>mounted(asy
   assert.equal(reads,2);
   assert.deepEqual(h.calls,[]);
 }));
+
+for (const variant of ['plans','account']) {
+  test('Tulsa redemption uses only the proper native store on '+variant, () => mounted(async (h, mount) => {
+    h.native = true; h.nativeQa = true; h.platform = 'android';
+    h.bundle.billing = {...base, tier:'unsubscribed'};
+    h.bundle.access.tier = 'unsubscribed';
+    h.setStoreAction(async (_id, action, identifier) => {
+      h.calls.push(action+':'+identifier);
+      return {message:'Pending', verified:false};
+    });
+    const v = await mount(h.components.default, {userId:uid, variant});
+    assert.match(text(v.toJSON()),/Redeem code/);
+    assert.doesNotMatch(text(v.toJSON()),/in the App Store/);
+    await act(async()=>button(v, 'Open Pro Monthly in Google Play').props.onClick());
+    assert.deepEqual(h.calls,['purchase:$rc_monthly']);
+    h.platform = 'ios';
+    await act(async()=>v.update(React.createElement(h.components.default, {userId:uid, variant})));
+    assert.equal(v.root.findAllByType('a').filter((a:any)=>a.props.href === 'https://apps.apple.com/redeem?ctx=offercodes&id=6792149373&code=TULSA2027').length,1);
+    assert.doesNotMatch(text(v.toJSON()),/Open Pro Monthly in Google Play/);
+    h.bundle.billing.server_now='2027-02-01T08:00:00Z';
+    await act(async()=> (globalThis as any).window.dispatchEvent(new Event('focus')));
+    assert.doesNotMatch(text(v.toJSON()),/TULSA2027/);
+  }));
+}

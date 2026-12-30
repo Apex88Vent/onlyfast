@@ -149,6 +149,13 @@ export function mapRevenueCat2027(body: any, rows: RegistryProduct[], now = Date
               !['SANDBOX_TRIAL_EVIDENCE_REQUIRED','UNVERIFIED_SANDBOX_TRIAL'].includes(error.message)) throw error;
           throw new AppleOfferVerificationRequired(error.message, offerPurchase);
         }
+      } else if (environment === 'production' && store === 'play_store' && verifiedPurchase &&
+          sku === 'onlyfast2027promonthly:monthly' && base_plan === 'monthly' && p.interval === 'month' &&
+          Date.parse(lastPurchase) >= Date.parse('2026-12-30T01:00:00Z') &&
+          Date.parse(lastPurchase) < Date.parse('2027-02-01T08:00:00Z') &&
+          Math.abs(Date.parse(expiration) - Date.parse(lastPurchase) - 30 * DAY_MS) <= 60_000) {
+        // Play custom code trial. RevenueCat v1 verifies the transaction and term,
+        // not the code text. Keep the original expiry and normal entitlement checks.
       } else if (Math.abs(Date.parse(expiration) - Date.parse(lastPurchase) - 14 * DAY_MS) >
           (environment === 'production' ? 60_000 : 0)) {
         // Play can timestamp the start a few seconds after calculating expiry.
