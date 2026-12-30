@@ -75,10 +75,10 @@ function GooglePlayPromo() {
   </section>;
 }
 
-export function Subscription2027PlanCards({ initialInterval = 'month', currentTier, onPurchase, busy = false, nativeQa = false, storeAction, restoreAction, recovery, planChanges, promo, checkoutPromo, diagnosticUser }: {
+export function Subscription2027PlanCards({ initialInterval = 'month', currentTier, onPurchase, busy = false, nativeQa = false, storeAction, restoreAction, recovery, planChanges, promo, checkoutPromo, diagnosticUser, loadingOptions }: {
   initialInterval?: 'month' | 'year'; currentTier?: string; storeAction?: React.ReactNode;
   onPurchase?: (identifier: Native2027PackageId) => void; busy?: boolean; nativeQa?: boolean;
-  diagnosticUser?: string; checkoutPromo?: React.ReactNode; promo?: React.ReactNode; restoreAction?: React.ReactNode; recovery?: React.ReactNode; planChanges?: React.ReactNode;
+  loadingOptions?: boolean; diagnosticUser?: string; checkoutPromo?: React.ReactNode; promo?: React.ReactNode; restoreAction?: React.ReactNode; recovery?: React.ReactNode; planChanges?: React.ReactNode;
 }) {
   const [interval, setInterval] = useState(initialInterval);
   const [selection, setSelection] = useState<Tier2027 | null>(null);
@@ -134,7 +134,7 @@ export function Subscription2027PlanCards({ initialInterval = 'month', currentTi
           disabled={busy || !selection} onClick={() => { if (selection) onPurchase(native2027PackageId(selection, interval)); }}>{busy ? 'Working…' : selection === 'pro' ? 'Continue with Pro' : 'Continue'}</button>
         {!selection && <p className="text-sm text-[#475569]">Select a plan to continue.</p>}
         {nativeQa && <p className="text-xs text-[#475569]">Confirm the store sheet says Sandbox.</p>}
-      </> : <button type="button" data-plan-action className="membership-cta disabled:opacity-60" disabled>Purchases unavailable</button>)}
+      </> : <button type="button" data-plan-action className="membership-cta disabled:opacity-60" disabled>{loadingOptions ? 'Loading subscription options…' : 'Purchases unavailable'}</button>)}
       {restoreAction}
       {recovery}
     </div>
@@ -354,6 +354,31 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
   };
   const tier = account ? billing2027TierAt(account.billing, now) : undefined;
   const activeSubscription = account && (hasBilling2027ProviderSubscription(account.billing, now) || isActivePaidRow(account.legacy));
+  // A plan that hasn't been selected yet is not a checkout failure.
+  const waitingForOptions = variant === 'plans' && isNativeApp && !!userId && !error &&
+    !activeSubscription && (!account || !purchaseAvailable);
+  const [stalled, setStalled] = useState(false);
+  useEffect(() => {
+    setStalled(false);
+    if (!waitingForOptions || !userId) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const watch = () => {
+      clearTimeout(timer);
+      if (document.hidden) return;
+      timer = setTimeout(() => {
+        if (document.hidden) return;
+        document.removeEventListener('visibilitychange', watch);
+        setStalled(true);
+        plansEvent(userId, 'unavailable_error');
+      }, 10_000);
+    };
+    document.addEventListener('visibilitychange', watch);
+    watch();
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', watch);
+    };
+  }, [waitingForOptions, userId, retry]);
   // Signup only. The same guarded continue action rechecks the signed-in
   // account before saving the selected class, including after a cold start.
   const readyToFinish = onboarding && variant === 'plans' && userId && onContinue && account &&
@@ -412,9 +437,11 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
       {onBack && <button type="button" className="membership-back !top-0" disabled={busy} onClick={onBack} aria-label="Go back"><ChevronLeft size={20} aria-hidden="true" /></button>}
       {showBrand && <img className="block h-auto w-32" src="/onlyfast-logo.png" alt="OnlyFast" width="1250" height="455" />}
     </div>}
-    {userId && !account && !error && <p role="status" className="text-sm">Checking your membership…</p>}
+    {waitingForOptions && stalled && !account && <button type="button" className={actionClass} disabled={busy} onClick={() => setRetry(value => value + 1)}>Refresh subscription status</button>}
+    {userId && !account && !error && !waitingForOptions && <p role="status" className="text-sm">Checking your membership…</p>}
     {error && <div role="alert" className="space-y-2 rounded-xl border border-red-200 bg-white p-4"><p>{error}</p><button type="button" className={actionClass} disabled={busy} onClick={() => setRetry(value => value + 1)}>Refresh subscription status</button></div>}
     {variant === 'plans' && <Subscription2027PlanCards currentTier={tier}
+      loadingOptions={waitingForOptions && !stalled}
       diagnosticUser={purchaseAvailable && account && !activeSubscription ? userId : undefined}
       checkoutPromo={platform === 'android' && promo ? <GooglePlayPromo /> : null}
       busy={busy} nativeQa={nativeQa} promo={promo} storeAction={managementAction}
@@ -443,7 +470,7 @@ export default function Subscription2027Plans({ userId, variant = 'plans', onCon
         <p>Claim window remaining: {Math.max(0, Math.ceil((Date.parse(account.billing.claim_window_end) - now) / 3600000))} hours.</p>
         <button type="button" disabled={busy} onClick={() => void run('claim')} className={actionClass}>{busy ? 'Confirming…' : 'Claim your 30 days of Sportsman'}</button>
       </section>}
-      {onContinue && tier === 'unsubscribed' && !purchaseAvailable && <div role="status" className="text-sm text-center p-3">
+      {onContinue && tier === 'unsubscribed' && !purchaseAvailable && (!waitingForOptions || stalled) && <div role="status" className="text-sm text-center p-3">
         {isNativeApp ? 'Store checkout is unavailable. Reopen OnlyFast and check your subscription.' : <>
           Choose a plan in the OnlyFast app using this account, then refresh here.
           <div className="flex justify-center gap-4 py-3">

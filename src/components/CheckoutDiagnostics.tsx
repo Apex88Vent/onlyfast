@@ -17,6 +17,7 @@ const outcomes:Record<string,string> = {
   cancelled:'Canceled in store',pending:'Awaiting confirmation',returned:'Store returned success',existing:'Existing access',
 };
 const faults:Record<string,string> = {
+  unavailable_error:'Mobile checkout unavailable for 10 seconds',
   plans_error:'Membership lookup failed',preflight_error:'Account or checkout check failed',
   catalog_error:'Plan lookup failed',store_error:'Store request failed',timeout:'Store timed out',
   verification_error:'Verification failed after store response',

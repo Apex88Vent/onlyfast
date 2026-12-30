@@ -13,7 +13,7 @@ const uid = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const other = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const base: Billing2027Status = { version: 1, user_id: uid, server_now: '2027-01-25T20:00:00Z', tier: 'sportsman', valid_until: null, provider: null, store: null, interval: null, status: null, expires_at: null, trial_ends_at: null, will_renew: null, promo_claimed_at: null, promo_expires_at: null, claim_window_start: '2027-01-01T08:00:00Z', claim_window_end: '2027-01-31T08:00:00Z', claim_eligible: false, grandfathered: false, protection_status: null, protection_ends_at: null };
 const text = (n: any): string => n == null ? '' : typeof n === 'string' ? n : (Array.isArray(n) ? n : n.children || []).map(text).join('');
-function harness() {
+function harness(production = false) {
   let platform: string | null = null;
   let current = uid, native = false, nativeQa = false;
   let offeringSelection = false;
@@ -31,14 +31,14 @@ function harness() {
     '@/lib/subscription2027Billing': { readSubscription2027Account: (id: string) => read(id), claimSportsman2027: async () => { calls.push('claim'); if (failClaim) throw Error('Claim not confirmed'); bundle.billing = { ...bundle.billing, tier: 'sportsman', claim_eligible: false, promo_claimed_at: base.server_now, promo_expires_at: '2027-02-24T20:00:00Z' }; } },
     '@/lib/subscription': { isActivePaidRow: (row: any) => row?.status === 'active', syncMembershipFromSubscription: async () => { calls.push('membership-read'); }, fetchUserSubscription: async () => { throw Error('2027 Settings must use the canonical account reader'); } },
     '@/lib/paymentVisibility': { get hideExternalPayments() { return native; }, get isNativeApp() { return native; }, isMedianIOSApp: false },
-    '@/lib/nativeEnvironment': { isNative2027QaContext: () => nativeQa, nativePlatform: () => platform, nativeSubscriptionManagementUrl },
-    '@/lib/nativePurchases': { nativePurchasesEnabled: false },
-    '@/hooks/useRelease2027Controls': { useRelease2027Controls: () => ({ offering_selection: offeringSelection }) },
+    '@/lib/nativeEnvironment': { isMedianUserAgent: () => native, isNative2027QaContext: () => nativeQa, nativePlatform: () => platform, nativeSubscriptionManagementUrl },
+    '@/lib/nativePurchases': { nativePurchasesEnabled: production },
+    '@/hooks/useRelease2027Controls': { useRelease2027Controls: () => ({ offering_selection: offeringSelection, purchase_ui: offeringSelection }) },
     '@/lib/appleReviewBilling': { canUseAppleReviewBilling: async (id: string) => id === reviewGrant },
     '@/lib/native2027Billing': { runNative2027Billing: (id: string, action: string, identifier?: string) => storeAction(id, action, identifier) },
     '@/lib/activeClass': { changeActiveClass: async (car: string, id: string) => { assert.equal(id, current); calls.push('class:' + car); if (failClass) throw Error('Class not confirmed'); bundle.access = { ...bundle.access, active_class: car, selection_required: false }; } },
     '@/lib/setupLibraryAccess': { getDisciplineSetupClasses: (category: string) => category === 'dirt_oval' ? ['Dwarf Cars', 'Modified'] : [] },
-    '@/lib/analytics': { trackEvent() {}, trackScreen() {}, enterAnalyticsScreen: () => () => {} },
+    '@/lib/analytics': { analyticsEnabledInBuild: () => false, trackEvent() {}, trackScreen() {}, enterAnalyticsScreen: () => () => {} },
     '@/lib/nativeAds': { NATIVE_ADS_ROLLOUT_USER_ID: 'unrelated', nativeAds: { suspend: () => () => {}, canViewDiagnostics: () => false } },
     '@/hooks/useBetaFeatures': { useBetaFeatures: () => ({ hasBetaFeature: () => false }) },
     '@/components/NativeSubscriptionControls': { default: () => { throw Error('Legacy native controls must not mount in 2027'); }, __esModule: true },
@@ -51,7 +51,7 @@ function harness() {
   function load(file: string): any {
     if (cache.has(file)) return cache.get(file);
     const source = readFileSync(new URL('../src/' + file, import.meta.url), 'utf8').replaceAll('import.meta.env.ONLYFAST_2027_PREVIEW', 'true')
-      .replaceAll('import.meta.env.ONLYFAST_2027_NATIVE_QA_PLATFORM', 'qaPlatform()').replaceAll('import.meta.env', '({})');
+      .replaceAll('import.meta.env.ONLYFAST_2027_NATIVE_QA_PLATFORM', 'qaPlatform()').replaceAll('import.meta.env.ONLYFAST_2027_RELEASE', String(production)).replaceAll('import.meta.env', '({})');
     const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
     const mod = { exports: {} };
     new Function('require', 'module', 'exports', 'qaPlatform', js)((name: string) => {
@@ -70,12 +70,12 @@ function harness() {
   const components = load('components/Subscription2027Plans.tsx');
   return { components, load, set platform(value: string) { platform = value; }, calls, user, supabase, setRead: (fn: typeof read) => { read = fn; }, get bundle() { return bundle; }, set bundle(value: any) { bundle = value; }, set native(value: boolean) { native = value; }, set failClaim(value: boolean) { failClaim = value; }, set failClass(value: boolean) { failClass = value; }, set nativeQa(value: boolean) { nativeQa = value; }, set offeringSelection(value: boolean) { offeringSelection = value; }, requestReview(id: string | null) { reviewRequested = true; reviewGrant = id; }, setStoreAction(fn: typeof storeAction) { storeAction = fn; }, switchUser(id: string) { current = id; for (const cb of auth) cb('SIGNED_IN', id ? { user: user() } : null); } };
 }
-async function mounted(run: (h: ReturnType<typeof harness>, mount: (Component: any, props?: any) => Promise<any>) => Promise<void>) {
+async function mounted(run: (h: ReturnType<typeof harness>, mount: (Component: any, props?: any) => Promise<any>) => Promise<void>, production = false) {
   const saved = ['window', 'document'].map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const);
   Object.defineProperty(globalThis, 'window', { configurable: true, value: new EventTarget() });
   Object.defineProperty(globalThis, 'document', { configurable: true, value: Object.assign(new EventTarget(), { body: { style: {} } }) });
   const views: any[] = [];
-  try { const h = harness(); await run(h, async (Component, props = {}) => { let v: any; await act(async () => { v = create(React.createElement(Component, props)); }); views.push(v); return v; }); }
+  try { const h = harness(production); await run(h, async (Component, props = {}) => { let v: any; await act(async () => { v = create(React.createElement(Component, props)); }); views.push(v); return v; }); }
   finally { try { await act(async () => { for (const v of views) v.unmount(); }); } finally { for (const [name, descriptor] of saved) { if (descriptor) Object.defineProperty(globalThis, name, descriptor); else Reflect.deleteProperty(globalThis, name); } } }
 }
 const button = (v: any, label: string) => v.root.findAllByType('button').find((b: any) => text(b) === label);
@@ -519,4 +519,58 @@ for (const variant of ['plans','account']) {
     await act(async()=> (globalThis as any).window.dispatchEvent(new Event('focus')));
     assert.doesNotMatch(text(v.toJSON()),/TULSA2027/);
   }));
+}
+
+for (const platform of ['android','ios']) {
+  for (const scenario of ['slow','hung','held','failed','ready','web','hidden']) {
+    test(platform+' checkout availability '+scenario, t => mounted(async (h,mount) => {
+      t.mock.timers.enable({apis:['setTimeout']});
+      newSignup(h);
+      h.nativeQa=false;
+      h.platform=platform;
+      h.native=scenario!=='web';
+      h.offeringSelection=scenario!=='held';
+      const faults:unknown[]=[];
+      h.supabase.rpc=async (name,body)=>{faults.push([name,body]);};
+      const pending=Promise.withResolvers<any>();
+      if (scenario==='slow'||scenario==='hung'||scenario==='hidden') h.setRead(()=>pending.promise);
+      if (scenario==='failed') h.setRead(async()=>{throw Error('Lookup failed');});
+      const v=await mount(h.components.default,{userId:uid,onboarding:true,onContinue:()=>{}});
+      const loading=()=>button(v,'Loading subscription options…');
+      const advance=async (ms:number)=>act(async()=>{t.mock.timers.tick(ms);t.mock.timers.tick(1);});
+      if (scenario==='web'||scenario==='failed') {
+        assert(button(v,'Purchases unavailable').props.disabled);
+        await advance(12000);
+        assert.deepEqual(faults,scenario==='web'?[]:[['of_checkout_fault',{category:'plans_error',device:platform}]]);
+        return;
+      }
+      if (scenario!=='ready') assert(loading().props.disabled);
+      if (scenario==='hidden') {
+        Object.defineProperty(document,'hidden',{value:true});
+        document.dispatchEvent(new Event('visibilitychange'));
+        await advance(12000);
+        assert(loading()); assert.deepEqual(faults,[]);
+        return;
+      }
+      await advance(9000);
+      assert.deepEqual(faults,[]);
+      if (scenario==='slow') await act(async()=>{pending.resolve(h.bundle);});
+      await advance(2000);
+      if (scenario==='held'||scenario==='hung') {
+        assert(button(v,'Purchases unavailable').props.disabled);
+        await advance(20000);
+        assert.deepEqual(faults,[['of_checkout_fault',{category:'unavailable_error',device:platform}]]);
+        if (scenario==='hung') {
+          assert(button(v,'Refresh subscription status'));
+          await act(async()=>{pending.resolve(h.bundle);});
+          assert(button(v,'Select Pro'));
+        }
+        return;
+      }
+      assert.deepEqual(faults,[]);
+      assert(button(v,'Continue').props.disabled);
+      await act(async()=>button(v,'Select Pro').props.onClick());
+      assert(!button(v,'Continue with Pro').props.disabled);
+    },true));
+  }
 }

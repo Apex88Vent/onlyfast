@@ -8,7 +8,7 @@ const plans: Record<Native2027PackageId, string> = {
   $rc_custom_sportsman_monthly: 'sportsman', $rc_monthly: 'pro_month',
   $rc_annual: 'pro_year', $rc_custom_factory_monthly: 'factory',
 };
-type Failure = 'preflight_error' | 'catalog_error' | 'store_error' | 'timeout' | 'verification_error' | 'plans_error';
+type Failure = 'preflight_error' | 'catalog_error' | 'store_error' | 'timeout' | 'verification_error' | 'plans_error' | 'unavailable_error';
 type Stage = 'view' | 'select' | 'attempt' | 'sent' | 'cancelled' | 'pending' | 'returned' | 'existing' | Failure;
 
 function permitted() {
@@ -40,7 +40,7 @@ function emit(uid: string, stage: Stage, plan?: Native2027PackageId, attempt?: s
   } catch { /* Best effort only. */ }
 }
 
-export function plansEvent(uid:string, stage:'view'|'select'|'plans_error', plan?:Native2027PackageId) {
+export function plansEvent(uid:string, stage:'view'|'select'|'plans_error' | 'unavailable_error', plan?:Native2027PackageId) {
   emit(uid, stage, plan);
 }
 

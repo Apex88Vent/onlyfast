@@ -26,8 +26,9 @@ test('checkout diagnostics enforce isolation, deduplication, control and PT date
         jsonb_build_object('verified_subscriptions',jsonb_build_array(jsonb_build_object('registry_id','p','started_at',now(),'status','trialing'))) from generate_series(1,2);
     `);
     await db.exec(migration);
+    await db.exec(readFileSync(new URL('../supabase/migrations/20261230231000_checkout_unavailable.sql',import.meta.url),'utf8'));
     const report="select public.of_checkout_report((now() at time zone 'America/Los_Angeles')::date-1,(now() at time zone 'America/Los_Angeles')::date) d";
-    const fault="select public.of_checkout_fault('catalog_error','android')";
+    const fault="select public.of_checkout_fault('unavailable_error','android')";
     const event=`select public.of_checkout_event('${user}','sent','android','pro_month','${user}')`;
     await db.exec("set role anon");
     await assert.rejects(db.exec(fault),/permission denied/);
