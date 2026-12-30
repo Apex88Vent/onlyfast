@@ -6,16 +6,18 @@ import { createPersonalBeta } from '../api/personal-beta.js';
 
 const production = 'https://onlyfast.app';
 const beta = 'https://beta.onlyfast.app';
-const preview = 'https://onlyfast-geylve9sy-apex88vents-projects.vercel.app';
+const preview = 'https://onlyfast-qwld5ue52-apex88vents-projects.vercel.app';
+const brokerOrigin = 'https://onlyfast-geylve9sy-apex88vents-projects.vercel.app';
 const testing = 'https://mfzajhnfonrfuiwxgvhe.supabase.co';
 const owner = '05d41970-fc36-406a-a5ca-8ff92fd3ed8f';
 const authorized = 'Bearer owner.production.fixture';
 const testAccess = 'owner.testing.fixture';
-const protectedDocument = '<!doctype html><html><head><script type="module" crossorigin src="/assets/main-abc.js"></script></head><body><div id="root"></div></body></html>';
+const approvedEntry = '/assets/main-D-FkaxE7.js';
+const protectedDocument = (entry: string) => `<!doctype html><html><head><script type="module" crossorigin src="${entry}"></script></head><body><div id="root"></div></body></html>`;
 
 function fixture() {
   const calls: string[] = [];
-  const state = { lease: true, upstreamProtected: false, now: 1700000000 };
+  const state = { lease: true, upstreamProtected: false, entry: approvedEntry, now: 1700000000 };
   const handler = createPersonalBeta({
     env: { ONLYFAST_PERSONAL_BETA_ENABLED: 'true', ONLYFAST_PERSONAL_BETA_TEST_KEY: 'sb_publishable_fixture',
       ONLYFAST_PERSONAL_BETA_SESSION_KEY: Buffer.alloc(32, 10).toString('base64url'), VERCEL_OIDC_TOKEN: 'trusted-server-fixture' },
@@ -29,9 +31,9 @@ function fixture() {
         assert.equal(headers.get('Authorization'), null);
         assert.equal(headers.get('Cookie'), null);
         if (state.upstreamProtected) return Response.redirect('https://vercel.com/login', 302);
-        if (url.pathname === '/assets/main-abc.js') return new Response('export {}', { headers: { 'Content-Type': 'text/javascript' } });
+        if (url.pathname === approvedEntry) return new Response('export {}', { headers: { 'Content-Type': 'text/javascript' } });
         assert.equal(url.pathname, '/');
-        return new Response(protectedDocument, { headers: { 'Content-Type': 'text/html' } });
+        return new Response(protectedDocument(state.entry), { headers: { 'Content-Type': 'text/html' } });
       }
       assert.equal(url.origin, testing);
       assert.equal(headers.get('x-vercel-trusted-oidc-idp-token'), null);
@@ -39,7 +41,7 @@ function fixture() {
         return Response.json({ allowed: state.lease && headers.get('Authorization') === authorized });
       }
       if (url.pathname.endsWith('account-bridge')) {
-        assert.equal(headers.get('Origin'), preview);
+        assert.equal(headers.get('Origin'), brokerOrigin);
         assert.equal(headers.get('Authorization'), authorized);
         return Response.json({ production_user_id: owner, session: { access_token: testAccess, refresh_token: 'testing-refresh-fixture',
           expires_at: state.now + 600, user: { id: owner } } });
@@ -74,10 +76,11 @@ test('authorized Android handoff, protected assets, testing session and exit use
   assert.match(html.headers.get('Content-Security-Policy')!, new RegExp(`connect-src 'self' ${testing}`));
   const body = await html.text();
   assert.match(body, /script=boot/);
+  assert(body.includes(`data-entry="${approvedEntry}"`));
   assert(!body.includes('trusted-server-fixture'));
   assert(!body.includes(testAccess));
-  assert.equal((await handler(request(beta, 'page=/assets/main-abc.js'))).status, 404);
-  assert.equal((await handler(request(beta, 'page=/assets/main-abc.js', { headers }))).status, 200);
+  assert.equal((await handler(request(beta, `page=${approvedEntry}`))).status, 404);
+  assert.equal((await handler(request(beta, `page=${approvedEntry}`, { headers }))).status, 200);
   assert.equal((await handler(request(production, 'action=session', { headers }))).status, 404);
   const handoff = await handler(request(beta, 'action=session', { method: 'POST', headers: { ...headers, Origin: beta } }));
   assert.equal((await handoff.json()).session.access_token, testAccess);
@@ -86,6 +89,25 @@ test('authorized Android handoff, protected assets, testing session and exit use
   assert.match(exit.headers.get('Set-Cookie')!, /^__Host-onlyfast-beta=; Max-Age=0/);
   assert.match(await exit.text(), /https:\/\/onlyfast\.app\/app\?nativeApp=true/);
   assert.equal((await handler(request(beta, 'page=/app'))).status, 404);
+});
+
+test('Track Trace never boots the legacy recorder or the standalone screen fixture through personal beta', async () => {
+  const { handler, state, calls } = fixture();
+  const enter = () => handler(request(beta, 'action=enter', { method: 'POST', headers: { Origin: production, Authorization: authorized } }));
+  const accepted = await enter();
+  assert.equal(accepted.status, 200);
+  const Cookie = accepted.headers.get('Set-Cookie')!.split(';')[0];
+  for (const entry of ['/assets/main-DR88Ieb9.js', '/assets/index-CJvUuU6K.js']) {
+    state.entry = entry;
+    calls.length = 0;
+    const denied = await enter();
+    assert.equal(denied.status, 503);
+    assert.equal(denied.headers.get('Set-Cookie'), null);
+    assert(!calls.some(call => call.endsWith('onlyfast-2027-account-bridge')));
+    const existingSession = await handler(request(beta, 'page=/track-trace', { headers: { Cookie } }));
+    assert.equal(existingSession.status, 503);
+    assert(!await existingSession.text().then(body => body.includes('script=boot') || body.includes(entry)));
+  }
 });
 
 test('ordinary accounts, other origins, revoked grants and upstream sign-in fail closed', async () => {

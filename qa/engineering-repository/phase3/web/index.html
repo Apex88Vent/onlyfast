@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Technical Review · OnlyFast</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/review.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to review</a>
+  <header class="masthead">
+    <img src="/onlyfast-logo.png" alt="OnlyFast" width="132" height="48">
+    <span class="masthead-title">Engineering</span>
+    <div class="account" id="account" hidden>
+      <span class="avatar" id="avatar"></span><span id="reviewer-name"></span>
+      <button id="logout" class="quiet" type="button">Sign out</button>
+    </div>
+  </header>
+  <main id="main">
+    <section class="signin" id="signin" hidden>
+      <div class="signin-hero">
+        <div class="eyebrow">OnlyFast engineering</div>
+        <h1>Private technical<br>review</h1>
+        <p>Review isolated Setup Assist comparisons and record engineering corrections.</p>
+        <div class="signin-mark" aria-hidden="true"></div>
+      </div>
+      <form id="login" class="signin-form">
+        <h2>Reviewer sign-in</h2>
+        <label>Reviewer ID <input name="username" autocomplete="username" required maxlength="16"></label>
+        <label>Password <input name="password" type="password" autocomplete="current-password" required maxlength="100"></label>
+        <button class="primary" type="submit">Open review workspace</button>
+        <p class="notice" id="login-status" role="status"></p>
+      </form>
+    </section>
+    <div id="workspace" hidden>
+      <section class="banner">
+        <div class="banner-inner">
+          <div><p class="eyebrow">Engineering repository</p><h1>Technical review</h1>
+            <p>Blind Setup Assist comparison across the OnlyFast disciplines.</p>
+          </div>
+          <span class="local-status"><i></i> Synthetic evaluation</span>
+        </div>
+      </section>
+      <div class="layout">
+        <aside class="sidebar">
+          <section class="panel controls">
+            <h2>Scenario</h2>
+            <label>Racing discipline <select id="discipline"></select></label>
+            <label>Vehicle class <select id="class"></select></label>
+            <label>Review filter <select id="filter">
+              <option value="all">All scenarios</option><option value="unreviewed">Unreviewed</option>
+              <option value="failed">Failed automated checks</option><option value="disagreement">Reviewer disagreement</option>
+            </select></label>
+            <label>Handling combination <select id="scenario"></select></label>
+            <button class="primary next" id="next" type="button">Next unreviewed <span aria-hidden="true">→</span></button>
+          </section>
+          <section class="panel progress-panel">
+            <h2>Your progress</h2>
+            <div><span class="progress-value" id="done-count">0</span><span class="muted" id="total-count"></span></div>
+            <progress id="progress" max="1" value="0" aria-label="Class review progress"></progress>
+            <p id="discipline-progress"></p>
+            <dl class="performance">
+              <div><dt>Mean local response</dt><dd id="latency">—</dd></div>
+              <div><dt>Estimated input</dt><dd id="tokens">—</dd></div>
+              <div><dt>Failed checks</dt><dd id="fail-count">—</dd></div>
+            </dl>
+            <a class="export" href="/api/export">Export my reviews <span aria-hidden="true">↗</span></a>
+          </section>
+        </aside>
+        <section class="workbench">
+          <p id="status" class="notice" role="status"></p>
+          <section id="case" hidden>
+            <div class="case-heading">
+              <div><p class="eyebrow" id="discipline-label"></p><h2 id="case-title"></h2></div>
+              <span class="tag" id="track-label"></span>
+            </div>
+            <div class="handling" id="handling" aria-label="Supplied driver feedback"></div>
+            <div class="context">
+              <details class="panel" id="setup-details"><summary>Setup and equipment</summary><div id="setup"></div></details>
+              <details class="panel"><summary>Private reference shortlist</summary><div id="references"></div></details>
+            </div>
+            <div class="comparison-heading"><h2>Blind comparison</h2><p>Three candidates with the same scenario inputs.</p></div>
+            <div id="answers" class="answers"></div>
+            <details class="panel history"><summary>My review history</summary><div id="history"></div></details>
+          </section>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

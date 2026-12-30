@@ -1,6 +1,18 @@
 import { tierLimits, type PlanMeta, type TierLimits } from './membership';
 
 export type Tier2027 = 'sportsman' | 'pro' | 'factory';
+export const NATIVE_2027_PACKAGE_IDS = {
+  sportsman: '$rc_custom_sportsman_monthly',
+  proMonthly: '$rc_monthly',
+  proAnnual: '$rc_annual',
+  factory: '$rc_custom_factory_monthly',
+} as const;
+export type Native2027PackageId = typeof NATIVE_2027_PACKAGE_IDS[keyof typeof NATIVE_2027_PACKAGE_IDS];
+
+export function native2027PackageId(tier: Tier2027, interval: 'month' | 'year'): Native2027PackageId {
+  if (tier !== 'pro') return NATIVE_2027_PACKAGE_IDS[tier];
+  return interval === 'year' ? NATIVE_2027_PACKAGE_IDS.proAnnual : NATIVE_2027_PACKAGE_IDS.proMonthly;
+}
 // New acquisition catalog only. Never use these prices as an existing renewal quote.
 export const SUBSCRIPTION_2027: Record<Tier2027, { monthlyPrice: number; annualPrice: number | null; limits: TierLimits }> = {
   sportsman: { monthlyPrice: 4.99, annualPrice: null, limits: tierLimits.sportsman },
