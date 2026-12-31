@@ -1,3 +1,5 @@
+import { retainOpenSessions } from './open-session-assets.mjs';
+import { retryBuiltImports } from './retry-built-imports.mjs';
 // Builds and inspects the actual production module graph. Never deploys or changes flags.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -119,11 +121,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   }
   const retained = JSON.parse(await readFile(path.join(root, 'scripts/retained-web-assets.json'), 'utf8'));
   await verifyRetainedWebAssets(path.join(root, 'public'), retained);
-  await build({ root, mode: 'production', plugins: [{
+  let currentAssets=[];
+  await build({ root, mode: 'production', plugins: [retryBuiltImports(), {
     name: 'onlyfast-production-release-check',
     generateBundle(_options, bundle) {
       const output = Object.values(bundle);
       verifyReleaseOutput(output, allow2027());
+      currentAssets=output.map(item=>item.fileName);
       const entry = output.find(file => file.type === 'chunk' && file.isEntry);
       assert.ok(entry && Object.keys(entry.modules).some(id => id.endsWith('/src/components/SetupDashboard.tsx')),
         'The core dashboard must ship in the production entry');
@@ -135,6 +139,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     assert.ok(allow2027(), 'The approved Tulsa release configuration is required');
     const manifest = JSON.parse(await readFile(path.join(root, 'docs/ONLYFAST_TULSA_2027_RELEASE_MANIFEST.json'), 'utf8'));
     await retainTulsaApp(dist, manifest);
+    await retainOpenSessions(dist,currentAssets,{oidc:process.env.VERCEL_OIDC_TOKEN});
   } else if (process.env.VERCEL_ENV === 'preview') {
     // Previews stay entirely on their own build.
     await copyFile(path.join(dist, 'index.html'), path.join(dist, 'app-shell.html'));
