@@ -202,7 +202,8 @@ test('2027 Apple Pro Monthly offer uses the verified store period through sync, 
   const verifySandbox: AppleOfferVerifier = async purchase => matchesTulsaOffer(sandboxSignature, purchase);
   const sandboxMapping = await mapRevenueCat2027WithAppleOffer(subscriber, [sandboxProduct], subscriber.request_date_ms,
     null, 'sandbox', verifySandbox);
-  assert.equal(sandboxMapping.subscriptions[0].status, 'active');
+  assert.equal(sandboxMapping.subscriptions[0].status, 'trialing');
+  assert.equal(sandboxMapping.subscriptions[0].trial_ends_at, subscription.expires_date);
   subscription.period_type = 'promotional';
   subscription.ownership_type = 'FAMILY_SHARED';
   assert.throws(() => mapRevenueCat2027(subscriber, [sandboxProduct], subscriber.request_date_ms), /INVALID_PROVIDER_PURCHASE_STATE/);
