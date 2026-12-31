@@ -152,9 +152,11 @@ test('2027 Apple Pro Monthly offer uses the verified store period through sync, 
     subscription.period_type = period;
     assert.equal((await deliver('INITIAL_PURCHASE', period.toUpperCase(), 'TULSA2027', 0)).status, 200);
     const verified = applies.at(-1).p_snapshot.subscriptions[0];
+    // Only promotional and trial snapshots here have signed free-offer proof.
+    const signedFreePeriod = period !== 'normal';
     assert.deepEqual([verified.registry_id, verified.status, verified.expires_at, verified.will_renew],
-      [product.id, 'active', expiration, true]);
-    assert.equal(verified.trial_ends_at, null);
+      [product.id, signedFreePeriod ? 'trialing' : 'active', expiration, true]);
+    assert.equal(verified.trial_ends_at, signedFreePeriod ? expiration : null);
     assert.equal(verified.price_amount, null);
   }
   assert.equal(lookedUp.length, 2);
@@ -166,15 +168,15 @@ test('2027 Apple Pro Monthly offer uses the verified store period through sync, 
 
   const sync = fixture('sync', env, subscriber, [product], verifyOffer);
   assert.equal((await sync.handler(request('Bearer user-JWT'))).status, 200);
-  assert.equal(sync.applies[0].p_snapshot.subscriptions[0].status, 'active');
+  assert.equal(sync.applies[0].p_snapshot.subscriptions[0].status, 'trialing');
   const reconcile = fixture('reconcile', env, subscriber, [product], verifyOffer);
   assert.equal((await reconcile.handler(request('Bearer worker-fixture', { provider: 'revenuecat', user_id: owner }))).status, 200);
-  assert.equal(reconcile.applies[0].p_snapshot.subscriptions[0].status, 'active');
+  assert.equal(reconcile.applies[0].p_snapshot.subscriptions[0].status, 'trialing');
   const canceled = { ...subscription, unsubscribe_detected_at: new Date(now).toISOString() };
   subscriber.subscriber.subscriptions[product.product_id] = canceled;
   assert.equal((await deliver('CANCELLATION', 'PROMOTIONAL', 'TULSA2027', 0)).status, 200);
   assert.deepEqual([applies.at(-1).p_snapshot.subscriptions[0].status, applies.at(-1).p_snapshot.subscriptions[0].will_renew],
-    ['active', false]);
+    ['trialing', false]);
   subscriber.request_date_ms = Date.parse(expiration);
   assert.equal((await mapRevenueCat2027WithAppleOffer(subscriber, [product], subscriber.request_date_ms,
     null, 'production', verifyOffer)).subscriptions[0].status, 'expired');
@@ -184,6 +186,8 @@ test('2027 Apple Pro Monthly offer uses the verified store period through sync, 
   subscription.period_type = 'normal';
   subscription.store_transaction_id = 'first-paid-charge';
   assert.equal((await deliver('RENEWAL', 'NORMAL', null, 7.99)).status, 200);
+  assert.equal(applies.at(-1).p_snapshot.subscriptions[0].status, 'active');
+  assert.equal(applies.at(-1).p_snapshot.subscriptions[0].trial_ends_at, null);
   assert.equal(applies.at(-1).p_snapshot.subscriptions[0].price_amount, 7.99);
   assert.equal(applies.at(-1).p_snapshot.subscriptions[0].confirmed_trial_conversion, undefined);
 
@@ -198,7 +202,8 @@ test('2027 Apple Pro Monthly offer uses the verified store period through sync, 
   const verifySandbox: AppleOfferVerifier = async purchase => matchesTulsaOffer(sandboxSignature, purchase);
   const sandboxMapping = await mapRevenueCat2027WithAppleOffer(subscriber, [sandboxProduct], subscriber.request_date_ms,
     null, 'sandbox', verifySandbox);
-  assert.equal(sandboxMapping.subscriptions[0].status, 'active');
+  assert.equal(sandboxMapping.subscriptions[0].status, 'trialing');
+  assert.equal(sandboxMapping.subscriptions[0].trial_ends_at, subscription.expires_date);
   subscription.period_type = 'promotional';
   subscription.ownership_type = 'FAMILY_SHARED';
   assert.throws(() => mapRevenueCat2027(subscriber, [sandboxProduct], subscriber.request_date_ms), /INVALID_PROVIDER_PURCHASE_STATE/);
