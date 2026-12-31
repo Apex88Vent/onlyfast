@@ -122,7 +122,14 @@ export function mapRevenueCat2027(body: any, rows: RegistryProduct[], now = Date
     const expires_at = new Date(Math.max(Date.parse(expiration), ...[grace,end].filter(Boolean).map(x=>Date.parse(x!)))).toISOString();
     const period = String(raw.period_type).toLowerCase();
     const transaction = raw.store_transaction_id;
-    const verifiedPurchase = raw.ownership_type === 'PURCHASED' &&
+    // RevenueCat v1 can omit ownership_type for Play. Only accept a direct,
+    // identified production purchase with the matching entitlement and Play order.
+    // The handler verifies original_app_user_id and SQL enforces receipt ownership.
+    const playOrder = environment === 'production' && store === 'play_store' &&
+      raw.ownership_type === undefined && !raw.is_family_share && matched &&
+      /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(body.subscriber.original_app_user_id) &&
+      typeof transaction === 'string' && /^GPA\.[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{5}(?:\.\.[0-9]+)?$/.test(transaction);
+    const verifiedPurchase = (raw.ownership_type === 'PURCHASED' || playOrder) &&
       (typeof transaction === 'string' && !!transaction.trim() || Number.isSafeInteger(transaction) && transaction > 0);
     const appleProMonthly = store === 'app_store' && sku === appleProMonthly2027 && p.tier === 'pro' && !p.legacy;
     if ((!['normal','trial','intro'].includes(period) && !(appleProMonthly && period === 'promotional')) ||
@@ -149,11 +156,22 @@ export function mapRevenueCat2027(body: any, rows: RegistryProduct[], now = Date
               !['SANDBOX_TRIAL_EVIDENCE_REQUIRED','UNVERIFIED_SANDBOX_TRIAL'].includes(error.message)) throw error;
           throw new AppleOfferVerificationRequired(error.message, offerPurchase);
         }
-      } else if (Date.parse(expiration)-Date.parse(lastPurchase) !== 14*DAY_MS) {
+      } else if (environment === 'production' && store === 'play_store' && verifiedPurchase &&
+          sku === 'onlyfast2027promonthly:monthly' && base_plan === 'monthly' && p.interval === 'month' &&
+          Date.parse(lastPurchase) >= Date.parse('2026-12-30T01:00:00Z') &&
+          Date.parse(lastPurchase) < Date.parse('2027-02-01T08:00:00Z') &&
+          Math.abs(Date.parse(expiration) - Date.parse(lastPurchase) - 30 * DAY_MS) <= 60_000) {
+        // Play custom code trial. RevenueCat v1 verifies the transaction and term,
+        // not the code text. Keep the original expiry and normal entitlement checks.
+      } else if (Math.abs(Date.parse(expiration) - Date.parse(lastPurchase) - 14 * DAY_MS) >
+          (environment === 'production' ? 60_000 : 0)) {
+        // Play can timestamp the start a few seconds after calculating expiry.
+        // Validate the term with bounded clock skew. Never recalculate the store expiry.
         if (offerPurchase) throw new AppleOfferVerificationRequired('UNEXPECTED_INTRODUCTORY_TRIAL_TERMS', offerPurchase);
         throw new Error('UNEXPECTED_INTRODUCTORY_TRIAL_TERMS');
       }
     }
+    const freeTrial = trial || verifiedAppleOffer;
     const active = matched && Date.parse(expires_at) > now;
     if (environment === 'production' && active && !raw.refunded_at && !verifiedPurchase) {
       throw new Error('UNVERIFIED_PRODUCTION_TRANSACTION');
@@ -162,8 +180,8 @@ export function mapRevenueCat2027(body: any, rows: RegistryProduct[], now = Date
       // REST v1 does not guarantee original transaction lineage. Never fabricate it
       // from a renewal transaction or user UUID; grandfather evidence stays pending.
       lineage_id:null, transaction_id:raw.store_transaction_id ? String(raw.store_transaction_id) : null,
-      status:raw.refunded_at ? 'refunded' : !active ? 'expired' : Date.parse(expiration)<=now ? 'grace' : trial ? 'trialing' : 'active',
-      expires_at, started_at, period_started_at:lastPurchase, trial_ends_at:trial ? expiration : null,
+      status:raw.refunded_at ? 'refunded' : !active ? 'expired' : Date.parse(expiration)<=now ? 'grace' : freeTrial ? 'trialing' : 'active',
+      expires_at, started_at, period_started_at:lastPurchase, trial_ends_at:freeTrial ? expiration : null,
       ...(raw.billing_issues_detected_at && !raw.refunded_at ? {billing_retry:true} : {}),
       will_renew:raw.unsubscribe_detected_at ? false : raw.billing_issues_detected_at ? null : true,
       price_amount:null, price_unit:'major', currency:null });
