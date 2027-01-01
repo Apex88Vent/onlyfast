@@ -3,7 +3,7 @@ import ClassArtwork from './ClassArtwork';
 import { CUSTOM_CAR, CUSTOM_CAR_DISCIPLINES } from '@/lib/customCar';
 import React, { useState, useRef, useEffect } from 'react';
 import { CLASS_CONFIGS } from '@/lib/classConfigs';
-import { ArrowLeft, Check } from 'lucide-react';
+import { ArrowLeft, Check, LogOut } from 'lucide-react';
 import { useBetaFeatures } from '@/hooks/useBetaFeatures';
 import { getDisciplineSetupClasses } from '@/lib/setupLibraryAccess';
 import { EXPANDED_CLASS_CONFIGS, type SetupCategory } from '@/lib/setupLibrary';
@@ -13,6 +13,7 @@ interface OnboardingFlowProps {
   onComplete: (car: string) => void | Promise<void>;
   error?: string;
   userId?: string;
+  onSignOut?: () => Promise<void>;
   initialStep?: 'discipline' | 'vehicle' | 'plan';
   initialDiscipline?: string | null;
   initialClass?: string | null;
@@ -97,7 +98,7 @@ const disciplines = [
   },
 ];
 
-const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onComplete, error, userId, initialStep, initialDiscipline, initialClass, onProgress }) => {
+const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onComplete, error, userId, onSignOut, initialStep, initialDiscipline, initialClass, onProgress }) => {
   const savedDiscipline = disciplines.find(d => d.key === initialDiscipline || d.name === initialDiscipline
     || d.name === ({ 'Road Course': 'Road Racing', Motorcycle: 'Motorcycle Racing', RC: 'RC Racing' }[initialDiscipline || '']))
     || disciplines.find(d => d.key === EXPANDED_CLASS_CONFIGS[initialClass || '']?.category);
@@ -114,6 +115,22 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onComplete, error, user
   const [saving, setSaving] = useState(false);
   const [progressError, setProgressError] = useState('');
   const pending = useRef(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutFailed, setSignOutFailed] = useState(false);
+  const leaveAccount = async () => {
+    if (!onSignOut || pending.current) return;
+    pending.current = true;
+    setSignOutFailed(false);
+    setSigningOut(true);
+    try {
+      await onSignOut();
+      // AppLayout switches to the sign-in screen on SIGNED_OUT.
+    } catch {
+      pending.current = false;
+      setSigningOut(false);
+      setSignOutFailed(true);
+    }
+  };
   const analyticsAttempt = useRef('');
   const analyticsStep = useRef(step);
   const analyticsMount = useRef(0);
@@ -169,6 +186,16 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onComplete, error, user
   return (
     <div className={`min-h-screen flex items-center justify-center ${step === 4 ? 'membership-page bg-[#F5F5F7]' : 'bg-[#F5F5F7] px-4 py-8 sm:py-12'}`} role="main">
       <div className={`w-full ${step === 4 ? 'relative max-w-6xl' : 'max-w-4xl'}`} id="main-content">
+        {onSignOut && (
+          <div className="mb-2 text-right">
+            <button type="button" onClick={leaveAccount} disabled={saving || signingOut}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-sky-600 disabled:opacity-60">
+              <LogOut aria-hidden="true" className="h-4 w-4" />
+              {signingOut ? 'Signing out…' : 'Sign Out'}
+            </button>
+            {signOutFailed && <p role="alert" className="mt-2 text-sm text-red-700">Couldn’t sign out. Please try again.</p>}
+          </div>
+        )}
         {/* Keep the existing brand header compact on the plan selection step. */}
         <div className={step === 4 ? 'membership-brand' : 'text-center mb-7 sm:mb-9'}>
           <img

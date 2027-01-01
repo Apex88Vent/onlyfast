@@ -580,6 +580,10 @@ const AppLayout: React.FC<React.PropsWithChildren<{ signInAfterSignOut?: boolean
           initialStep={onboardingState?.onboarding_step === 'vehicle' || onboardingState?.onboarding_step === 'plan' ? onboardingState.onboarding_step : 'discipline'}
           initialDiscipline={onboardingState?.onboarding_discipline}
           initialClass={onboardingState?.onboarding_race_class}
+          onSignOut={async () => {
+            const { error } = await supabase.auth.signOut({ scope: 'local' });
+            if (error) throw error;
+          }}
           onProgress={handleOnboardingProgress} />
         <CookieConsent />
       </AnnouncerProvider>

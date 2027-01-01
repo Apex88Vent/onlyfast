@@ -87,6 +87,13 @@ const App = compile('components/AppLayout.tsx', {
   './CustomCarSheet': { CustomCarGate: wrapper },
   '@/lib/supabase': { supabase: {
     auth: {
+      signOut: async options => {
+        assert.deepEqual(options, { scope: 'local' });
+        if (fixture.logoutError) return { error: new Error('offline') };
+        fixture.user = null;
+        fixture.authListener('SIGNED_OUT', null);
+        return { error: null };
+      },
       onAuthStateChange: handler => { fixture.authListener = handler; return { data: { subscription: { unsubscribe() {} } } }; },
       getSession: async () => fixture.initialSession || ({ data: { session: fixture.user ? { user: fixture.user } : null } }),
       updateUser: async ({ data }) => { fixture.metadataWrites.push(data); fixture.user = { ...fixture.user, user_metadata: data }; fixture.authListener('USER_UPDATED', { user: fixture.user }); return { data: { user: fixture.user }, error: null }; },
@@ -881,5 +888,27 @@ for (const car of pavementClasses) {
       assert.equal(raceRow.race_class, car);
       assert.equal(reopen(raceRow).lf_cold_pressure, '18.25');
     } finally { clearCachedBetaAccess(); await act(async () => view?.unmount()); }
+  });
+}
+
+for (const step of ['discipline', 'vehicle', 'plan']) {
+  test('Sign Out from ' + step + ' retries safely and returns to login without saving', async () => {
+    reset({ logoutError: true, progress: {
+      onboarding_step: step,
+      onboarding_discipline: step === 'discipline' ? null : 'road_course',
+      onboarding_race_class: step === 'plan' ? 'road_gt3' : null,
+    } });
+    let view;
+    await act(async () => { view = create(React.createElement(App, { signInAfterSignOut: true })); });
+    await click(view.root, 'End splash');
+    assert.equal(view.root.findByType(Selection).findByProps({ 'aria-current': 'step' }).props['aria-label'].split(':')[0], 'Step ' + ({ discipline: 1, vehicle: 2, plan: 3 })[step]);
+    await click(view.root, 'Sign Out');
+    assert.ok(text(view.root).includes('Couldn’t sign out'));
+    fixture.logoutError = false;
+    await click(view.root, 'Sign Out');
+    assert.ok(heading(view.root, 'Sign In'));
+    assert.deepEqual(fixture.progressWrites, []);
+    assert.deepEqual(fixture.initializations, []);
+    await act(async () => view.unmount());
   });
 }
